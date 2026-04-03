@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTTP Request Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:     #0b0c0e;
+    --bg2:    #13151a;
+    --bg3:    #1c1f26;
+    --border: #252830;
+    --border2:#2f333d;
+    --text:   #dde2ea;
+    --text2:  #8892a0;
+    --text3:  #454d5a;
+    --teal:        #0fa87e;
+    --teal-bg:     #081f17;
+    --teal-border: #0d6e50;
+    --blue:        #3e9fe8;
+    --blue-bg:     #0a1c30;
+    --blue-border: #1b4d7a;
+    --amber:       #d99a2a;
+    --amber-bg:    #221708;
+    --amber-border:#7a5110;
+    --green:       #45b36b;
+    --green-bg:    #091d12;
+    --green-border:#1e6038;
+    --coral:       #d95f3c;
+    --coral-bg:    #251008;
+    --coral-border:#7a3018;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+  body {
+    background: var(--bg);
+    font-family: var(--sans);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 52px 24px 90px;
+  }
+  .badge-sim {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--bg2); border: 1px solid var(--border2);
+    border-radius: 20px; padding: 5px 14px 5px 10px;
+    font-family: var(--mono); font-size: 11px; color: var(--text3);
+    margin-bottom: 18px;
+  }
+  .badge-sim .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); }
+  header { text-align: center; margin-bottom: 52px; }
+  header h1 {
+    font-family: var(--mono); font-size: 11px; font-weight: 500;
+    letter-spacing: 3px; text-transform: uppercase; color: var(--text3); margin-bottom: 10px;
+  }
+  header h2 {
+    font-family: var(--mono); font-size: 28px; font-weight: 600;
+    color: var(--text); letter-spacing: -0.5px; line-height: 1.2;
+  }
+  header h2 em { color: var(--teal); font-style: normal; }
+  header p { margin-top: 10px; font-size: 13px; color: var(--text3); font-family: var(--mono); }
+
+  /* tabs */
+  .tabs-wrap { max-width: 820px; margin: 0 auto 20px; display: flex; gap: 8px; }
+  .tab-btn {
+    padding: 8px 22px;
+    background: var(--bg2); border: 1px solid var(--border2);
+    border-radius: 8px; font-family: var(--mono); font-size: 12px; font-weight: 600;
+    cursor: pointer; color: var(--text3); transition: all 0.14s; letter-spacing: 1px;
+  }
+  .tab-btn:hover { color: var(--text2); background: var(--bg3); }
+  .tab-btn.active-get    { background: var(--blue-bg);  border-color: var(--blue-border);  color: var(--blue); }
+  .tab-btn.active-post   { background: var(--teal-bg);  border-color: var(--teal-border);  color: var(--teal); }
+  .tab-btn.active-delete { background: var(--coral-bg); border-color: var(--coral-border); color: var(--coral); }
+
+  /* group */
+  .group {
+    width: 100%; max-width: 820px; margin: 0 auto;
+    border: 1px solid var(--border2); border-radius: 14px;
+    padding: 20px; background: var(--bg2);
+  }
+  .group-label {
+    font-family: var(--mono); font-size: 10px; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase; color: var(--text3);
+    margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+  }
+  .group-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .config-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .config-col  { display: flex; flex-direction: column; gap: 8px; }
+  .config-col-label { font-family: var(--mono); font-size: 10px; color: var(--text3); }
+
+  input, textarea {
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 6px; padding: 6px 10px;
+    font-family: var(--mono); font-size: 11px; color: var(--text);
+    outline: none; transition: border-color 0.14s;
+  }
+  input:focus, textarea:focus { border-color: var(--blue-border); }
+  input.sm { max-width: 100px; }
+  textarea  { resize: none; height: 72px; width: 100%; }
+
+  .input-row { display: flex; gap: 8px; align-items: center; }
+  .btn-add {
+    padding: 5px 12px; background: var(--bg3);
+    border: 1px solid var(--border2); border-radius: 6px;
+    font-family: var(--mono); font-size: 11px; color: var(--text3);
+    cursor: pointer; transition: all 0.14s; white-space: nowrap;
+  }
+  .btn-add:hover { border-color: var(--teal-border); color: var(--teal); }
+  .cookie-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--amber-bg); border: 1px solid var(--amber-border);
+    border-radius: 4px; padding: 2px 8px;
+    font-family: var(--mono); font-size: 11px; color: var(--amber);
+    margin: 2px 4px 2px 0;
+  }
+  .cookie-tag .rm {
+    background: none; border: none; color: var(--amber);
+    cursor: pointer; font-size: 12px; padding: 0; line-height: 1;
+  }
+  .cookie-tag .rm:hover { color: var(--coral); }
+  .cookie-area { min-height: 24px; margin-bottom: 4px; }
+
+  /* simulate button */
+  .sim-wrap { max-width: 820px; margin: 20px auto 0; }
+  .sim-btn {
+    width: 100%; padding: 10px;
+    background: var(--bg2); border: 1px solid;
+    border-radius: 8px; font-family: var(--mono); font-size: 12px; font-weight: 600;
+    cursor: pointer; letter-spacing: 1px; transition: all 0.14s; margin-bottom: 16px;
+  }
+  .sim-btn:hover  { filter: brightness(1.15); }
+  .sim-btn:active { transform: scale(0.98); }
+  .sim-btn.get    { border-color: var(--blue-border);  color: var(--blue);  }
+  .sim-btn.post   { border-color: var(--teal-border);  color: var(--teal);  }
+  .sim-btn.delete { border-color: var(--coral-border); color: var(--coral); }
+
+  /* timeline */
+  .timeline {
+    border: 1px solid var(--border2); border-radius: 12px;
+    overflow: hidden; background: var(--bg2);
+  }
+  .tl-stage {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+    opacity: 0.22; transition: opacity 0.35s;
+  }
+  .tl-stage:last-child { border-bottom: none; }
+  .tl-stage.active { opacity: 1; }
+  .tl-stage.done   { opacity: 0.6; }
+  .tl-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--border2); flex-shrink: 0; margin-top: 5px;
+  }
+  .tl-stage.active .tl-dot { background: var(--blue); animation: blink 1s infinite; }
+  .tl-stage.done   .tl-dot { background: var(--green); animation: none; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.25} }
+  .tl-title  { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .tl-detail { font-family: var(--mono); font-size: 11px; color: var(--text3); line-height: 1.6; }
+  .tl-sep {
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 16px; border-bottom: 1px solid var(--border);
+  }
+  .tl-sep .line { flex: 1; height: 1px; background: var(--border); }
+  .tl-sep .lbl  { font-family: var(--mono); font-size: 10px; color: var(--text3); }
+
+  /* response box */
+  .res-box {
+    margin-top: 14px; border: 1px solid var(--green-border);
+    border-radius: 10px; padding: 14px 16px;
+    background: var(--green-bg); display: none;
+  }
+  .res-box.show { display: block; }
+  .res-status { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--green); margin-bottom: 8px; }
+  .res-body   { font-family: var(--mono); font-size: 11px; color: var(--text2); line-height: 1.65; }
+
+  .kw  { color: var(--teal);   }
+  .val { color: var(--amber);  }
+  .cmt { color: var(--text3);  }
+  .ck  { color: var(--amber);  }
+
+  /* key points */
+  .key-points {
+    max-width: 820px; margin: 40px auto 0;
+    border: 1px solid var(--border); border-radius: 12px;
+    padding: 24px 28px; background: var(--bg2);
+  }
+  .key-points h3 {
+    font-family: var(--mono); font-size: 10px; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase; color: var(--text3); margin-bottom: 16px;
+  }
+  .key-points ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .key-points li {
+    font-size: 12px; font-family: var(--mono); color: var(--text2);
+    display: flex; gap: 10px; align-items: flex-start; line-height: 1.55;
+  }
+  .key-points li::before { content: '→'; color: var(--teal); flex-shrink: 0; }
+  .key-points code {
+    font-family: var(--mono); font-size: 11px;
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 4px; padding: 1px 5px; color: var(--blue);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex;justify-content:center;margin-bottom:16px;">
+    <div class="badge-sim"><div class="dot"></div>interactive HTTP simulator</div>
+  </div>
+  <h1>Request · Response · Cookies</h1>
+  <h2>HTTP/1.1 — <em>visualized</em></h2>
+  <p>Simulate GET, POST, and DELETE — with live cookie handling</p>
+</header>
+
+<div class="tabs-wrap">
+  <button class="tab-btn active-get" id="tab-get"    onclick="switchMethod('get')">GET</button>
+  <button class="tab-btn"            id="tab-post"   onclick="switchMethod('post')">POST</button>
+  <button class="tab-btn"            id="tab-delete" onclick="switchMethod('delete')">DELETE</button>
+</div>
+
+<div class="group" style="margin-bottom:20px;">
+  <div class="group-label">Configure request</div>
+  <div class="config-grid">
+    <div class="config-col">
+      <div class="config-col-label">Cookies — name + value</div>
+      <div class="cookie-area" id="cookie-tags"></div>
+      <div class="input-row">
+        <input id="ck-name" class="sm" placeholder="name" />
+        <input id="ck-val"  placeholder="value" style="flex:1" />
+        <button class="btn-add" onclick="addCookie()">+ add cookie</button>
+      </div>
+    </div>
+    <div class="config-col" id="body-col">
+      <div class="config-col-label">Request body (JSON — POST only)</div>
+      <textarea id="req-body">{"name": "mr darcy", "color": "orange"}</textarea>
+    </div>
+  </div>
+</div>
+
+<div class="sim-wrap">
+  <button class="sim-btn get" id="sim-btn" onclick="simulate()">→ Simulate GET request</button>
+
+  <div class="timeline" id="timeline">
+    <div class="tl-stage" id="ts-1">
+      <div class="tl-dot"></div>
+      <div style="flex:1">
+        <div class="tl-title">Browser prepares request</div>
+        <div class="tl-detail" id="td-1">Waiting...</div>
+      </div>
+    </div>
+    <div class="tl-sep"><div class="line"></div><div class="lbl">→ travels to server</div><div class="line"></div></div>
+    <div class="tl-stage" id="ts-2">
+      <div class="tl-dot"></div>
+      <div style="flex:1">
+        <div class="tl-title">Server receives &amp; processes</div>
+        <div class="tl-detail" id="td-2">Waiting...</div>
+      </div>
+    </div>
+    <div class="tl-sep"><div class="line"></div><div class="lbl">→ server computes response</div><div class="line"></div></div>
+    <div class="tl-stage" id="ts-3">
+      <div class="tl-dot"></div>
+      <div style="flex:1">
+        <div class="tl-title">Server sends response</div>
+        <div class="tl-detail" id="td-3">Waiting...</div>
+      </div>
+    </div>
+    <div class="tl-sep"><div class="line"></div><div class="lbl">→ travels back</div><div class="line"></div></div>
+    <div class="tl-stage" id="ts-4">
+      <div class="tl-dot"></div>
+      <div style="flex:1">
+        <div class="tl-title">Browser receives response</div>
+        <div class="tl-detail" id="td-4">Waiting...</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="res-box" id="res-box">
+    <div class="res-status" id="res-status"></div>
+    <div class="res-body"   id="res-body"></div>
+  </div>
+</div>
+
+<div class="key-points">
+  <h3>Things to remember</h3>
+  <ul>
+    <li>Cookies are sent automatically by the browser on every request to the same domain.</li>
+    <li><code>GET</code> is read-only — must never change data on the server.</li>
+    <li><code>POST</code> carries a body — the <code>Content-Type</code> header must match the format.</li>
+    <li><code>DELETE</code> typically requires an <code>Authorization</code> header or session cookie.</li>
+    <li>Status codes: <code>2xx</code> success · <code>3xx</code> redirect · <code>4xx</code> client error · <code>5xx</code> server error.</li>
+  </ul>
+</div>
+
+<script>
+var currentMethod = 'get';
+var cookies = [];
+
+function addCookie() {
+  var k = document.getElementById('ck-name').value.trim();
+  var v = document.getElementById('ck-val').value.trim();
+  if (!k) return;
+  cookies.push({ k: k, v: v || '(empty)' });
+  document.getElementById('ck-name').value = '';
+  document.getElementById('ck-val').value  = '';
+  renderCookies();
+}
+function removeCookie(i) { cookies.splice(i, 1); renderCookies(); }
+function renderCookies() {
+  document.getElementById('cookie-tags').innerHTML = cookies.map(function(c, i) {
+    return '<span class="cookie-tag">' + c.k + '=' + c.v +
+      '<button class="rm" onclick="removeCookie(' + i + ')">×</button></span>';
+  }).join('');
+}
+function cookieHeader() {
+  return cookies.length ? cookies.map(function(c){ return c.k + '=' + c.v; }).join('; ') : null;
+}
+
+function switchMethod(m) {
+  currentMethod = m;
+  ['get','post','delete'].forEach(function(x) {
+    document.getElementById('tab-' + x).className = 'tab-btn';
+  });
+  document.getElementById('tab-' + m).className = 'tab-btn active-' + m;
+  var bodyCol = document.getElementById('body-col');
+  bodyCol.style.opacity       = (m === 'post') ? '1' : '0.3';
+  bodyCol.style.pointerEvents = (m === 'post') ? '' : 'none';
+  var sb = document.getElementById('sim-btn');
+  sb.className   = 'sim-btn ' + m;
+  sb.textContent = '→ Simulate ' + m.toUpperCase() + ' request';
+  resetTimeline();
+}
+
+function setStage(n, state, html) {
+  var el = document.getElementById('ts-' + n);
+  el.classList.remove('active', 'done');
+  if (state) el.classList.add(state);
+  if (html !== undefined) document.getElementById('td-' + n).innerHTML = html;
+}
+
+function resetTimeline() {
+  for (var i = 1; i <= 4; i++) setStage(i, '', 'Waiting...');
+  var rb = document.getElementById('res-box');
+  rb.classList.remove('show');
+  document.getElementById('res-status').textContent = '';
+  document.getElementById('res-body').textContent   = '';
+}
+
+function delay(ms) { return new Promise(function(r){ setTimeout(r, ms); }); }
+
+async function simulate() {
+  resetTimeline();
+  var m    = currentMethod;
+  var ck   = cookieHeader();
+  var ckStr = ck
+    ? '<br><span class="ck">Cookie: ' + ck + '</span>'
+    : '<span class="cmt"> (no cookies)</span>';
+  var paths = { get: '/api/cats', post: '/api/cats', delete: '/api/cats/1234' };
+  var path  = paths[m];
+
+  if (m === 'get') {
+    setStage(1, 'active', '<span class="kw">GET</span> ' + path + ' HTTP/1.1<br>Host: examplecat.com<br>Accept: application/json' + ckStr);
+    await delay(900); setStage(1, 'done');
+    setStage(2, 'active', 'Received: <span class="kw">GET ' + path + '</span><br>Auth check → <span style="color:var(--green)">OK</span><br>Router → listCats()<br>SELECT * FROM cats...');
+    await delay(1000); setStage(2, 'done');
+    setStage(3, 'active', '<span class="val">HTTP/1.1</span> <span style="color:var(--green)">200 OK</span><br>Content-Type: application/json<br>Content-Length: 87<br>Cache-Control: max-age=60<br><span class="ck">Set-Cookie: sessionid=abc123; HttpOnly</span>');
+    await delay(950); setStage(3, 'done');
+    setStage(4, 'active', 'Response received — parsing JSON body...');
+    await delay(600); setStage(4, 'done');
+    document.getElementById('res-status').textContent = '200 OK';
+    document.getElementById('res-body').textContent   = '[{"id":1,"name":"mr darcy","color":"orange"},{"id":2,"name":"tabby","color":"gray"}]';
+    document.getElementById('res-box').classList.add('show');
+
+  } else if (m === 'post') {
+    var body = document.getElementById('req-body').value.trim() || '{}';
+    setStage(1, 'active', '<span class="kw">POST</span> ' + path + ' HTTP/1.1<br>Host: examplecat.com<br>Content-Type: application/json<br>Content-Length: ' + body.length + ckStr + '<br><br><span class="cmt">body → </span><span class="val">' + body + '</span>');
+    await delay(900); setStage(1, 'done');
+    setStage(2, 'active', 'Received: <span class="kw">POST ' + path + '</span><br>Auth check → <span style="color:var(--green)">OK</span><br>Validating JSON body...<br>INSERT INTO cats VALUES(...)');
+    await delay(1100); setStage(2, 'done');
+    setStage(3, 'active', '<span class="val">HTTP/1.1</span> <span style="color:var(--green)">201 Created</span><br>Content-Type: application/json<br>Location: /api/cats/1235');
+    await delay(950); setStage(3, 'done');
+    setStage(4, 'active', 'Response received — new resource created with id=1235');
+    await delay(600); setStage(4, 'done');
+    document.getElementById('res-status').textContent = '201 Created';
+    document.getElementById('res-body').textContent   = '{"id":1235,"message":"cat created","name":"mr darcy","color":"orange"}';
+    document.getElementById('res-box').classList.add('show');
+
+  } else {
+    setStage(1, 'active', '<span class="kw">DELETE</span> ' + path + ' HTTP/1.1<br>Host: examplecat.com<br>Authorization: Bearer eyJhbGci...' + ckStr);
+    await delay(900); setStage(1, 'done');
+    setStage(2, 'active', 'Received: <span class="kw">DELETE ' + path + '</span><br>Auth check → verifying ownership...<br><span style="color:var(--green)">OK</span><br>DELETE FROM cats WHERE id=1234');
+    await delay(1100); setStage(2, 'done');
+    setStage(3, 'active', '<span class="val">HTTP/1.1</span> <span style="color:var(--green)">200 OK</span><br>Content-Type: application/json<br>Content-Length: 30');
+    await delay(950); setStage(3, 'done');
+    setStage(4, 'active', 'Response received — resource confirmed deleted');
+    await delay(600); setStage(4, 'done');
+    document.getElementById('res-status').textContent = '200 OK';
+    document.getElementById('res-body').textContent   = '{"deleted":true,"id":1234,"message":"cat removed successfully"}';
+    document.getElementById('res-box').classList.add('show');
+  }
+}
+</script>
+</body>
+</html>

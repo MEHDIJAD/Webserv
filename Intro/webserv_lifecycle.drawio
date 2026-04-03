@@ -1,0 +1,163 @@
+<mxfile host="65bd71144e">
+    <diagram name="Webserv Lifecycle" id="webserv">
+        <mxGraphModel dx="960" dy="1866" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="700" pageHeight="1380" background="#0e0f11" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="10" value="PHASE 1 — Initialization &amp; Connection" style="text;html=1;fillColor=#0a140a;strokeColor=#1a3a1a;fontColor=#2a6a2a;fontSize=10;fontStyle=1;verticalAlign=top;spacingTop=8;spacingLeft=10;rounded=1;" parent="1" vertex="1">
+                    <mxGeometry x="195" y="-10" width="280" height="880" as="geometry"/>
+                </mxCell>
+                <mxCell id="11" value="GET" style="text;html=1;fillColor=#071a11;strokeColor=#0f6e52;fontColor=#0d9e75;fontSize=10;fontStyle=1;verticalAlign=top;spacingTop=8;rounded=1;" parent="1" vertex="1">
+                    <mxGeometry x="10" y="900" width="190" height="360" as="geometry"/>
+                </mxCell>
+                <mxCell id="12" value="POST" style="text;html=1;fillColor=#1a1205;strokeColor=#7a5a10;fontColor=#d9a832;fontSize=10;fontStyle=1;verticalAlign=top;spacingTop=8;rounded=1;" parent="1" vertex="1">
+                    <mxGeometry x="210" y="900" width="190" height="440" as="geometry"/>
+                </mxCell>
+                <mxCell id="13" value="DELETE" style="text;html=1;fillColor=#1a0808;strokeColor=#8a2020;fontColor=#e05c5c;fontSize=10;fontStyle=1;verticalAlign=top;spacingTop=8;rounded=1;" parent="1" vertex="1">
+                    <mxGeometry x="410" y="900" width="190" height="360" as="geometry"/>
+                </mxCell>
+                <mxCell id="20" value="&lt;b&gt;socket(AF_INET, SOCK_STREAM, 0)&lt;/b&gt;&lt;br/&gt;&lt;font color=&quot;#3a7a5a&quot; style=&quot;font-size:9px&quot;&gt;{# Ask kernel for a TCP socket — returns fd=3 }&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0a2e23;strokeColor=#0d9e75;fontColor=#0d9e75;fontSize=11;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="205" y="30" width="250" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="21" value="&lt;b&gt;setsockopt(fd3, SO_REUSEADDR, 1)&lt;/b&gt;&lt;br/&gt;&lt;font color=&quot;#3a7a5a&quot; style=&quot;font-size:9px&quot;&gt;{# Allow port reuse after crash — skip TIME_WAIT }&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0a2e23;strokeColor=#0d9e75;fontColor=#0d9e75;fontSize=11;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="205" y="105" width="250" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="22" value="&lt;b&gt;bind(fd3, {INADDR_ANY, htons(8080)})&lt;/b&gt;&lt;br/&gt;&lt;font color=&quot;#3a7a5a&quot; style=&quot;font-size:9px&quot;&gt;{# Lock socket to port 8080 on all interfaces }&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0a2e23;strokeColor=#0d9e75;fontColor=#0d9e75;fontSize=11;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="205" y="180" width="250" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="23" value="&lt;b&gt;listen(fd3, 128)&lt;/b&gt;&lt;br/&gt;&lt;font color=&quot;#3a7a5a&quot; style=&quot;font-size:9px&quot;&gt;{# Enter LISTEN state — kernel queues up to 128 conns }&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0a2e23;strokeColor=#0d9e75;fontColor=#0d9e75;fontSize=11;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="205" y="255" width="250" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="24" value="&lt;b&gt;poll([{fd3, POLLIN}], 1, -1)&lt;/b&gt;&lt;br/&gt;&lt;font color=&quot;#5a4aaa&quot; style=&quot;font-size:9px&quot;&gt;{# Sleep with zero CPU — wake me when fd3 is ready }&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1a1740;strokeColor=#7c6ff7;fontColor=#7c6ff7;fontSize=11;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="205" y="330" width="250" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="25" value="&lt;b&gt;TCP 3-way handshake [kernel]&lt;/b&gt;&lt;br/&gt;&lt;font color=&quot;#2a5a80&quot; style=&quot;font-size:9px&quot;&gt;{# SYN→SYN-ACK→ACK — kernel does this, your code sleeps }&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0d1f35;strokeColor=#4a9eed;fontColor=#4a9eed;fontSize=11;arcSize=8;dashed=1;" parent="1" vertex="1">
+                    <mxGeometry x="205" y="420" width="250" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="26" value="&lt;b&gt;accept(fd3, &amp;cli_addr, &amp;len) → fd=4&lt;/b&gt;&lt;br/&gt;&lt;font color=&quot;#2a5a80&quot; style=&quot;font-size:9px&quot;&gt;{# Someone knocked — give them their own dedicated fd }&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0d1f35;strokeColor=#4a9eed;fontColor=#4a9eed;fontSize=11;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="205" y="510" width="250" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="27" value="&lt;b&gt;fcntl(fd4, F_SETFL, O_NONBLOCK)&lt;/b&gt;&lt;br/&gt;&lt;font color=&quot;#8a6a10&quot; style=&quot;font-size:9px&quot;&gt;{# Make fd4 non-blocking — recv() returns EAGAIN not stall }&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#2a2010;strokeColor=#d9a832;fontColor=#d9a832;fontSize=11;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="205" y="585" width="250" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="28" value="&lt;b&gt;fds[1] = {fd4, POLLIN | POLLOUT}&lt;/b&gt;&lt;br/&gt;&lt;font color=&quot;#2a6a40&quot; style=&quot;font-size:9px&quot;&gt;{# Add client to watch-list — poll() now monitors 2 FDs }&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0d2418;strokeColor=#4caf76;fontColor=#4caf76;fontSize=11;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="205" y="660" width="250" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="29" value="&lt;b&gt;poll(fds, 2, -1) — Event Loop&lt;/b&gt;&lt;br/&gt;&lt;font color=&quot;#5a4aaa&quot; style=&quot;font-size:9px&quot;&gt;{# Block until fd3 (new conn) or fd4 (data) fires }&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1a1740;strokeColor=#7c6ff7;fontColor=#7c6ff7;fontSize=11;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="205" y="735" width="250" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="30" value="&lt;b&gt;recv(fd4, buf, 4096) + parse()&lt;/b&gt;&lt;br/&gt;&lt;font color=&quot;#2a5a80&quot; style=&quot;font-size:9px&quot;&gt;{# Read HTTP request, extract method + URI + headers }&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0d1f35;strokeColor=#4a9eed;fontColor=#4a9eed;fontSize=11;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="205" y="825" width="250" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="a1" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#0f6e52;" parent="1" source="20" target="21" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="a2" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#0f6e52;" parent="1" source="21" target="22" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="a3" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#0f6e52;" parent="1" source="22" target="23" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="a4" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#4a44b0;" parent="1" source="23" target="24" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="a5" value="POLLIN on fd3" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#4a44b0;fontColor=#7c6ff7;fontSize=9;" parent="1" source="24" target="25" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="a6" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#1e5080;" parent="1" source="25" target="26" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="a7" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#7a5a10;" parent="1" source="26" target="27" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="a8" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#276642;" parent="1" source="27" target="28" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="a9" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#4a44b0;" parent="1" source="28" target="29" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="a10" value="POLLIN on fd4" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#1e5080;fontColor=#4a9eed;fontSize=9;" parent="1" source="29" target="30" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="b1" value="GET" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#0d9e75;fontColor=#0d9e75;fontSize=9;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="30" target="40" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="b2" value="POST" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#d9a832;fontColor=#d9a832;fontSize=9;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="30" target="50" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="b3" value="DELETE" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#e05c5c;fontColor=#e05c5c;fontSize=9;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="30" target="60" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="40" value="&lt;b&gt;stat(path, &amp;st)&lt;/b&gt;&lt;br/&gt;&lt;font color=&quot;#3a7a5a&quot; style=&quot;font-size:9px&quot;&gt;{# Does the file exist? What is its size? }&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0a2e23;strokeColor=#0d9e75;fontColor=#0d9e75;fontSize=11;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="15" y="930" width="180" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="41" value="&lt;b&gt;open(O_RDONLY) → read() → close()&lt;/b&gt;&lt;br/&gt;&lt;font color=&quot;#3a7a5a&quot; style=&quot;font-size:9px&quot;&gt;{# Load file into buffer, close fd5 immediately }&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0a2e23;strokeColor=#0d9e75;fontColor=#0d9e75;fontSize=11;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="15" y="1010" width="180" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="42" value="&lt;b&gt;build HTTP/1.1 200 OK&lt;/b&gt;&lt;br/&gt;&lt;font color=&quot;#3a7a5a&quot; style=&quot;font-size:9px&quot;&gt;{# Assemble status + headers + blank line + body }&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0a2e23;strokeColor=#0d9e75;fontColor=#0d9e75;fontSize=11;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="15" y="1090" width="180" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="43" value="&lt;b&gt;send(fd4, response, len)&lt;/b&gt;&lt;br/&gt;&lt;font color=&quot;#2a6a40&quot; style=&quot;font-size:9px&quot;&gt;{# Hand bytes to kernel → 200 OK delivered ✓ }&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0d2418;strokeColor=#4caf76;fontColor=#4caf76;fontSize=11;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="15" y="1170" width="180" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="ag1" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#0f6e52;" parent="1" source="40" target="41" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="ag2" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#0f6e52;" parent="1" source="41" target="42" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="ag3" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#276642;" parent="1" source="42" target="43" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="50" value="&lt;b&gt;parse Content-Length&lt;/b&gt;&lt;br/&gt;&lt;font color=&quot;#8a6a10&quot; style=&quot;font-size:9px&quot;&gt;{# How big is the body? Reject if &gt; max_body_size }&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#2a2010;strokeColor=#d9a832;fontColor=#d9a832;fontSize=11;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="215" y="930" width="180" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="51" value="&lt;b&gt;recv() body — accumulate&lt;/b&gt;&lt;br/&gt;&lt;font color=&quot;#8a6a10&quot; style=&quot;font-size:9px&quot;&gt;{# Body arrives in chunks — loop until complete }&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#2a2010;strokeColor=#d9a832;fontColor=#d9a832;fontSize=11;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="215" y="1010" width="180" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="52" value="&lt;b&gt;open(O_WRONLY|O_CREAT) → fd6&lt;/b&gt;&lt;br/&gt;&lt;font color=&quot;#8a6a10&quot; style=&quot;font-size:9px&quot;&gt;{# Create/overwrite the destination file on disk }&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#2a2010;strokeColor=#d9a832;fontColor=#d9a832;fontSize=11;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="215" y="1090" width="180" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="53" value="&lt;b&gt;write(fd6, body, len) → close(fd6)&lt;/b&gt;&lt;br/&gt;&lt;font color=&quot;#8a6a10&quot; style=&quot;font-size:9px&quot;&gt;{# Flush body to disk, release the file FD }&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#2a2010;strokeColor=#d9a832;fontColor=#d9a832;fontSize=11;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="215" y="1170" width="180" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="54" value="&lt;b&gt;send(fd4, &quot;201 Created&quot;)&lt;/b&gt;&lt;br/&gt;&lt;font color=&quot;#2a6a40&quot; style=&quot;font-size:9px&quot;&gt;{# File saved — tell client where it lives ✓ 201 }&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0d2418;strokeColor=#4caf76;fontColor=#4caf76;fontSize=11;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="215" y="1250" width="180" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="ap1" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#7a5a10;" parent="1" source="50" target="51" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="ap2" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#7a5a10;" parent="1" source="51" target="52" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="ap3" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#7a5a10;" parent="1" source="52" target="53" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="ap4" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#276642;" parent="1" source="53" target="54" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="60" value="&lt;b&gt;check allowed_methods[]&lt;/b&gt;&lt;br/&gt;&lt;font color=&quot;#8a3030&quot; style=&quot;font-size:9px&quot;&gt;{# Is DELETE allowed for this route? If not → 405 }&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#2e1010;strokeColor=#e05c5c;fontColor=#e05c5c;fontSize=11;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="415" y="930" width="180" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="61" value="&lt;b&gt;access(path, F_OK)&lt;/b&gt;&lt;br/&gt;&lt;font color=&quot;#8a3030&quot; style=&quot;font-size:9px&quot;&gt;{# Does the file exist? If not → 404 }&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#2e1010;strokeColor=#e05c5c;fontColor=#e05c5c;fontSize=11;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="415" y="1010" width="180" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="62" value="&lt;b&gt;unlink(path)&lt;/b&gt;&lt;br/&gt;&lt;font color=&quot;#8a3030&quot; style=&quot;font-size:9px&quot;&gt;{# Remove directory entry — kernel frees the inode }&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#2e1010;strokeColor=#e05c5c;fontColor=#e05c5c;fontSize=11;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="415" y="1090" width="180" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="63" value="&lt;b&gt;send(fd4, &quot;204 No Content&quot;)&lt;/b&gt;&lt;br/&gt;&lt;font color=&quot;#2a6a40&quot; style=&quot;font-size:9px&quot;&gt;{# File gone — no body needed ✓ 204 }&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0d2418;strokeColor=#4caf76;fontColor=#4caf76;fontSize=11;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="415" y="1170" width="180" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="ad1" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#8a2020;" parent="1" source="60" target="61" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="ad2" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#8a2020;" parent="1" source="61" target="62" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="ad3" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#276642;" parent="1" source="62" target="63" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Webserv — How It Works</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:#0e0f11; --bg2:#161719; --bg3:#1e2024;
+    --border:#2a2d33; --border2:#363a42;
+    --text:#e8eaed; --text2:#9aa0ab; --text3:#5c6370;
+    --teal:#0d9e75; --teal-bg:#0a2e23; --teal-border:#0f6e52;
+    --purple:#7c6ff7; --purple-bg:#1a1740; --purple-border:#4a44b0;
+    --green:#4caf76; --green-bg:#0d2418; --green-border:#276642;
+    --blue:#4a9eed; --blue-bg:#0d1f35; --blue-border:#1e5080;
+    --coral:#e05c3a; --coral-bg:#2e1610; --coral-border:#8a3520;
+    --yellow:#d9a832; --yellow-bg:#2a2010; --yellow-border:#7a5a10;
+    --red:#e05c5c; --red-bg:#2e1010; --red-border:#8a2020;
+    --mono:'JetBrains Mono',monospace; --sans:'DM Sans',sans-serif;
+  }
+  body { background:var(--bg); font-family:var(--sans); color:var(--text); min-height:100vh; padding:48px 24px 80px; }
+
+  header { text-align:center; margin-bottom:52px; }
+  header h1 { font-family:var(--mono); font-size:12px; font-weight:500; letter-spacing:3px; text-transform:uppercase; color:var(--text3); margin-bottom:10px; }
+  header h2 { font-family:var(--mono); font-size:28px; font-weight:600; color:var(--text); letter-spacing:-0.5px; }
+  header h2 span { color:var(--teal); }
+  header p { font-family:var(--mono); font-size:12px; color:var(--text3); margin-top:10px; line-height:1.8; }
+
+  .legend { display:flex; gap:20px; justify-content:center; flex-wrap:wrap; margin-top:18px; }
+  .legend-item { display:flex; align-items:center; gap:7px; font-size:11px; font-family:var(--mono); color:var(--text3); }
+  .legend-dot { width:9px; height:9px; border-radius:3px; }
+
+  /* graph */
+  .graph { max-width:700px; margin:0 auto; display:flex; flex-direction:column; align-items:center; }
+
+  /* node */
+  .node {
+    position:relative; border-radius:10px; padding:16px 24px;
+    border:1px solid; text-align:center; cursor:pointer;
+    transition:transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .node:hover { transform:translateY(-2px); box-shadow:0 0 0 2px currentColor; }
+  .node-title { font-family:var(--mono); font-size:14px; font-weight:600; }
+  .node-sub   { font-family:var(--mono); font-size:11px; margin-top:5px; opacity:0.65; }
+  .node-hint  { font-family:var(--mono); font-size:10px; margin-top:8px; padding-top:7px; border-top:1px solid currentColor; opacity:0.4; }
+
+  .node.gray   { background:var(--bg3); border-color:var(--border2); color:var(--text2); width:260px; }
+  .node.teal   { background:var(--teal-bg);   border-color:var(--teal-border);   color:var(--teal);   width:380px; }
+  .node.purple { background:var(--purple-bg); border-color:var(--purple-border); color:var(--purple); width:380px; }
+  .node.blue   { background:var(--blue-bg);   border-color:var(--blue-border);   color:var(--blue);   width:380px; }
+  .node.green  { background:var(--green-bg);  border-color:var(--green-border);  color:var(--green);  width:380px; }
+
+  /* pill for start/end */
+  .node.pill { border-radius:60px; padding:13px 40px; width:240px; }
+
+  /* arrow connector */
+  .arrow { width:1px; height:32px; background:var(--border2); position:relative; margin:0 auto; }
+  .arrow::after { content:''; position:absolute; bottom:-1px; left:50%; transform:translateX(-50%); width:0; height:0; border-left:5px solid transparent; border-right:5px solid transparent; border-top:7px solid var(--border2); }
+  .arrow-label { font-family:var(--mono); font-size:10px; color:var(--text3); text-align:center; margin:-2px 0; letter-spacing:0.5px; }
+
+  /* branch row */
+  .branch-row { display:flex; gap:16px; justify-content:center; width:100%; margin-top:0; }
+  .branch-col { display:flex; flex-direction:column; align-items:center; flex:1; max-width:200px; }
+
+  .branch-node {
+    border-radius:10px; padding:14px 16px; border:1px solid;
+    text-align:center; cursor:pointer; width:100%;
+    transition:transform 0.15s, box-shadow 0.15s;
+  }
+  .branch-node:hover { transform:translateY(-2px); box-shadow:0 0 0 2px currentColor; }
+  .branch-node .node-title { font-size:12px; }
+  .branch-node .node-sub   { font-size:10px; }
+  .branch-node .node-hint  { font-size:9px;  margin-top:6px; padding-top:6px; border-top:1px solid currentColor; opacity:0.4; }
+  .branch-node.teal   { background:var(--teal-bg);   border-color:var(--teal-border);   color:var(--teal); }
+  .branch-node.yellow { background:var(--yellow-bg); border-color:var(--yellow-border); color:var(--yellow); }
+  .branch-node.red    { background:var(--red-bg);    border-color:var(--red-border);    color:var(--red); }
+  .branch-node.green  { background:var(--green-bg);  border-color:var(--green-border);  color:var(--green); }
+
+  /* merge SVG */
+  .merge { width:100%; height:44px; }
+  .fork  { width:100%; height:44px; }
+
+  /* group box label */
+  .group-box { width:calc(100% + 40px); border:1px solid var(--border2); border-radius:14px; padding:18px 20px 20px; background:var(--bg2); position:relative; margin:0 -20px; }
+  .group-label { font-family:var(--mono); font-size:10px; font-weight:600; letter-spacing:2px; text-transform:uppercase; color:var(--text3); margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+  .group-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  /* fade-in stagger */
+  @keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+  .step { animation:fadeUp 0.4s ease both; }
+  .step:nth-child(1){animation-delay:.05s} .step:nth-child(2){animation-delay:.10s}
+  .step:nth-child(3){animation-delay:.15s} .step:nth-child(4){animation-delay:.20s}
+  .step:nth-child(5){animation-delay:.25s} .step:nth-child(6){animation-delay:.30s}
+  .step:nth-child(7){animation-delay:.35s} .step:nth-child(8){animation-delay:.40s}
+  .step:nth-child(9){animation-delay:.45s} .step:nth-child(10){animation-delay:.50s}
+  .step:nth-child(11){animation-delay:.55s}.step:nth-child(12){animation-delay:.60s}
+  .step:nth-child(13){animation-delay:.65s}.step:nth-child(14){animation-delay:.70s}
+  .step:nth-child(15){animation-delay:.75s}.step:nth-child(16){animation-delay:.80s}
+  .step:nth-child(17){animation-delay:.85s}.step:nth-child(18){animation-delay:.90s}
+  .step:nth-child(19){animation-delay:.95s}
+
+  /* modal */
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:100; align-items:center; justify-content:center; }
+  .modal-overlay.open { display:flex; }
+  .modal { background:var(--bg2); border:1px solid var(--border2); border-radius:14px; padding:28px 32px; max-width:480px; width:90%; position:relative; }
+  .modal h3 { font-family:var(--mono); font-size:15px; font-weight:600; color:var(--text); margin-bottom:12px; }
+  .modal p  { font-size:13px; line-height:1.8; color:var(--text2); font-family:var(--mono); }
+  .modal-close { position:absolute; top:13px; right:16px; background:none; border:none; color:var(--text3); font-size:19px; cursor:pointer; }
+  .modal-close:hover { color:var(--text); }
+
+  /* key points */
+  .key-points { max-width:700px; margin:44px auto 0; border:1px solid var(--border); border-radius:12px; padding:24px 28px; background:var(--bg2); }
+  .key-points h3 { font-family:var(--mono); font-size:11px; font-weight:600; letter-spacing:2px; text-transform:uppercase; color:var(--text3); margin-bottom:16px; }
+  .key-points ul { list-style:none; display:flex; flex-direction:column; gap:12px; }
+  .key-points li { font-size:13px; font-family:var(--mono); color:var(--text2); display:flex; gap:10px; align-items:flex-start; line-height:1.6; }
+  .key-points li::before { content:'→'; color:var(--teal); flex-shrink:0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Webserv — Plain English Overview</h1>
+  <h2>How a <span>Non-Blocking HTTP Server</span> Works</h2>
+  <p>The full journey — from startup to response — in simple English.<br>Click any step for a deeper explanation.</p>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#0d9e75"></div>Setup</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#7c6ff7"></div>Waiting</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#4a9eed"></div>Connection</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#4caf76"></div>Response</div>
+  </div>
+</header>
+
+<div class="graph">
+
+  <!-- START -->
+  <div class="step" style="width:240px">
+    <div class="node gray pill" onclick="show('start')">
+      <div class="node-title">Server starts up</div>
+    </div>
+  </div>
+
+  <div class="step arrow"></div>
+
+  <!-- OPEN A DOOR -->
+  <div class="step" style="width:380px">
+    <div class="node teal" onclick="show('door')">
+      <div class="node-title">Open a door on port 8080</div>
+      <div class="node-sub">socket() · bind() · listen()</div>
+      <div class="node-hint">{# Create a phone line and publish its number so anyone can call }</div>
+    </div>
+  </div>
+
+  <div class="step arrow"></div>
+
+  <!-- WAITING LOOP -->
+  <div class="step" style="width:380px">
+    <div class="node purple" onclick="show('wait')">
+      <div class="node-title">Sleep and wait for activity</div>
+      <div class="node-sub">poll() — zero CPU usage</div>
+      <div class="node-hint">{# I'm parked. The OS will wake me up the moment something happens }</div>
+    </div>
+  </div>
+
+  <div class="step arrow"></div>
+
+  <!-- NEW CONNECTION -->
+  <div class="step" style="width:380px">
+    <div class="node blue" onclick="show('connect')">
+      <div class="node-title">A client knocks — open a private line</div>
+      <div class="node-sub">accept() → new FD · fcntl(O_NONBLOCK)</div>
+      <div class="node-hint">{# The TCP handshake happened in the background — I just collect the result }</div>
+    </div>
+  </div>
+
+  <div class="step arrow"></div>
+
+  <!-- READ REQUEST -->
+  <div class="step" style="width:380px">
+    <div class="node blue" onclick="show('recv')">
+      <div class="node-title">Listen to what the client says</div>
+      <div class="node-sub">recv() → parse method + URI + headers</div>
+      <div class="node-hint">{# Read the raw bytes and turn them into a structured request object }</div>
+    </div>
+  </div>
+
+  <!-- FORK SVG -->
+  <div class="step" style="width:100%">
+    <svg class="fork" viewBox="0 0 700 44" preserveAspectRatio="none">
+      <line x1="350" y1="0"  x2="100" y2="40" stroke="#363a42" stroke-width="1"/>
+      <line x1="350" y1="0"  x2="350" y2="40" stroke="#363a42" stroke-width="1"/>
+      <line x1="350" y1="0"  x2="600" y2="40" stroke="#363a42" stroke-width="1"/>
+      <polygon points="95,36 105,36 100,44"  fill="#363a42"/>
+      <polygon points="345,36 355,36 350,44" fill="#363a42"/>
+      <polygon points="595,36 605,36 600,44" fill="#363a42"/>
+      <text x="100" y="28" fill="#0d9e75" font-size="11" font-family="JetBrains Mono" text-anchor="middle">GET</text>
+      <text x="350" y="28" fill="#d9a832" font-size="11" font-family="JetBrains Mono" text-anchor="middle">POST</text>
+      <text x="600" y="28" fill="#e05c5c" font-size="11" font-family="JetBrains Mono" text-anchor="middle">DELETE</text>
+    </svg>
+  </div>
+
+  <!-- BRANCH ROW -->
+  <div class="step branch-row" style="width:100%; align-items:start; gap:12px">
+
+    <!-- GET -->
+    <div class="branch-col">
+      <div class="branch-node teal" onclick="show('get1')">
+        <div class="node-title">Find the file on disk</div>
+        <div class="node-sub">stat() · open() · read()</div>
+        <div class="node-hint">{# Check it exists, read its bytes into memory }</div>
+      </div>
+      <div class="arrow" style="height:20px"></div>
+      <div class="branch-node teal" onclick="show('get2')">
+        <div class="node-title">Package it as a response</div>
+        <div class="node-sub">build HTTP/1.1 200 OK</div>
+        <div class="node-hint">{# Add the right headers and the file content }</div>
+      </div>
+    </div>
+
+    <!-- POST -->
+    <div class="branch-col">
+      <div class="branch-node yellow" onclick="show('post1')">
+        <div class="node-title">Read how much data is coming</div>
+        <div class="node-sub">parse Content-Length</div>
+        <div class="node-hint">{# Make sure it's not too large }</div>
+      </div>
+      <div class="arrow" style="height:20px"></div>
+      <div class="branch-node yellow" onclick="show('post2')">
+        <div class="node-title">Collect all the data</div>
+        <div class="node-sub">recv() body — may take several rounds</div>
+        <div class="node-hint">{# Keep reading until we have every byte }</div>
+      </div>
+      <div class="arrow" style="height:20px"></div>
+      <div class="branch-node yellow" onclick="show('post3')">
+        <div class="node-title">Save it to disk</div>
+        <div class="node-sub">open() · write() · close()</div>
+        <div class="node-hint">{# Create the file and flush the bytes }</div>
+      </div>
+    </div>
+
+    <!-- DELETE -->
+    <div class="branch-col">
+      <div class="branch-node red" onclick="show('del1')">
+        <div class="node-title">Check we're allowed to delete</div>
+        <div class="node-sub">config allowed_methods</div>
+        <div class="node-hint">{# If not configured → refuse with 405 }</div>
+      </div>
+      <div class="arrow" style="height:20px"></div>
+      <div class="branch-node red" onclick="show('del2')">
+        <div class="node-title">Verify the file exists</div>
+        <div class="node-sub">access(path, F_OK)</div>
+        <div class="node-hint">{# If missing → refuse with 404 }</div>
+      </div>
+      <div class="arrow" style="height:20px"></div>
+      <div class="branch-node red" onclick="show('del3')">
+        <div class="node-title">Remove it from disk</div>
+        <div class="node-sub">unlink(path)</div>
+        <div class="node-hint">{# Kernel erases the directory entry }</div>
+      </div>
+    </div>
+
+  </div><!-- /branch-row -->
+
+  <!-- MERGE SVG -->
+  <div class="step" style="width:100%">
+    <svg class="merge" viewBox="0 0 700 44" preserveAspectRatio="none">
+      <line x1="100" y1="0"  x2="350" y2="40" stroke="#363a42" stroke-width="1"/>
+      <line x1="350" y1="0"  x2="350" y2="40" stroke="#363a42" stroke-width="1"/>
+      <line x1="600" y1="0"  x2="350" y2="40" stroke="#363a42" stroke-width="1"/>
+      <polygon points="345,36 355,36 350,44" fill="#363a42"/>
+    </svg>
+  </div>
+
+  <!-- SEND RESPONSE -->
+  <div class="step" style="width:380px; margin-top:-4px">
+    <div class="node green" onclick="show('send')">
+      <div class="node-title">Send the reply back to the client</div>
+      <div class="node-sub">send() — 200 OK · 201 Created · 204 No Content</div>
+      <div class="node-hint">{# Hand the bytes to the kernel — it does the TCP delivery }</div>
+    </div>
+  </div>
+
+  <div class="step arrow"></div>
+
+  <!-- LOOP BACK -->
+  <div class="step" style="width:380px">
+    <div class="node purple" onclick="show('loop')">
+      <div class="node-title">Go back to sleep and wait again</div>
+      <div class="node-sub">poll() — event loop repeats</div>
+      <div class="node-hint">{# Same server, same process — just waiting for the next event }</div>
+    </div>
+  </div>
+
+  <div class="step arrow"></div>
+
+  <!-- END -->
+  <div class="step" style="width:240px">
+    <div class="node gray pill" onclick="show('end')">
+      <div class="node-title">∞ runs forever</div>
+    </div>
+  </div>
+
+</div><!-- /graph -->
+
+<!-- KEY POINTS -->
+<div class="key-points">
+  <h3>The big ideas</h3>
+  <ul>
+    <li>The server never uses threads. One process handles every client by switching between them using <strong>poll()</strong>.</li>
+    <li><strong>Non-blocking I/O</strong> means a slow client can never freeze the server — the OS just returns "not ready yet".</li>
+    <li>Every network connection is a <strong>file descriptor</strong> — an integer the kernel gives you to read/write from.</li>
+    <li>The <strong>TCP handshake</strong> happens entirely inside the kernel. Your code only sees the finished connection.</li>
+    <li>The event loop is simple: sleep → something happens → handle it → sleep again.</li>
+    <li>GET reads a file and sends it. POST receives data and saves it. DELETE removes it. Same loop, different branch.</li>
+  </ul>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="document.getElementById('modal').classList.remove('open')">✕</button>
+    <h3 id="modal-title"></h3>
+    <p  id="modal-body"></p>
+  </div>
+</div>
+
+<script>
+const INFO = {
+  start:  ['Server starts up',
+    'Your C++ binary launches. Before it can serve anyone, it has to set up its "address" on the network — like renting an office and putting your name on the door.'],
+  door:   ['Opening a door on port 8080',
+    'Three steps happen here:\n\n1. socket() — the OS gives the server a fresh network socket (think: an unused phone)\n2. bind() — the server claims port 8080 as its number on every network interface\n3. listen() — the server tells the OS "I\'m ready, queue up callers"\n\nAfter this, the server has a permanent address. Clients can find it.'],
+  wait:   ['Sleeping with poll()',
+    'poll() is the heartbeat of the whole server. It takes a list of file descriptors and blocks — meaning the CPU does NOTHING — until at least one of them has activity.\n\nThis is far better than a spin loop. Zero CPU is wasted while idle. The OS kernel wakes the process the moment something happens.'],
+  connect:['A client connects',
+    'When a client\'s browser or curl connects, the OS completes the TCP handshake automatically (SYN → SYN-ACK → ACK).\n\npoll() wakes up and the server calls accept() to collect the finished connection. accept() returns a brand-new file descriptor — fd4 — dedicated to this one client.\n\nThen fcntl(O_NONBLOCK) is applied so that reading from this client never freezes the event loop.'],
+  recv:   ['Reading the HTTP request',
+    'recv() copies the bytes the client sent into a memory buffer. The server then scans that buffer for the blank line (\\r\\n\\r\\n) that separates headers from body.\n\nOnce found, it extracts:\n- Method: GET, POST, or DELETE\n- URI: the path the client wants (/index.html, /uploads/...)\n- Headers: Host, Content-Length, Content-Type, etc.'],
+  get1:   ['Finding the file on disk',
+    'stat() checks if the file exists and returns its size. This is done first so we know the Content-Length before opening anything.\n\nopen(O_RDONLY) then gets a file descriptor (fd5). read() copies the file\'s bytes into the response buffer. close(fd5) is called immediately — file descriptors must not be left open.'],
+  get2:   ['Building the 200 OK response',
+    'The server writes the response line by line in memory:\n\nHTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 4209\r\n\r\n[file bytes]\n\nThis is a plain string. No magic — just text followed by the raw file content.'],
+  post1:  ['Reading Content-Length',
+    'The client told the server how big the upload is via the Content-Length header. The server reads this number and compares it to the configured client_max_body_size limit.\n\nIf the upload is too large, it responds immediately with 413 Content Too Large and closes the connection.'],
+  post2:  ['Collecting all the data',
+    'The body might arrive across several TCP segments, meaning multiple recv() calls across multiple poll() wakeups.\n\nThe server tracks how many bytes it has received. It keeps calling recv() each time poll() fires POLLIN on fd4, until bytes_received == Content-Length.'],
+  post3:  ['Saving the file to disk',
+    'open(O_WRONLY | O_CREAT | O_TRUNC) creates (or overwrites) the destination file.\nwrite() flushes all the body bytes into it.\nclose() seals the file and releases the file descriptor.\n\nThe file is now permanently on disk, even after the server process ends.'],
+  del1:   ['Checking permissions',
+    'The server looks up its configuration to see whether DELETE is listed as an allowed method for the requested route.\n\nIf not configured, it responds 405 Method Not Allowed with an Allow header listing what IS permitted.'],
+  del2:   ['Verifying the file exists',
+    'access(path, F_OK) asks the kernel "does this path exist and can I access it?" Returns 0 on success.\n\nIf the file doesn\'t exist, the server responds 404 Not Found. No attempt to delete something that isn\'t there.'],
+  del3:   ['Removing the file',
+    'unlink() removes the directory entry — the filename\'s link to its data on disk.\n\nIf no other process has the file open, the kernel immediately frees the inode and disk blocks. The file is gone.\n\nIf another process has it open, the data stays until that last file descriptor is closed.'],
+  send:   ['Sending the response',
+    'send(fd4, response, len, 0) passes the response buffer to the kernel. The kernel takes it from there — it handles splitting into TCP segments, retransmitting lost packets, and flow control.\n\nYour server\'s job is done the moment send() returns. No waiting for the client\'s acknowledgement.'],
+  loop:   ['Back to the event loop',
+    'The server calls poll() again. It\'s now watching:\n- fd3 (the master socket) for new incoming connections\n- fd4 (this client\'s socket) for more requests\n- Any other client FDs that were added earlier\n\nThis is how one process handles hundreds of clients simultaneously.'],
+  end:    ['The server runs forever',
+    'The event loop never ends unless the server receives a signal (SIGINT, SIGTERM) or crashes.\n\nEach loop iteration is: sleep → event → handle → sleep. The same code handles every client, every method, every file — infinite times.'],
+};
+
+function show(key) {
+  const [title, body] = INFO[key];
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = body.replace(/\n/g,'<br>');
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(e) {
+  if (e.target.id === 'modal') document.getElementById('modal').classList.remove('open');
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.getElementById('modal').classList.remove('open');
+});
+</script>
+</body>
+</html>

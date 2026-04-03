@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTTP Request Flow</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0f11;
+    --bg2: #161719;
+    --bg3: #1e2024;
+    --border: #2a2d33;
+    --border2: #363a42;
+    --text: #e8eaed;
+    --text2: #9aa0ab;
+    --text3: #5c6370;
+
+    --teal:   #0d9e75;
+    --teal-bg: #0a2e23;
+    --teal-border: #0f6e52;
+
+    --purple:   #7c6ff7;
+    --purple-bg: #1a1740;
+    --purple-border: #4a44b0;
+
+    --coral:   #e05c3a;
+    --coral-bg: #2e1610;
+    --coral-border: #8a3520;
+
+    --green:   #4caf76;
+    --green-bg: #0d2418;
+    --green-border: #276642;
+
+    --blue:   #4a9eed;
+    --blue-bg: #0d1f35;
+    --blue-border: #1e5080;
+
+    --gray-bg: #1e2024;
+    --gray-border: #363a42;
+
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    font-family: var(--sans);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 48px 24px 80px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 56px;
+  }
+
+  header h1 {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 12px;
+  }
+
+  header h2 {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+
+  header h2 span { color: var(--teal); }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 20px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--text3);
+  }
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  /* Flow graph */
+  .graph {
+    max-width: 760px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  /* Node */
+  .node {
+    position: relative;
+    border-radius: 10px;
+    padding: 14px 24px;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    border: 1px solid;
+    text-align: center;
+  }
+  .node:hover {
+    transform: translateY(-2px);
+  }
+  .node-title {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+  }
+  .node-sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 400;
+    margin-top: 4px;
+    opacity: 0.7;
+  }
+
+  /* Pill (start/end) */
+  .node.pill {
+    border-radius: 40px;
+    padding: 12px 32px;
+  }
+
+  /* Colors */
+  .node.gray    { background: var(--gray-bg); border-color: var(--gray-border); color: var(--text2); }
+  .node.teal    { background: var(--teal-bg); border-color: var(--teal-border); color: var(--teal); }
+  .node.purple  { background: var(--purple-bg); border-color: var(--purple-border); color: var(--purple); }
+  .node.coral   { background: var(--coral-bg); border-color: var(--coral-border); color: var(--coral); }
+  .node.green   { background: var(--green-bg); border-color: var(--green-border); color: var(--green); }
+  .node.blue    { background: var(--blue-bg); border-color: var(--blue-border); color: var(--blue); }
+
+  .node.gray .node-sub    { color: var(--text3); }
+  .node.teal .node-sub    { color: #0a6e52; color: #2ea882; }
+  .node.purple .node-sub  { color: #a09af0; }
+  .node.coral .node-sub   { color: #c07060; }
+  .node.green .node-sub   { color: #3a9060; }
+  .node.blue .node-sub    { color: #6ab4f4; }
+
+  /* Arrow connectors */
+  .arrow {
+    width: 1px;
+    height: 36px;
+    background: var(--border2);
+    position: relative;
+    margin: 0 auto;
+  }
+  .arrow::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 7px solid var(--border2);
+  }
+  .arrow.short { height: 24px; }
+
+  /* Arrow label */
+  .arrow-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    text-align: center;
+    margin: -4px 0 -4px;
+    letter-spacing: 0.5px;
+  }
+
+  /* Group container (TLS box, Nginx box) */
+  .group {
+    width: 100%;
+    border: 1px solid var(--border2);
+    border-radius: 14px;
+    padding: 20px 20px 20px;
+    background: var(--bg2);
+    position: relative;
+  }
+  .group-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .group-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Row inside group */
+  .group-row {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    align-items: stretch;
+  }
+  .group-row .node {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Nginx 3-col row */
+  .nginx-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+  .nginx-row .node {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Merge arrows (3 into 1) */
+  .merge {
+    position: relative;
+    height: 48px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .merge svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Tooltip on hover */
+  .node[data-tip]:hover::before {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text2);
+    white-space: nowrap;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  /* Fade-in stagger */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .step { animation: fadeUp 0.4s ease both; }
+  .step:nth-child(1)  { animation-delay: .05s }
+  .step:nth-child(2)  { animation-delay: .10s }
+  .step:nth-child(3)  { animation-delay: .15s }
+  .step:nth-child(4)  { animation-delay: .20s }
+  .step:nth-child(5)  { animation-delay: .25s }
+  .step:nth-child(6)  { animation-delay: .30s }
+  .step:nth-child(7)  { animation-delay: .35s }
+  .step:nth-child(8)  { animation-delay: .40s }
+  .step:nth-child(9)  { animation-delay: .45s }
+  .step:nth-child(10) { animation-delay: .50s }
+  .step:nth-child(11) { animation-delay: .55s }
+  .step:nth-child(12) { animation-delay: .60s }
+
+  /* Modal overlay */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 14px;
+    padding: 28px 32px;
+    max-width: 480px;
+    width: 90%;
+    position: relative;
+  }
+  .modal h3 {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 12px;
+  }
+  .modal p {
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--text2);
+  }
+  .modal code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 6px;
+    color: var(--teal);
+  }
+  .modal-close {
+    position: absolute;
+    top: 14px; right: 16px;
+    background: none;
+    border: none;
+    color: var(--text3);
+    font-size: 20px;
+    cursor: pointer;
+    font-family: var(--mono);
+    line-height: 1;
+  }
+  .modal-close:hover { color: var(--text); }
+
+  /* Key points footer */
+  .key-points {
+    max-width: 760px;
+    margin: 48px auto 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    background: var(--bg2);
+  }
+  .key-points h3 {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 16px;
+  }
+  .key-points ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .key-points li {
+    font-size: 13px;
+    font-family: var(--mono);
+    color: var(--text2);
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    line-height: 1.5;
+  }
+  .key-points li::before {
+    content: '→';
+    color: var(--teal);
+    flex-shrink: 0;
+  }
+  .key-points code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 5px;
+    color: var(--blue);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Web infrastructure</h1>
+  <h2>HTTP <span>/</span> HTTPS request flow</h2>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#0d9e75"></div>Network</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#7c6ff7"></div>Encryption</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#4a9eed"></div>HTTP</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#e05c3a"></div>Nginx routing</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#4caf76"></div>Response</div>
+  </div>
+</header>
+
+<div class="graph">
+
+  <div class="step" style="width:260px">
+    <div class="node gray pill" onclick="openModal('browser','Browser types a URL','You type <code>https://example.com</code> and press Enter. The browser parses the URL into protocol, domain, path, and query string — then kicks off the full request pipeline.')">
+      <div class="node-title">Browser types URL</div>
+    </div>
+  </div>
+
+  <div class="step arrow"></div>
+
+  <div class="step" style="width:320px">
+    <div class="node teal" onclick="openModal('dns','DNS lookup','The browser asks a DNS resolver to convert the domain name (e.g. <code>example.com</code>) into an IP address (e.g. <code>93.184.216.34</code>). Without this step, your computer wouldn\'t know where to send the request.')">
+      <div class="node-title">DNS lookup</div>
+      <div class="node-sub">Domain → IP address</div>
+    </div>
+  </div>
+
+  <div class="step arrow"></div>
+
+  <div class="step" style="width:320px">
+    <div class="node teal" onclick="openModal('tcp','TCP connection','Once the IP is known, a TCP connection is opened to the server. HTTP uses port <code>80</code>, HTTPS uses port <code>443</code>. TCP ensures packets arrive in order and without loss.')">
+      <div class="node-title">TCP connection</div>
+      <div class="node-sub">Port 80 (HTTP) or 443 (HTTPS)</div>
+    </div>
+  </div>
+
+  <div class="step arrow"></div>
+
+  <div class="step" style="width:100%">
+    <div class="group">
+      <div class="group-label">TLS handshake — HTTPS only</div>
+      <div class="group-row">
+        <div class="node purple" onclick="openModal('asym','Asymmetric encryption','Used only during the handshake. The client and server use RSA or ECDH to securely exchange a session key without ever sending it directly. Anyone intercepting the traffic cannot derive the key.')">
+          <div class="node-title">Asymmetric encryption</div>
+          <div class="node-sub">RSA / ECDH key exchange</div>
+        </div>
+        <div class="node purple" onclick="openModal('sym','Symmetric encryption','Once the session key is established, all data is encrypted with AES-128/256 or ChaCha20. Symmetric encryption is much faster than asymmetric, making it ideal for bulk data transfer.')">
+          <div class="node-title">Symmetric encryption</div>
+          <div class="node-sub">AES / ChaCha20 session key</div>
+        </div>
+        <div class="node gray" style="flex:0.6" onclick="openModal('hash','Hashing & integrity','TLS uses SHA-256 (or SHA-3) to create a message authentication code for every record. If any byte is altered in transit, the hash won\'t match and the connection is dropped.')">
+          <div class="node-title">Hashing</div>
+          <div class="node-sub">SHA-256 integrity</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step arrow"></div>
+
+  <div class="step" style="width:400px">
+    <div class="node blue" onclick="openModal('req','HTTP request sent','The browser sends a request like:<br><br><code>GET / HTTP/1.1</code><br><code>Host: example.com</code><br><code>User-Agent: Mozilla/5.0</code><br><code>Accept: text/html</code><br><br>All headers, cookies, and the URL path are encrypted inside the TLS tunnel.')">
+      <div class="node-title">HTTP request sent</div>
+      <div class="node-sub">GET / HTTP/1.1 — headers, cookies, URL path</div>
+    </div>
+  </div>
+
+  <div class="step arrow"></div>
+
+  <div class="step" style="width:100%">
+    <div class="group">
+      <div class="group-label">Nginx — reverse proxy</div>
+      <div class="nginx-row">
+        <div class="node coral" onclick="openModal('static','Static file','Nginx serves the file directly from disk — HTML, CSS, images, fonts. No backend needed. This is extremely fast since it skips application logic entirely.')">
+          <div class="node-title">Static file</div>
+          <div class="node-sub">Serve directly from disk</div>
+        </div>
+        <div class="node coral" onclick="openModal('proxy','Backend proxy','Nginx forwards the request to a backend app — PHP, Python, Node.js, etc. — and returns the response. This is called a reverse proxy.')">
+          <div class="node-title">Backend app</div>
+          <div class="node-sub">PHP / Python / Node proxy</div>
+        </div>
+        <div class="node coral" onclick="openModal('lb','Load balancing & cache','Nginx can distribute traffic across multiple servers, cache responses to reduce load, compress responses with gzip, and terminate SSL so backend apps don\'t have to.')">
+          <div class="node-title">Load balance</div>
+          <div class="node-sub">Cache / compress / SSL term</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- merge 3 → 1 -->
+  <div class="step merge">
+    <svg viewBox="0 0 760 48" preserveAspectRatio="none">
+      <line x1="127" y1="0" x2="380" y2="44" stroke="#363a42" stroke-width="1"/>
+      <line x1="380" y1="0" x2="380" y2="44" stroke="#363a42" stroke-width="1"/>
+      <line x1="633" y1="0" x2="380" y2="44" stroke="#363a42" stroke-width="1"/>
+      <polygon points="375,40 385,40 380,48" fill="#363a42"/>
+    </svg>
+  </div>
+
+  <div class="step" style="width:400px; margin-top:-4px">
+    <div class="node green" onclick="openModal('resp','HTTP response','The server sends back a response:<br><br><code>HTTP/1.1 200 OK</code><br><code>Content-Type: text/html</code><br><code>Content-Length: 1256</code><br><br>Followed by the body — HTML, JSON, an image, etc. Common status codes: 200 OK, 301 redirect, 404 not found, 500 server error.')">
+      <div class="node-title">HTTP response</div>
+      <div class="node-sub">200 OK — HTML, CSS, JS, images, JSON</div>
+    </div>
+  </div>
+
+  <div class="step arrow"></div>
+
+  <div class="step" style="width:280px">
+    <div class="node gray pill" onclick="openModal('render','Browser renders page','The browser parses HTML, fetches linked CSS and JS, builds the DOM and CSSOM, and paints the page. Each linked resource (stylesheet, script, image) triggers a new HTTP request through the same pipeline.')">
+      <div class="node-title">Browser renders page</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Key points -->
+<div class="key-points">
+  <h3>Key points</h3>
+  <ul>
+    <li>HTTP = no encryption. HTTPS = HTTP inside a TLS tunnel.</li>
+    <li>TLS uses <code>asymmetric</code> encryption to exchange a session key, then <code>symmetric</code> for the rest.</li>
+    <li>The domain name is NOT encrypted (it's in the DNS request), but everything after — path, headers, body, cookies — is.</li>
+    <li>Nginx sits between the browser and your app, handling routing, caching, compression, and SSL termination.</li>
+    <li>Click any node above for a deeper explanation.</li>
+  </ul>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="document.getElementById('modal').classList.remove('open')">✕</button>
+    <h3 id="modal-title"></h3>
+    <p id="modal-body"></p>
+  </div>
+</div>
+
+<script>
+const info = {
+  browser: ['Browser types a URL', 'You type <code>https://example.com</code> and press Enter. The browser parses the URL into protocol, domain, path, and query string — then kicks off the full request pipeline.'],
+  dns:     ['DNS lookup', 'The browser asks a DNS resolver to convert the domain name (e.g. <code>example.com</code>) into an IP address (e.g. <code>93.184.216.34</code>). Without this step, your computer wouldn\'t know where to send the request.'],
+  tcp:     ['TCP connection', 'Once the IP is known, a TCP connection is opened to the server. HTTP uses port <code>80</code>, HTTPS uses port <code>443</code>. TCP ensures packets arrive in order and without loss.'],
+  asym:    ['Asymmetric encryption', 'Used only during the handshake. The client and server use RSA or ECDH to securely exchange a session key without ever sending it directly. Anyone intercepting the traffic cannot derive the key.'],
+  sym:     ['Symmetric encryption', 'Once the session key is established, all data is encrypted with AES-128/256 or ChaCha20. Symmetric encryption is much faster than asymmetric — ideal for bulk data transfer.'],
+  hash:    ['Hashing & integrity', 'TLS uses SHA-256 (or SHA-3) to create a message authentication code for every record. If any byte is altered in transit, the hash won\'t match and the connection is dropped immediately.'],
+  req:     ['HTTP request sent', 'The browser sends a request like:<br><br><code>GET / HTTP/1.1</code><br><code>Host: example.com</code><br><code>User-Agent: Mozilla/5.0</code><br><code>Accept: text/html</code><br><br>All headers, cookies, and the URL path are encrypted inside the TLS tunnel.'],
+  static:  ['Static file', 'Nginx serves the file directly from disk — HTML, CSS, images, fonts. No backend needed. This is extremely fast since it skips application logic entirely.'],
+  proxy:   ['Backend proxy', 'Nginx forwards the request to a backend app — PHP, Python, Node.js, etc. — and returns its response to the client. This pattern is called a reverse proxy.'],
+  lb:      ['Load balancing & cache', 'Nginx can distribute traffic across multiple servers, cache responses to reduce load, compress responses with gzip, and terminate SSL so backend apps don\'t have to handle encryption.'],
+  resp:    ['HTTP response', 'The server sends back:<br><br><code>HTTP/1.1 200 OK</code><br><code>Content-Type: text/html</code><br><code>Content-Length: 1256</code><br><br>Followed by the body — HTML, JSON, an image, etc. Common codes: 200 OK, 301 redirect, 404 not found, 500 server error.'],
+  render:  ['Browser renders page', 'The browser parses HTML, fetches linked CSS and JS, builds the DOM and CSSOM, and paints the page. Each linked resource — stylesheet, script, image — triggers a new HTTP request through this same pipeline.'],
+};
+
+function openModal(key) {
+  const [title, body] = info[key];
+  document.getElementById('modal-title').innerHTML = title;
+  document.getElementById('modal-body').innerHTML = body;
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal(e) {
+  if (e.target.id === 'modal') document.getElementById('modal').classList.remove('open');
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.getElementById('modal').classList.remove('open');
+});
+</script>
+</body>
+</html>

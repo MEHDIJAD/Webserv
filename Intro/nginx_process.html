@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nginx Request Processing</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:#0e0f11; --bg2:#161719; --bg3:#1e2024;
+    --border:#2a2d33; --border2:#363a42;
+    --text:#e8eaed; --text2:#9aa0ab; --text3:#5c6370;
+    --mono:'JetBrains Mono',monospace; --sans:'DM Sans',sans-serif;
+    --purple:#7c6ff7;
+    --teal:#0d9e75;
+    --blue:#4a9eed;
+  }
+
+  body { background:var(--bg); font-family:var(--sans); color:var(--text); min-height:100vh; padding:48px 24px 80px; }
+
+  header { text-align:center; margin-bottom:40px; }
+  header h1 { font-family:var(--mono); font-size:12px; font-weight:500; letter-spacing:3px; text-transform:uppercase; color:var(--text3); margin-bottom:10px; }
+  header h2 { font-family:var(--mono); font-size:28px; font-weight:600; color:var(--text); letter-spacing:-0.5px; }
+  header h2 span { color:var(--purple); }
+
+  .controls {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 50px;
+  }
+
+  button {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    padding: 10px 20px;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  button:hover:not(:disabled) {
+    border-color: var(--purple);
+    background: rgba(124, 111, 247, 0.1);
+  }
+
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .canvas {
+    max-width: 1000px;
+    margin: 0 auto;
+    position: relative;
+    padding: 40px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 200px;
+  }
+
+  /* Connection dashed line */
+  .connection-line {
+    position: absolute;
+    top: 50%;
+    left: 10%;
+    right: 10%;
+    height: 2px;
+    background-image: linear-gradient(to right, var(--border2) 50%, transparent 50%);
+    background-size: 14px 2px;
+    z-index: 0;
+    transform: translateY(-50%);
+  }
+
+  .stage {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: var(--bg);
+    padding: 10px;
+    transition: all 0.3s ease;
+    opacity: 0.3;
+  }
+
+  .stage.active, .stage.completed {
+    opacity: 1;
+  }
+
+  .stage.active .icon-box {
+    border-color: var(--purple);
+    box-shadow: 0 0 20px rgba(124, 111, 247, 0.3);
+    transform: scale(1.1);
+  }
+
+  .icon-box {
+    width: 100px;
+    height: 100px;
+    border: 2px solid var(--border2);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg2);
+    font-size: 40px;
+    transition: all 0.3s ease;
+  }
+
+  .stage-label {
+    margin-top: 16px;
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  /* Paper plane */
+  .plane {
+    position: absolute;
+    top: 50%;
+    left: 20px; /* starting position */
+    transform: translateY(-50%);
+    font-size: 40px;
+    z-index: 10;
+    transition: left 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .explanation-board {
+    max-width: 700px;
+    margin: 60px auto 0;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    padding: 30px;
+    border-radius: 12px;
+    min-height: 140px;
+  }
+
+  .exp-title {
+    font-family: var(--mono);
+    font-size: 16px;
+    color: var(--purple);
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+
+  .exp-text {
+    font-size: 14px;
+    color: var(--text2);
+    line-height: 1.7;
+  }
+
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Nginx Architecture</h1>
+  <h2>Request <span>Processing Flow</span></h2>
+</header>
+
+<div class="controls">
+  <button id="btn-prev" onclick="changeStep(-1)" disabled>← Previous Step</button>
+  <button id="btn-next" onclick="changeStep(1)">Next Step →</button>
+</div>
+
+<div class="canvas">
+  <div class="connection-line"></div>
+  
+  <div class="plane" id="plane">✈️</div>
+
+  <div class="stage" id="stage-0">
+    <div class="icon-box" style="border-radius: 50% 50% 0 0; border-width: 8px; width:120px; height:120px;">🌐</div>
+    <div class="stage-label">HTTP BLOCK</div>
+  </div>
+
+  <div class="stage" id="stage-1">
+    <div class="icon-box">🖥️</div>
+    <div class="stage-label">SERVER BLOCK</div>
+  </div>
+
+  <div class="stage" id="stage-2">
+    <div class="icon-box">📁</div>
+    <div class="stage-label">LOCATION BLOCK</div>
+  </div>
+
+  <div class="stage" id="stage-3">
+    <div class="icon-box">📄</div>
+    <div class="stage-label">FILE SERVED</div>
+  </div>
+</div>
+
+<div class="explanation-board">
+  <div class="exp-title" id="exp-title">Client Sends Request</div>
+  <div class="exp-text" id="exp-text">A client (browser or curl) sends an HTTP Request over a TCP socket. The paper plane represents the parsed Request waiting to be routed.</div>
+</div>
+
+<script>
+  let currentStep = -1;
+  const totalSteps = 4;
+
+  const descriptions = [
+    {
+      title: "1. HTTP Block (Global Filters)",
+      text: "The request enters the overall HTTP context. Here, global configurations (like max body size, MIME types mapping, and timeout settings) apply to all connections before being delegated to a specific virtual host."
+    },
+    {
+      title: "2. Server Block (Virtual Routing)",
+      text: "Nginx reads the 'Host' header from the request (e.g., 'site1.local') and the incoming Port (e.g. 8080). It matches against defined 'server_name' and 'listen' directives to select the correct Server Block to handle this request."
+    },
+    {
+      title: "3. Location Block (Path Matching)",
+      text: "Once inside the Server Block, Nginx evaluates the Request URI (e.g., '/images/cat.jpg'). It searches for the longest prefix match among the defined Location Blocks to dictate rules (like allowed methods or CGI parsing)."
+    },
+    {
+      title: "4. File Generation & Delivery",
+      text: "The final step! Nginx appends the URI to the root directory, performs security checks (file existence and permissions), opens the file, formats an HTTP response (with Content-Length and 200 OK), and sends it back."
+    }
+  ];
+
+  function changeStep(delta) {
+    currentStep += delta;
+    
+    // Limits
+    if (currentStep < 0) currentStep = 0;
+    if (currentStep > totalSteps - 1) currentStep = totalSteps - 1;
+
+    updateUI();
+  }
+
+  function updateUI() {
+    // Buttons
+    document.getElementById('btn-prev').disabled = currentStep === 0;
+    document.getElementById('btn-next').disabled = currentStep === totalSteps - 1;
+
+    // Stages
+    for(let i=0; i<totalSteps; i++) {
+      const el = document.getElementById('stage-' + i);
+      if (i < currentStep) {
+        el.className = 'stage completed';
+      } else if (i === currentStep) {
+        el.className = 'stage active';
+      } else {
+        el.className = 'stage';
+      }
+    }
+
+    // Move Plane
+    const plane = document.getElementById('plane');
+    // Calculate position based on step
+    if (currentStep === 0) plane.style.left = '16%';
+    else if (currentStep === 1) plane.style.left = '40%';
+    else if (currentStep === 2) plane.style.left = '64%';
+    else if (currentStep === 3) plane.style.left = '87%';
+
+    // Text update
+    const exp = descriptions[currentStep];
+    document.getElementById('exp-title').innerText = exp.title;
+    document.getElementById('exp-text').innerText = exp.text;
+  }
+
+  // Initialize
+  changeStep(1);
+
+</script>
+</body>
+</html>

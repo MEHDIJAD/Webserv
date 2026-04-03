@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase 1 — Open Connection & Assign Client FD</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:     #0e0f11;
+    --bg2:    #161719;
+    --bg3:    #1e2024;
+    --border: #2a2d33;
+    --border2:#363a42;
+    --text:   #e8eaed;
+    --text2:  #9aa0ab;
+    --text3:  #5c6370;
+
+    --teal:        #0d9e75;
+    --teal-bg:     #0a2e23;
+    --teal-border: #0f6e52;
+
+    --purple:        #7c6ff7;
+    --purple-bg:     #1a1740;
+    --purple-border: #4a44b0;
+
+    --green:        #4caf76;
+    --green-bg:     #0d2418;
+    --green-border: #276642;
+
+    --blue:        #4a9eed;
+    --blue-bg:     #0d1f35;
+    --blue-border: #1e5080;
+
+    --coral:        #e05c3a;
+    --coral-bg:     #2e1610;
+    --coral-border: #8a3520;
+
+    --yellow:        #d9a832;
+    --yellow-bg:     #2a2010;
+    --yellow-border: #7a5a10;
+
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    font-family: var(--sans);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 48px 24px 80px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  header h1 {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 10px;
+  }
+  header h2 {
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+  header h2 span { color: var(--teal); }
+  header p {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text3);
+    margin-top: 10px;
+    line-height: 1.8;
+  }
+
+  .legend {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 18px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--text3);
+  }
+  .legend-dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+
+  /* ── STEP TABS ── */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 36px;
+  }
+  .tab {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 6px 16px;
+    border-radius: 6px;
+    border: 1px solid var(--border2);
+    background: var(--bg2);
+    color: var(--text3);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    letter-spacing: 0.5px;
+  }
+  .tab:hover { color: var(--text2); }
+  .tab.active.teal   { background: var(--teal-bg);   border-color: var(--teal-border);   color: var(--teal); }
+  .tab.active.purple { background: var(--purple-bg); border-color: var(--purple-border); color: var(--purple); }
+  .tab.active.blue   { background: var(--blue-bg);   border-color: var(--blue-border);   color: var(--blue); }
+  .tab.active.green  { background: var(--green-bg);  border-color: var(--green-border);  color: var(--green); }
+  .tab.active.yellow { background: var(--yellow-bg); border-color: var(--yellow-border); color: var(--yellow); }
+  .tab.active.coral  { background: var(--coral-bg);  border-color: var(--coral-border);  color: var(--coral); }
+
+  /* ── LAYOUT ── */
+  .layout {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+
+  /* ── FLOW GRAPH ── */
+  .flow-graph {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  .node {
+    position: relative;
+    border-radius: 10px;
+    padding: 12px 20px;
+    border: 1px solid;
+    text-align: center;
+    width: 100%;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .node:hover { transform: translateY(-2px); }
+  .node.highlighted { box-shadow: 0 0 0 2px currentColor; transform: translateY(-2px); }
+  .node.dimmed { opacity: 0.25; }
+
+  .node-title {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+  }
+  .node-sub {
+    font-family: var(--mono);
+    font-size: 10px;
+    margin-top: 3px;
+    opacity: 0.65;
+  }
+  .node-comment {
+    font-family: var(--mono);
+    font-size: 10px;
+    margin-top: 8px;
+    padding-top: 7px;
+    border-top: 1px solid currentColor;
+    opacity: 0.45;
+    line-height: 1.5;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .node.teal   { background: var(--teal-bg);   border-color: var(--teal-border);   color: var(--teal); }
+  .node.purple { background: var(--purple-bg); border-color: var(--purple-border); color: var(--purple); }
+  .node.blue   { background: var(--blue-bg);   border-color: var(--blue-border);   color: var(--blue); }
+  .node.green  { background: var(--green-bg);  border-color: var(--green-border);  color: var(--green); }
+  .node.coral  { background: var(--coral-bg);  border-color: var(--coral-border);  color: var(--coral); }
+  .node.yellow { background: var(--yellow-bg); border-color: var(--yellow-border); color: var(--yellow); }
+
+  .arrow-v {
+    width: 1px;
+    height: 28px;
+    background: var(--border2);
+    position: relative;
+    margin: 0 auto;
+    flex-shrink: 0;
+  }
+  .arrow-v::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 50%;
+    transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 6px solid var(--border2);
+  }
+  .arrow-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    text-align: center;
+    margin: -2px 0;
+  }
+
+  /* ── RIGHT PANEL ── */
+  .right-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* ── SEQUENCE DIAGRAM ── */
+  .seq-panel {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px 28px;
+  }
+  .seq-panel h3 {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 20px;
+  }
+
+  .lifelines {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 40px;
+  }
+  .lifeline-header {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    text-align: center;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid;
+    min-width: 90px;
+  }
+  .lh-client { background: var(--bg3);       border-color: var(--border2);       color: var(--text2); }
+  .lh-kernel { background: var(--teal-bg);   border-color: var(--teal-border);   color: var(--teal); }
+  .lh-server { background: var(--purple-bg); border-color: var(--purple-border); color: var(--purple); }
+
+  .seq-svg-wrap { width: 100%; margin-top: 4px; }
+  #seqSvg { width: 100%; display: block; }
+
+  .seq-log {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-top: 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 2;
+    min-height: 68px;
+    max-height: 140px;
+    overflow-y: auto;
+    color: var(--text3);
+  }
+  .seq-log::-webkit-scrollbar { width: 4px; }
+  .seq-log::-webkit-scrollbar-track { background: transparent; }
+  .seq-log::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  .log-entry { display: block; }
+  .log-entry.teal   { color: var(--teal); }
+  .log-entry.purple { color: var(--purple); }
+  .log-entry.blue   { color: var(--blue); }
+  .log-entry.green  { color: var(--green); }
+  .log-entry.yellow { color: var(--yellow); }
+  .log-entry.coral  { color: var(--coral); }
+  .log-entry.dim    { color: var(--text3); }
+
+  /* ── FD STATE PANEL ── */
+  .fd-panel {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px 26px;
+  }
+  .fd-panel h3 {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 16px;
+  }
+  .fd-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  .fd-table th {
+    text-align: left;
+    color: var(--text3);
+    font-weight: 500;
+    padding: 0 12px 10px 0;
+    border-bottom: 1px solid var(--border);
+    letter-spacing: 1px;
+    font-size: 10px;
+    text-transform: uppercase;
+  }
+  .fd-table td {
+    padding: 9px 12px 9px 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--text2);
+    vertical-align: top;
+    line-height: 1.6;
+  }
+  .fd-table tr:last-child td { border-bottom: none; }
+  .fd-table td:first-child { font-weight: 600; min-width: 50px; }
+  .fd-num-teal   { color: var(--teal); }
+  .fd-num-blue   { color: var(--blue); }
+  .fd-num-purple { color: var(--purple); }
+  .badge {
+    display: inline-block;
+    font-size: 9px;
+    padding: 2px 7px;
+    border-radius: 10px;
+    border: 1px solid;
+    margin-left: 6px;
+    vertical-align: middle;
+    letter-spacing: 0.5px;
+  }
+  .badge-listen { color: var(--teal);   border-color: var(--teal-border);   background: var(--teal-bg); }
+  .badge-conn   { color: var(--blue);   border-color: var(--blue-border);   background: var(--blue-bg); }
+  .badge-nb     { color: var(--purple); border-color: var(--purple-border); background: var(--purple-bg); }
+
+  /* highlight row */
+  .fd-row-active td { color: var(--text) !important; }
+  .fd-row-active td:first-child { color: var(--green) !important; }
+  .fd-row-dim td { opacity: 0.3; }
+
+  /* ── KEY POINTS ── */
+  .key-points {
+    max-width: 1100px;
+    margin: 28px auto 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 26px;
+    background: var(--bg2);
+  }
+  .key-points h3 {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 14px;
+  }
+  .key-points ul {
+    list-style: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 28px;
+  }
+  .key-points li {
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--text2);
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    line-height: 1.6;
+  }
+  .key-points li::before { content: '→'; color: var(--teal); flex-shrink: 0; }
+  .key-points code {
+    font-size: 11px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 5px;
+    color: var(--blue);
+  }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 14px;
+    padding: 26px 30px;
+    max-width: 480px;
+    width: 90%;
+    position: relative;
+  }
+  .modal h3 { font-family: var(--mono); font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 10px; }
+  .modal p  { font-size: 12px; line-height: 1.85; color: var(--text2); font-family: var(--mono); }
+  .modal code { font-size: 11px; background: var(--bg3); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; color: var(--teal); }
+  .modal-close { position: absolute; top: 12px; right: 14px; background: none; border: none; color: var(--text3); font-size: 18px; cursor: pointer; font-family: var(--mono); }
+  .modal-close:hover { color: var(--text); }
+
+  /* ── FADE STAGGER ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .step { animation: fadeUp 0.4s ease both; }
+  .step:nth-child(1)  { animation-delay: .04s }
+  .step:nth-child(2)  { animation-delay: .08s }
+  .step:nth-child(3)  { animation-delay: .12s }
+  .step:nth-child(4)  { animation-delay: .16s }
+  .step:nth-child(5)  { animation-delay: .20s }
+  .step:nth-child(6)  { animation-delay: .24s }
+  .step:nth-child(7)  { animation-delay: .28s }
+  .step:nth-child(8)  { animation-delay: .32s }
+  .step:nth-child(9)  { animation-delay: .36s }
+  .step:nth-child(10) { animation-delay: .40s }
+  .step:nth-child(11) { animation-delay: .44s }
+  .step:nth-child(12) { animation-delay: .48s }
+
+  @media (max-width: 760px) {
+    .layout { grid-template-columns: 1fr; }
+    .key-points ul { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Webserv · Phase 1 · Deep Dive</h1>
+  <h2>Open Connection &amp; <span>Assign Client FD</span></h2>
+  <p>socket() → bind() → listen() → poll() → accept() → fcntl(O_NONBLOCK)</p>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#0d9e75"></div>Initialization</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#7c6ff7"></div>Event loop</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#4a9eed"></div>TCP handshake</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#4caf76"></div>FD assigned</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#d9a832"></div>Flags</div>
+  </div>
+</header>
+
+<!-- STEP TABS -->
+<div class="tabs">
+  <button class="tab active teal"   id="tab-socket"  onclick="setStep('socket')">1 · socket()</button>
+  <button class="tab teal"          id="tab-bind"    onclick="setStep('bind')">2 · bind()</button>
+  <button class="tab teal"          id="tab-listen"  onclick="setStep('listen')">3 · listen()</button>
+  <button class="tab purple"        id="tab-poll"    onclick="setStep('poll')">4 · poll()</button>
+  <button class="tab blue"          id="tab-syn"     onclick="setStep('syn')">5 · TCP handshake</button>
+  <button class="tab blue"          id="tab-accept"  onclick="setStep('accept')">6 · accept()</button>
+  <button class="tab yellow"        id="tab-fcntl"   onclick="setStep('fcntl')">7 · fcntl()</button>
+  <button class="tab green"         id="tab-ready"   onclick="setStep('ready')">8 · Ready</button>
+</div>
+
+<div class="layout">
+
+  <!-- ══ LEFT: FLOW GRAPH ══ -->
+  <div class="flow-graph" id="flowGraph"></div>
+
+  <!-- ══ RIGHT ══ -->
+  <div class="right-panel">
+
+    <!-- SEQUENCE DIAGRAM -->
+    <div class="seq-panel">
+      <h3>Sequence — Client ↔ Kernel ↔ Server</h3>
+      <div class="lifelines">
+        <div class="lifeline-header lh-client">Client<br><span style="font-size:9px;opacity:0.6">TCP stack</span></div>
+        <div class="lifeline-header lh-kernel">Kernel<br><span style="font-size:9px;opacity:0.6">socket layer</span></div>
+        <div class="lifeline-header lh-server">Server<br><span style="font-size:9px;opacity:0.6">your C++ code</span></div>
+      </div>
+      <div class="seq-svg-wrap">
+        <svg id="seqSvg" height="340"></svg>
+      </div>
+      <div class="seq-log" id="seqLog">
+        <span class="log-entry dim">// Click a step tab above to animate</span>
+      </div>
+    </div>
+
+    <!-- FD STATE TABLE -->
+    <div class="fd-panel">
+      <h3>poll() fds[] — Current State</h3>
+      <table class="fd-table" id="fdTable">
+        <thead>
+          <tr>
+            <th>FD</th>
+            <th>Description</th>
+            <th>events</th>
+            <th>State</th>
+          </tr>
+        </thead>
+        <tbody id="fdBody">
+          <!-- filled by JS -->
+        </tbody>
+      </table>
+    </div>
+
+  </div><!-- /right-panel -->
+</div>
+
+<!-- KEY POINTS -->
+<div class="key-points">
+  <h3>Why each call matters</h3>
+  <ul>
+    <li><code>socket()</code> allocates a kernel socket object. The returned int is an index into the process's file descriptor table.</li>
+    <li><code>SO_REUSEADDR</code> lets the server restart immediately after a crash — without waiting for the OS TIME_WAIT to expire.</li>
+    <li><code>listen(128)</code> sets the backlog: how many TCP connections the kernel can queue before <code>accept()</code> is called.</li>
+    <li><code>poll(fds,-1)</code> puts the process to sleep in the kernel with zero CPU usage until a FD becomes ready.</li>
+    <li>The TCP 3-way handshake (SYN→SYN-ACK→ACK) is completed entirely inside the kernel — your code is not involved.</li>
+    <li><code>accept()</code> dequeues one completed handshake and gives you a new FD pointing to that specific client.</li>
+    <li><code>fcntl(O_NONBLOCK)</code> ensures future <code>recv()</code>/<code>send()</code> on the client FD return <code>EAGAIN</code> instead of blocking.</li>
+    <li>The new client FD is then appended to the <code>fds[]</code> array so it's watched by the next <code>poll()</code> iteration.</li>
+  </ul>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="document.getElementById('modal').classList.remove('open')">✕</button>
+    <h3 id="modal-title"></h3>
+    <p  id="modal-body"></p>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════
+//  NODE INFO (click → modal)
+// ════════════════════════════════════════
+const NODE_INFO = {
+  n_socket: ['socket(AF_INET, SOCK_STREAM, 0)',
+    'Asks the kernel to allocate a TCP socket object.\n\n<code>AF_INET</code> = IPv4 address family.\n<code>SOCK_STREAM</code> = reliable, ordered byte stream (TCP).\n<code>0</code> = let the kernel pick the protocol (TCP for STREAM).\n\nReturns an integer FD — typically <code>3</code> since 0, 1, 2 are already taken by stdin/stdout/stderr.'],
+  n_setsock:['setsockopt(SO_REUSEADDR)',
+    '<code>setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt))</code>\n\nWithout this, if the server crashes or is restarted, the OS keeps the port in TIME_WAIT state for ~60 seconds and <code>bind()</code> fails with <code>EADDRINUSE</code>.\n<code>SO_REUSEADDR</code> bypasses that wait.'],
+  n_bind:   ['bind(fd, &addr, sizeof(addr))',
+    'Associates the socket with a local address and port.\n\n<code>addr.sin_family = AF_INET</code>\n<code>addr.sin_addr.s_addr = INADDR_ANY</code>  → listen on all interfaces\n<code>addr.sin_port = htons(8080)</code>  → host-to-network byte order\n\nAfter bind, the kernel knows which destination address/port to match incoming packets to this socket.'],
+  n_listen: ['listen(fd, 128)',
+    'Transitions the socket from CLOSED to LISTEN state.\n\nThe integer argument (128) is the <em>backlog</em>: the maximum number of fully-completed TCP connections the kernel will queue before your code calls <code>accept()</code>.\n\nConnections beyond the backlog are silently dropped or RST — the client will retry.'],
+  n_poll:   ['poll(fds, nfds, timeout)',
+    '<code>poll(fds, 1, -1)</code>\n\n<code>fds[0] = { .fd=3, .events=POLLIN }</code>\n<code>timeout = -1</code> → block indefinitely (no spinning)\n\nThe process is descheduled by the kernel and wakes up only when FD 3 becomes readable — i.e. when a client completes the TCP handshake and a connection is queued.'],
+  n_syn:    ['TCP three-way handshake',
+    'The entire handshake happens in kernel space — your C++ code is not called:\n\n1. Client sends <code>SYN</code>\n2. Kernel replies <code>SYN-ACK</code> and queues the half-open connection\n3. Client sends <code>ACK</code> → connection moves to ESTABLISHED\n4. Kernel places it in the accept queue → FD 3 becomes readable → <code>poll()</code> wakes up'],
+  n_accept: ['accept(fd3, &cli_addr, &addrlen)',
+    'Dequeues one completed connection from the kernel accept queue.\n\nReturns a brand-new FD (e.g. <code>4</code>) — a separate socket object for this specific client.\n\n<code>cli_addr</code> is filled with the client\'s IP and port.\n\nThe master FD 3 remains in LISTEN — it keeps accepting future clients.'],
+  n_fcntl:  ['fcntl(fd4, F_SETFL, O_NONBLOCK)',
+    '1. <code>flags = fcntl(fd4, F_GETFL, 0)</code> — read current flags\n2. <code>fcntl(fd4, F_SETFL, flags | O_NONBLOCK)</code> — add O_NONBLOCK\n\nWith this flag, any <code>recv()</code> or <code>send()</code> on FD 4 that would normally block instead returns <code>-1</code> with <code>errno = EAGAIN</code>.\n\nThis is essential: without it, one slow client could block the entire event loop.'],
+  n_add:    ['Add FD 4 to fds[] array',
+    'The fds[] array passed to poll() is expanded:\n\n<code>fds[1] = { .fd=4, .events=POLLIN | POLLOUT }</code>\n\nOn the next loop iteration, <code>poll()</code> now watches both FD 3 (new connections) and FD 4 (data from this client).\n\nThis is how a single thread handles N concurrent clients without threads.'],
+};
+
+function openModal(key) {
+  const [title, body] = NODE_INFO[key];
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = body.replace(/\n/g,'<br>');
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(e) {
+  if (e.target.id === 'modal') document.getElementById('modal').classList.remove('open');
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.getElementById('modal').classList.remove('open');
+});
+
+// ════════════════════════════════════════
+//  FLOW GRAPH DEFINITION
+// ════════════════════════════════════════
+const ALL_NODES = [
+  { id:'n_socket',  cls:'teal',
+    title:'socket()',
+    sub:'→ FD 3 allocated',
+    comment:'{# Hey kernel, give me a phone socket I can use to receive calls on }' },
+  { id:'n_setsock', cls:'teal',
+    title:'setsockopt()',
+    sub:'SO_REUSEADDR = 1',
+    comment:'{# If I restart, let me reuse the same port immediately — no 60s wait }' },
+  { id:'n_bind',    cls:'teal',
+    title:'bind()',
+    sub:'0.0.0.0:8080',
+    comment:'{# Assign my socket a real address: listen on every network interface, port 8080 }' },
+  { id:'n_listen',  cls:'teal',
+    title:'listen()',
+    sub:'backlog = 128',
+    comment:'{# Start accepting callers. Kernel, queue up to 128 people while I\'m busy }' },
+  { id:'n_poll',    cls:'purple',
+    title:'poll( fds, 1, -1 )',
+    sub:'waiting for FD 3 POLLIN…',
+    comment:'{# I\'m going to sleep now. Wake me up ONLY when someone knocks on FD 3 }' },
+  { id:'n_syn',     cls:'blue',
+    title:'TCP 3-way handshake',
+    sub:'SYN → SYN-ACK → ACK (kernel)',
+    comment:'{# Client and kernel shake hands — my code does nothing here, kernel handles it all }' },
+  { id:'n_accept',  cls:'blue',
+    title:'accept()',
+    sub:'→ FD 4 (client socket)',
+    comment:'{# Someone\'s at the door — create a dedicated line (FD 4) just for this client }' },
+  { id:'n_fcntl',   cls:'yellow',
+    title:'fcntl(O_NONBLOCK)',
+    sub:'FD 4 set non-blocking',
+    comment:'{# Make FD 4 non-blocking: if no data is ready, just say EAGAIN — never freeze me }' },
+  { id:'n_add',     cls:'green',
+    title:'fds[1] = { fd4, POLLIN }',
+    sub:'poll() now watches 2 FDs',
+    comment:'{# Add this client to my watch-list so poll() wakes me when they send data }' },
+];
+
+// which node index each tab highlights (0-based)
+const STEP_HIGHLIGHT = {
+  socket: [0, 1],
+  bind:   [2, 3],
+  listen: [3],
+  poll:   [4],
+  syn:    [5],
+  accept: [6],
+  fcntl:  [7],
+  ready:  [8],
+};
+
+const TAB_META = {
+  socket: { color:'teal',   label:'teal'   },
+  bind:   { color:'teal',   label:'teal'   },
+  listen: { color:'teal',   label:'teal'   },
+  poll:   { color:'purple', label:'purple' },
+  syn:    { color:'blue',   label:'blue'   },
+  accept: { color:'blue',   label:'blue'   },
+  fcntl:  { color:'yellow', label:'yellow' },
+  ready:  { color:'green',  label:'green'  },
+};
+
+function buildFlowGraph(highlighted) {
+  const fg = document.getElementById('flowGraph');
+  fg.innerHTML = '';
+
+  ALL_NODES.forEach((n, i) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'step';
+
+    const isHl = highlighted.includes(i);
+    const isDim = highlighted.length > 0 && !isHl;
+
+    const nodeDiv = document.createElement('div');
+    nodeDiv.className = `node ${n.cls}${isHl ? ' highlighted' : ''}${isDim ? ' dimmed' : ''}`;
+    nodeDiv.onclick = () => openModal(n.id);
+    nodeDiv.innerHTML = `<div class="node-title">${n.title}</div><div class="node-sub">${n.sub}</div>${n.comment ? `<div class="node-comment">${n.comment}</div>` : ''}`;
+    wrap.appendChild(nodeDiv);
+    fg.appendChild(wrap);
+
+    if (i < ALL_NODES.length - 1) {
+      const arrowWrap = document.createElement('div');
+      arrowWrap.className = 'step';
+      arrowWrap.innerHTML = '<div class="arrow-v"></div>';
+      fg.appendChild(arrowWrap);
+    }
+  });
+}
+
+// ════════════════════════════════════════
+//  FD TABLE
+// ════════════════════════════════════════
+const FD_STATES = {
+  socket: [
+    { fd:'FD 3', cls:'fd-num-teal', desc:'Master socket — TCP', events:'POLLIN', state:'CLOSED → will LISTEN<span class="badge badge-listen">allocated</span>' },
+  ],
+  bind: [
+    { fd:'FD 3', cls:'fd-num-teal', desc:'Master socket — 0.0.0.0:8080', events:'POLLIN', state:'BOUND<span class="badge badge-listen">BOUND</span>' },
+  ],
+  listen: [
+    { fd:'FD 3', cls:'fd-num-teal', desc:'Master socket — 0.0.0.0:8080', events:'POLLIN', state:'LISTEN  backlog=128<span class="badge badge-listen">LISTEN</span>' },
+  ],
+  poll: [
+    { fd:'FD 3', cls:'fd-num-teal', desc:'Master socket — waiting', events:'POLLIN', state:'LISTEN — poll() blocking<span class="badge badge-listen">LISTEN</span>', active:true },
+  ],
+  syn: [
+    { fd:'FD 3', cls:'fd-num-teal', desc:'Master socket', events:'POLLIN', state:'LISTEN — handshake in progress (kernel)<span class="badge badge-listen">LISTEN</span>', active:true },
+  ],
+  accept: [
+    { fd:'FD 3', cls:'fd-num-teal', desc:'Master socket', events:'POLLIN', state:'LISTEN<span class="badge badge-listen">LISTEN</span>' },
+    { fd:'FD 4', cls:'fd-num-blue', desc:'Client — 127.0.0.1:XXXXX', events:'POLLIN', state:'ESTABLISHED<span class="badge badge-conn">new</span>', active:true },
+  ],
+  fcntl: [
+    { fd:'FD 3', cls:'fd-num-teal',   desc:'Master socket', events:'POLLIN', state:'LISTEN<span class="badge badge-listen">LISTEN</span>' },
+    { fd:'FD 4', cls:'fd-num-blue',   desc:'Client — 127.0.0.1:XXXXX', events:'POLLIN', state:'ESTABLISHED + O_NONBLOCK<span class="badge badge-nb">O_NONBLOCK</span>', active:true },
+  ],
+  ready: [
+    { fd:'FD 3', cls:'fd-num-teal',   desc:'Master socket', events:'POLLIN', state:'LISTEN<span class="badge badge-listen">LISTEN</span>' },
+    { fd:'FD 4', cls:'fd-num-blue',   desc:'Client — 127.0.0.1:XXXXX', events:'POLLIN | POLLOUT', state:'ESTABLISHED + O_NONBLOCK<span class="badge badge-nb">O_NONBLOCK</span>', active:true },
+  ],
+};
+
+function buildFdTable(step) {
+  const rows = FD_STATES[step] || [];
+  const tbody = document.getElementById('fdBody');
+  tbody.innerHTML = '';
+  rows.forEach(r => {
+    const tr = document.createElement('tr');
+    if (r.active) tr.className = 'fd-row-active';
+    tr.innerHTML = `
+      <td class="${r.cls}">${r.fd}</td>
+      <td>${r.desc}</td>
+      <td style="font-size:10px;color:var(--text3)">${r.events}</td>
+      <td>${r.state}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ════════════════════════════════════════
+//  SEQUENCE DIAGRAM
+// ════════════════════════════════════════
+const COL = { client:0.12, kernel:0.5, server:0.88 };
+
+const SEQ_STEPS = {
+  socket: [
+    { from:'server', to:'kernel', label:'socket(AF_INET,SOCK_STREAM,0)', color:'#0d9e75' },
+    { from:'kernel', to:'server', label:'return fd=3', color:'#0d9e75', dash:true },
+    { from:'server', to:'kernel', label:'setsockopt(3, SO_REUSEADDR)', color:'#0d9e75' },
+  ],
+  bind: [
+    { from:'server', to:'kernel', label:'bind(3, {0.0.0.0:8080})', color:'#0d9e75' },
+    { from:'kernel', to:'server', label:'return 0  (success)', color:'#0d9e75', dash:true },
+  ],
+  listen: [
+    { from:'server', to:'kernel', label:'listen(3, 128)', color:'#0d9e75' },
+    { from:'kernel', to:'server', label:'FD 3 → LISTEN state, backlog=128', color:'#0d9e75', dash:true },
+  ],
+  poll: [
+    { from:'server', to:'kernel', label:'poll([{fd:3,POLLIN}], 1, -1)', color:'#7c6ff7' },
+    { from:'kernel', to:'server', label:'(process suspended — waiting)', color:'#7c6ff7', dash:true },
+  ],
+  syn: [
+    { from:'client', to:'kernel', label:'SYN  →  seq=1000', color:'#4a9eed' },
+    { from:'kernel', to:'client', label:'SYN-ACK  ←  seq=2000, ack=1001', color:'#4a9eed', dash:true },
+    { from:'client', to:'kernel', label:'ACK  →  ack=2001', color:'#4a9eed' },
+    { from:'kernel', to:'server', label:'poll() returns: FD 3 POLLIN', color:'#7c6ff7' },
+  ],
+  accept: [
+    { from:'server', to:'kernel', label:'accept(3, &cli_addr, &len)', color:'#4a9eed' },
+    { from:'kernel', to:'server', label:'return fd=4  (client socket)', color:'#4caf76', dash:true },
+    { from:'kernel', to:'server', label:'cli_addr = {127.0.0.1:51234}', color:'#4a9eed', dash:true },
+  ],
+  fcntl: [
+    { from:'server', to:'kernel', label:'fcntl(4, F_GETFL, 0)', color:'#d9a832' },
+    { from:'kernel', to:'server', label:'return flags=O_RDWR', color:'#d9a832', dash:true },
+    { from:'server', to:'kernel', label:'fcntl(4, F_SETFL, flags|O_NONBLOCK)', color:'#d9a832' },
+    { from:'kernel', to:'server', label:'return 0  (flag set)', color:'#d9a832', dash:true },
+  ],
+  ready: [
+    { from:'server', to:'kernel', label:'poll([{fd3,POLLIN},{fd4,POLLIN|POLLOUT}], 2, -1)', color:'#4caf76' },
+    { from:'kernel', to:'server', label:'watching 2 FDs — ready for next event', color:'#4caf76', dash:true },
+  ],
+};
+
+const SVG_PAD_TOP = 18;
+const ROW_H = 40;
+
+function drawSeq(step) {
+  const svg = document.getElementById('seqSvg');
+  const msgs = SEQ_STEPS[step] || [];
+  const svgH = SVG_PAD_TOP + msgs.length * ROW_H + 16;
+  svg.setAttribute('height', svgH);
+  svg.innerHTML = '';
+
+  const W = svg.getBoundingClientRect().width || 480;
+
+  // lifeline dashes
+  ['client','kernel','server'].forEach(k => {
+    const x = Math.round(COL[k] * W);
+    svg.appendChild(mkLine(x, 0, x, svgH, '#2a2d33', '4 4', 1));
+  });
+
+  msgs.forEach((msg, i) => {
+    setTimeout(() => {
+      const y = SVG_PAD_TOP + i * ROW_H + ROW_H / 2;
+      drawArrow(svg, msg, y, W);
+      addLog(msg.label, msg.color);
+    }, i * 350 + 160);
+  });
+}
+
+function drawArrow(svg, msg, y, W) {
+  const x1 = Math.round(COL[msg.from] * W);
+  const x2 = Math.round(COL[msg.to]   * W);
+  const c   = msg.color;
+  const dir = x2 > x1 ? 1 : -1;
+
+  const line = mkLine(x1, y, x2 - dir*8, y, c, msg.dash ? '5 3' : 'none', 1.4);
+  line.setAttribute('opacity','0');
+  svg.appendChild(line);
+  fadeIn(line);
+
+  const ax = x2 - dir*2;
+  const pts = dir > 0
+    ? `${ax},${y} ${ax-10},${y-5} ${ax-10},${y+5}`
+    : `${ax},${y} ${ax+10},${y-5} ${ax+10},${y+5}`;
+  const arr = mkEl('polygon', { points:pts, fill:c, opacity:0 });
+  svg.appendChild(arr);
+  fadeIn(arr);
+
+  const mx = (x1 + x2) / 2;
+  const txt = mkEl('text', {
+    x:mx, y:y-7, fill:c,
+    'font-size':10, 'font-family':'JetBrains Mono,monospace',
+    'text-anchor':'middle', opacity:0
+  });
+  txt.textContent = msg.label;
+  svg.appendChild(txt);
+  fadeIn(txt);
+}
+
+function mkLine(x1,y1,x2,y2,stroke,dash,sw) {
+  return mkEl('line',{x1,y1,x2,y2,stroke,'stroke-dasharray':dash,'stroke-width':sw});
+}
+function mkEl(tag, attrs) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  Object.entries(attrs).forEach(([k,v]) => el.setAttribute(k,v));
+  return el;
+}
+function fadeIn(el) {
+  el.style.transition = 'opacity 0.3s ease';
+  requestAnimationFrame(() => requestAnimationFrame(() => el.setAttribute('opacity',1)));
+}
+
+const LOG_COLOR_MAP = {
+  '#0d9e75':'teal', '#7c6ff7':'purple', '#4a9eed':'blue',
+  '#4caf76':'green', '#d9a832':'yellow', '#e05c3a':'coral',
+};
+function addLog(label, color) {
+  const log = document.getElementById('seqLog');
+  const cls = LOG_COLOR_MAP[color] || 'dim';
+  const span = document.createElement('span');
+  span.className = `log-entry ${cls}`;
+  span.textContent = `→  ${label}`;
+  log.appendChild(span);
+  log.scrollTop = log.scrollHeight;
+}
+
+// ════════════════════════════════════════
+//  CONTROLLER
+// ════════════════════════════════════════
+let currentStep = 'socket';
+
+function setStep(s) {
+  currentStep = s;
+
+  // update tabs
+  document.querySelectorAll('.tab').forEach(t =>
+    t.classList.remove('active','teal','purple','blue','green','yellow','coral')
+  );
+  const btn = document.getElementById('tab-' + s);
+  btn.classList.add('active', TAB_META[s].color);
+
+  // rebuild graph with highlight
+  buildFlowGraph(STEP_HIGHLIGHT[s] || []);
+
+  // update FD table
+  buildFdTable(s);
+
+  // clear log + redraw sequence
+  document.getElementById('seqSvg').innerHTML = '';
+  document.getElementById('seqLog').innerHTML = '';
+  drawSeq(s);
+}
+
+// init
+setStep('socket');
+window.addEventListener('resize', () => drawSeq(currentStep));
+</script>
+</body>
+</html>

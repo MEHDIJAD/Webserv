@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Webserv File System Architecture</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:#0e0f11; --bg2:#161719; --bg3:#1e2024;
+    --border:#2a2d33; --border2:#363a42;
+    --text:#e8eaed; --text2:#9aa0ab; --text3:#5c6370;
+    --teal:#0d9e75; --teal-bg:#0a2e23; --teal-border:#0f6e52;
+    --purple:#7c6ff7; --purple-bg:#1a1740; --purple-border:#4a44b0;
+    --green:#4caf76; --green-bg:#0d2418; --green-border:#276642;
+    --yellow:#d9a832; --yellow-bg:#2a2010; --yellow-border:#7a5a10;
+    --mono:'JetBrains Mono',monospace; --sans:'DM Sans',sans-serif;
+  }
+
+  body { background:var(--bg); font-family:var(--sans); color:var(--text); min-height:100vh; padding:48px 24px 80px; }
+
+  header { text-align:center; margin-bottom:40px; }
+  header h1 { font-family:var(--mono); font-size:12px; font-weight:500; letter-spacing:3px; text-transform:uppercase; color:var(--text3); margin-bottom:10px; }
+  header h2 { font-family:var(--mono); font-size:28px; font-weight:600; color:var(--text); letter-spacing:-0.5px; }
+  header h2 span { color:var(--yellow); }
+  header p { font-family:var(--mono); font-size:12px; color:var(--text3); margin-top:10px; line-height:1.8; }
+
+  .layout {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    gap: 30px;
+    align-items: start;
+  }
+
+  /* File Tree Panel */
+  .tree-panel {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 12px;
+    padding: 24px;
+    font-family: var(--mono);
+    font-size: 13px;
+    height: 70vh;
+    overflow-y: auto;
+  }
+
+  .tree-ul {
+    list-style: none;
+    padding-left: 20px;
+    position: relative;
+  }
+  .tree-ul.root { padding-left: 0; }
+
+  /* Tree Line Links */
+  .tree-ul::before {
+    content: '';
+    position: absolute;
+    top: 5px; bottom: 5px; left: 6px;
+    width: 2px;
+    background: var(--border2);
+  }
+  .tree-ul.root::before { display: none; }
+
+  .tree-li {
+    margin: 8px 0;
+    position: relative;
+  }
+  
+  /* Horizontal line for children */
+  .tree-ul:not(.root) > .tree-li::before {
+    content: '';
+    position: absolute;
+    top: 10px; left: -14px;
+    width: 10px; height: 2px;
+    background: var(--border2);
+  }
+
+  .file, .folder {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: background 0.15s;
+    user-select: none;
+    width: 100%;
+  }
+
+  .file:hover, .folder:hover {
+    background: rgba(255,255,255,0.05);
+  }
+
+  .file.active {
+    background: var(--yellow-bg);
+    color: var(--yellow);
+    box-shadow: inset 2px 0 0 var(--yellow);
+  }
+
+  .icon { font-size: 16px; flex-shrink: 0; }
+  .name { flex-grow: 1; }
+
+  /* Tags */
+  .tag {
+    font-size: 9px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .tag-youssef { background: var(--teal-bg); color: var(--teal); border: 1px solid var(--teal-border); }
+  .tag-mehdi   { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-border); }
+  .tag-ayman   { background: var(--yellow-bg); color: var(--yellow); border: 1px solid var(--yellow-border); }
+  .tag-all     { background: rgba(255,255,255,0.1); color: var(--text2); border: 1px solid var(--border); }
+
+  /* Info Panel */
+  .info-panel {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 12px;
+    padding: 30px;
+    min-height: 400px;
+    position: sticky;
+    top: 40px;
+  }
+
+  .info-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .info-icon { font-size: 32px; }
+  .info-title { font-family: var(--mono); font-size: 18px; font-weight: 600; color: var(--text); }
+  .info-tag { margin-left: auto; font-family: var(--sans); }
+
+  .info-body {
+    font-family: var(--sans);
+    line-height: 1.7;
+    color: var(--text2);
+    font-size: 14px;
+  }
+  
+  .info-body h3 {
+    font-family: var(--mono);
+    color: var(--text);
+    font-size: 14px;
+    margin: 24px 0 10px;
+    font-weight: 600;
+  }
+
+  .info-body ul {
+    margin-left: 20px;
+    margin-bottom: 16px;
+  }
+
+  .info-body li {
+    margin-bottom: 6px;
+  }
+
+  .info-body code {
+    background: var(--bg3);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #e8eaed;
+  }
+
+  .empty-state {
+    text-align: center;
+    color: var(--text3);
+    font-style: italic;
+    margin-top: 100px;
+  }
+
+  /* Responsive */
+  @media (max-width: 800px) {
+    .layout { grid-template-columns: 1fr; }
+    .tree-panel { height: auto; max-height: 400px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Webserv Architecture</h1>
+  <h2>Ideal <span>File Structure</span></h2>
+  <p>A clean, 3-module separation mapping directly to your team's responsibilities.</p>
+</header>
+
+<div class="layout">
+  
+  <!-- FILE TREE -->
+  <div class="tree-panel">
+    <ul class="tree-ul root">
+      
+      <!-- config files -->
+      <li class="tree-li">
+        <div class="file" onclick="openInfo('file-makefile', this)">
+          <span class="icon">📜</span><span class="name">Makefile</span>
+        </div>
+      </li>
+      <li class="tree-li">
+        <div class="file" onclick="openInfo('file-conf', this)">
+          <span class="icon">⚙️</span><span class="name">default.conf</span><span class="tag tag-all">ALL</span>
+        </div>
+      </li>
+
+      <!-- includes -->
+      <li class="tree-li">
+        <div class="folder" onclick="toggleFolder(this)">
+          <span class="icon">📁</span><span class="name">includes/</span>
+        </div>
+        <ul class="tree-ul">
+          <li class="tree-li">
+            <div class="file" onclick="openInfo('file-contracts', this)">
+              <span class="icon">📄</span><span class="name">WebservContracts.hpp</span><span class="tag tag-all">ALL</span>
+            </div>
+          </li>
+          <li class="tree-li">
+             <div class="file" onclick="openInfo('file-ayman-h', this)"><span class="icon">📄</span><span class="name">EventLoop.hpp</span></div>
+          </li>
+          <li class="tree-li">
+             <div class="file" onclick="openInfo('file-mehdi-h', this)"><span class="icon">📄</span><span class="name">HttpParser.hpp</span></div>
+          </li>
+          <li class="tree-li">
+             <div class="file" onclick="openInfo('file-yous-h', this)"><span class="icon">📄</span><span class="name">Router.hpp</span></div>
+          </li>
+        </ul>
+      </li>
+
+      <!-- src folder -->
+      <li class="tree-li">
+        <div class="folder" onclick="toggleFolder(this)">
+          <span class="icon">📂</span><span class="name">src/</span>
+        </div>
+        <ul class="tree-ul">
+          
+          <li class="tree-li">
+            <div class="file" onclick="openInfo('file-main', this)">
+              <span class="icon">📜</span><span class="name">main.cpp</span>
+            </div>
+          </li>
+
+          <!-- 1. network -->
+          <li class="tree-li">
+            <div class="folder" onclick="toggleFolder(this)">
+              <span class="icon">📁</span><span class="name">network/</span><span class="tag tag-ayman">AYMAN</span>
+            </div>
+            <ul class="tree-ul">
+              <li class="tree-li"><div class="file" onclick="openInfo('file-server', this)"><span class="icon">📄</span><span class="name">Server.cpp</span></div></li>
+              <li class="tree-li"><div class="file" onclick="openInfo('file-eventloop', this)"><span class="icon">📄</span><span class="name">EventLoop.cpp</span></div></li>
+              <li class="tree-li"><div class="file" onclick="openInfo('file-client', this)"><span class="icon">📄</span><span class="name">Client.cpp</span></div></li>
+            </ul>
+          </li>
+
+          <!-- 2. parser -->
+          <li class="tree-li">
+            <div class="folder" onclick="toggleFolder(this)">
+              <span class="icon">📁</span><span class="name">parser/</span><span class="tag tag-mehdi">MEHDI</span>
+            </div>
+            <ul class="tree-ul">
+              <li class="tree-li"><div class="file" onclick="openInfo('file-parse-req', this)"><span class="icon">📄</span><span class="name">HttpParser.cpp</span></div></li>
+              <li class="tree-li"><div class="file" onclick="openInfo('file-parse-chunk', this)"><span class="icon">📄</span><span class="name">ChunkDecoder.cpp</span></div></li>
+            </ul>
+          </li>
+
+          <!-- 3. router -->
+          <li class="tree-li">
+            <div class="folder" onclick="toggleFolder(this)">
+              <span class="icon">📁</span><span class="name">router/</span><span class="tag tag-youssef">YOUSSEF</span>
+            </div>
+            <ul class="tree-ul">
+              <li class="tree-li"><div class="file" onclick="openInfo('file-conf-parse', this)"><span class="icon">📄</span><span class="name">ConfigParser.cpp</span></div></li>
+              <li class="tree-li"><div class="file" onclick="openInfo('file-router', this)"><span class="icon">📄</span><span class="name">Router.cpp</span></div></li>
+              <li class="tree-li"><div class="file" onclick="openInfo('file-response', this)"><span class="icon">📄</span><span class="name">ResponseBuilder.cpp</span></div></li>
+              <li class="tree-li"><div class="file" onclick="openInfo('file-cgi', this)"><span class="icon">📄</span><span class="name">CgiHandler.cpp</span></div></li>
+            </ul>
+          </li>
+
+        </ul>
+      </li>
+
+      <!-- www folder -->
+      <li class="tree-li">
+        <div class="folder" onclick="toggleFolder(this)">
+          <span class="icon">📁</span><span class="name">www/</span>
+        </div>
+        <ul class="tree-ul">
+          <li class="tree-li">
+             <div class="file" onclick="openInfo('file-www-html', this)"><span class="icon">📁</span><span class="name">html/</span></div>
+          </li>
+          <li class="tree-li">
+             <div class="file" onclick="openInfo('file-www-up', this)"><span class="icon">📁</span><span class="name">uploads/</span></div>
+          </li>
+          <li class="tree-li">
+             <div class="file" onclick="openInfo('file-www-cgi', this)"><span class="icon">📁</span><span class="name">cgi-bin/</span></div>
+          </li>
+        </ul>
+      </li>
+
+    </ul>
+  </div>
+
+  <!-- INFO PANEL -->
+  <div class="info-panel" id="info-panel">
+    <div class="empty-state">
+      <div style="font-size: 40px; margin-bottom: 20px;">👈</div>
+      Click any file in the tree to explore its responsibilities.
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const INFO_DATA = {
+    'file-makefile': {
+      icon: '📜', name: 'Makefile',
+      tag: '', tagClass: '',
+      body: `Compiles the C++98 executable. Needs to be extremely strict.<br><br>
+      <h3>Requirements</h3>
+      <ul>
+        <li>Must use <code>-Wall -Wextra -Werror -std=c++98</code></li>
+        <li>Must not re-link if no source files changed.</li>
+      </ul>`
+    },
+    'file-conf': {
+      icon: '⚙️', name: 'default.conf',
+      tag: 'ALL', tagClass: 'tag-all',
+      body: `The configuration file for your server (NGINX style).<br><br>
+      It dictates open ports, virtual hosts, custom error pages, max body sizes, and route constraints. Setup this file correctly before writing the C++ parsing logic for it.`
+    },
+    'file-contracts': {
+      icon: '📄', name: 'WebservContracts.hpp',
+      tag: 'ALL', tagClass: 'tag-all',
+      body: `The most important file in the project.<br><br>
+      Contains the core structs: <code>ServerConfig</code>, <code>HttpRequest</code>, <code>HttpResponse</code>, and <code>ClientData</code>.<br><br>
+      <strong>Rule:</strong> No team member is allowed to change this file without a team meeting, because it forms the boundary API between Mehdi, Youssef, and Ayman's code.`
+    },
+    'file-ayman-h': {
+      icon: '📄', name: 'EventLoop.hpp', tag: 'AYMAN', tagClass: 'tag-ayman',
+      body: `Header definitions for Ayman's network core. Contains the <code>pollfd</code> handling macros and socket initialisation signatures.`
+    },
+    'file-mehdi-h': {
+      icon: '📄', name: 'HttpParser.hpp', tag: 'MEHDI', tagClass: 'tag-mehdi',
+      body: `Header definitions for Mehdi's HTTP translating suite. Defines the state machine rules for finding the <code>\\r\\n\\r\\n</code> boundaries.`
+    },
+    'file-yous-h': {
+      icon: '📄', name: 'Router.hpp', tag: 'YOUSSEF', tagClass: 'tag-youssef',
+      body: `Header definitions for Youssef's routing logic. Defines path sanitisation, CGI execution handling, and HTTP status code mapping.`
+    },
+    'file-main': {
+      icon: '📜', name: 'main.cpp',
+      tag: '', tagClass: '',
+      body: `The entry point.<br><br>
+      <h3>Execution Flow</h3>
+      <ol>
+        <li>Reads <code>argv[1]</code> for the config file path.</li>
+        <li>Calls <code>ConfigParser</code> (Youssef) to validate and load the config into memory.</li>
+        <li>Passes the config vector to the <code>Server</code> (Ayman) to start bindings.</li>
+        <li>Enters the infinite event loop <code>EventLoop::run()</code>.</li>
+      </ol>`
+    },
+
+    // Ayman
+    'file-server': {
+      icon: '📄', name: 'Server.cpp', tag: 'AYMAN', tagClass: 'tag-ayman',
+      body: `Sets up the actual listening sockets (the "doors").<br><br>
+      Iterates through the valid configurations, resolving duplicates. For every unique port in the config, it runs <code>socket()</code>, <code>bind()</code>, and <code>listen()</code>.`
+    },
+    'file-eventloop': {
+      icon: '📄', name: 'EventLoop.cpp', tag: 'AYMAN', tagClass: 'tag-ayman',
+      body: `The heart of the Multiplexing Engine.<br><br>
+      Houses the main <code>poll()</code> infinite loop. It checks for new connections, calls <code>accept()</code>, loops through all active clients to run <code>recv()</code>, gives raw bytes to Mehdi, gets fully formatted response strings from Youssef, and calls <code>send()</code>.`
+    },
+    'file-client': {
+      icon: '📄', name: 'Client.cpp', tag: 'AYMAN', tagClass: 'tag-ayman',
+      body: `Manages the state for a single connected socket.<br><br>
+      Contains the <code>ClientData</code> instance that stores the read/write string buffers and tracks the internal state machine (READING_HEADERS, READING_BODY, WRITING).`
+    },
+
+    // Mehdi
+    'file-parse-req': {
+      icon: '📄', name: 'HttpParser.cpp', tag: 'MEHDI', tagClass: 'tag-mehdi',
+      body: `The firewall and translator.<br><br>
+      <h3>Responsibilities</h3>
+      <ul>
+        <li>Reads raw bytes from Ayman's buffers.</li>
+        <li>Splits strings on <code>\\r\\n</code> to populate the <code>HttpRequest</code> struct.</li>
+        <li>Converts header keys to <strong>lowercase</strong>.</li>
+        <li>Validates <code>client_max_body_size</code>.</li>
+        <li>If malformed, assigns the respective 4xx HTTP error code.</li>
+      </ul>`
+    },
+    'file-parse-chunk': {
+      icon: '📄', name: 'ChunkDecoder.cpp', tag: 'MEHDI', tagClass: 'tag-mehdi',
+      body: `Handles the complex HTTP 1.1 <code>Transfer-Encoding: chunked</code> rule.<br><br>
+      Instead of using Content-Length, it reads hex numbers embedded in the stream to know how many bytes follow, concatenating the chunks into the final payload.`
+    },
+
+    // Youssef
+    'file-conf-parse': {
+      icon: '📄', name: 'ConfigParser.cpp', tag: 'YOUSSEF', tagClass: 'tag-youssef',
+      body: `Runs once at server startup.<br><br>
+      Reads the <code>default.conf</code> file line-by-line, checks for valid brackets and semicolons, and builds the <code>std::vector&lt;ServerConfig&gt;</code> vector in memory.`
+    },
+    'file-router': {
+      icon: '📄', name: 'Router.cpp', tag: 'YOUSSEF', tagClass: 'tag-youssef',
+      body: `The Traffic Cop.<br><br>
+      Takes a fully parsed <code>HttpRequest</code> from Mehdi. Matches its <code>Host</code> header to the correct Server block, and its URI to the longest-matching Location Block. Triggers standard file reading, CGI execution, or upload logic.`
+    },
+    'file-response': {
+      icon: '📄', name: 'ResponseBuilder.cpp', tag: 'YOUSSEF', tagClass: 'tag-youssef',
+      body: `The Packager.<br><br>
+      Takes file bytes, CGI output, or error pages, and wraps them in a fully compliant HTTP/1.1 response string (Status Line + Headers + <code>\\r\\n\\r\\n</code> + Body) for Ayman to send over the wire.`
+    },
+    'file-cgi': {
+      icon: '📄', name: 'CgiHandler.cpp', tag: 'YOUSSEF', tagClass: 'tag-youssef',
+      body: `The Exectution Engine.<br><br>
+      Builds a secure <code>envp[]</code> array from the request headers, sets up <code>pipe()</code>, forks the process, rewires <code>dup2()</code> descriptors, and calls <code>execve()</code> on Python or PHP binaries.`
+    },
+
+    // WWW folders
+    'file-www-html': {
+      icon: '📁', name: 'html/', tag: '', tagClass: '',
+      body: `Storage for static frontend resources (HTML, CSS, JS, images). What is served when a standard GET request targets your root path.`
+    },
+    'file-www-up': {
+      icon: '📁', name: 'uploads/', tag: '', tagClass: '',
+      body: `Destination directory for POST requests that dump binary files to disk.`
+    },
+    'file-www-cgi': {
+      icon: '📁', name: 'cgi-bin/', tag: '', tagClass: '',
+      body: `Storage directory for Python and PHP scripts meant to be executed to produce dynamic pages.`
+    }
+  };
+
+  function openInfo(fileId, element) {
+    // UI update
+    document.querySelectorAll('.file').forEach(el => el.classList.remove('active'));
+    element.classList.add('active');
+
+    // Data Load
+    const data = INFO_DATA[fileId];
+    if (!data) return;
+
+    const panel = document.getElementById('info-panel');
+    let tagHtml = '';
+    
+    if (data.tag) {
+      tagHtml = `<div class="tag ${data.tagClass} info-tag">${data.tag}</div>`;
+    }
+
+    panel.innerHTML = `
+      <div class="info-header">
+        <div class="info-icon">${data.icon}</div>
+        <div class="info-title">${data.name}</div>
+        ${tagHtml}
+      </div>
+      <div class="info-body">
+        ${data.body}
+      </div>
+    `;
+  }
+
+  function toggleFolder(element) {
+    const icon = element.querySelector('.icon');
+    const ul = element.nextElementSibling;
+    
+    if (ul && ul.classList.contains('tree-ul')) {
+      if (ul.style.display === 'none') {
+        ul.style.display = 'block';
+        icon.textContent = '📂';
+      } else {
+        ul.style.display = 'none';
+        icon.textContent = '📁';
+      }
+    }
+  }
+</script>
+</body>
+</html>

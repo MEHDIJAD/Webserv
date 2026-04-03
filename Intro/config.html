@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Webserv — Config File Explorer</title>
+<meta name="description" content="Interactive explorer for the webserv.conf configuration file — understand every directive and block.">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:#0e0f11; --bg2:#161719; --bg3:#1e2024;
+    --border:#2a2d33; --border2:#363a42;
+    --text:#e8eaed; --text2:#9aa0ab; --text3:#5c6370;
+    --teal:#0d9e75; --teal-bg:#0a2e23; --teal-border:#0f6e52;
+    --purple:#7c6ff7; --purple-bg:#1a1740; --purple-border:#4a44b0;
+    --green:#4caf76; --green-bg:#0d2418; --green-border:#276642;
+    --blue:#4a9eed; --blue-bg:#0d1f35; --blue-border:#1e5080;
+    --coral:#e05c3a; --coral-bg:#2e1610; --coral-border:#8a3520;
+    --yellow:#d9a832; --yellow-bg:#2a2010; --yellow-border:#7a5a10;
+    --red:#e05c5c; --red-bg:#2e1010; --red-border:#8a2020;
+    --mono:'JetBrains Mono',monospace; --sans:'DM Sans',sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    font-family: var(--sans);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 48px 24px 80px;
+  }
+
+  /* ── HEADER ── */
+  header { text-align: center; margin-bottom: 52px; }
+  header h1 { font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: 3px; text-transform: uppercase; color: var(--text3); margin-bottom: 10px; }
+  header h2 { font-family: var(--mono); font-size: 28px; font-weight: 600; color: var(--text); letter-spacing: -0.5px; }
+  header h2 span { color: var(--teal); }
+  header p { font-family: var(--mono); font-size: 12px; color: var(--text3); margin-top: 10px; line-height: 1.8; }
+
+  .legend { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+  .legend-item { display: flex; align-items: center; gap: 7px; font-size: 11px; font-family: var(--mono); color: var(--text3); }
+  .legend-dot { width: 9px; height: 9px; border-radius: 3px; }
+
+  /* ── LAYOUT ── */
+  .layout {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+
+  /* ── CODE PANEL ── */
+  .code-panel {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 14px;
+    overflow: hidden;
+    position: sticky;
+    top: 24px;
+  }
+  .code-panel-header {
+    padding: 13px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg3);
+  }
+  .dot { width: 11px; height: 11px; border-radius: 50%; }
+  .dot-red { background: #e05c5c; }
+  .dot-yellow { background: #d9a832; }
+  .dot-green { background: #4caf76; }
+  .code-filename { font-family: var(--mono); font-size: 11px; color: var(--text3); margin-left: 6px; }
+
+  .code-body {
+    padding: 20px 0;
+    overflow-x: auto;
+  }
+  .code-line {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 2px 0;
+    cursor: pointer;
+    transition: background 0.15s;
+    position: relative;
+  }
+  .code-line:hover { background: rgba(255,255,255,0.03); }
+  .code-line.active { background: rgba(13,158,117,0.08); }
+  .code-line.active::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 2px;
+    background: var(--teal);
+  }
+  .line-num {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text3);
+    width: 44px;
+    text-align: right;
+    padding-right: 16px;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .line-content {
+    font-family: var(--mono);
+    font-size: 13px;
+    white-space: pre;
+    line-height: 1.7;
+  }
+
+  /* token colours */
+  .t-block    { color: #7c6ff7; }          /* server / location — keywords */
+  .t-brace    { color: var(--text3); }
+  .t-directive{ color: #4a9eed; }          /* listen, host, root … */
+  .t-value    { color: #4caf76; }          /* values */
+  .t-path     { color: #d9a832; }          /* paths / files */
+  .t-comment  { color: var(--text3); font-style: italic; }
+  .t-number   { color: #e05c3a; }          /* port / sizes */
+  .t-method   { color: #0d9e75; }          /* GET POST DELETE */
+  .t-ext      { color: #e05c5c; }          /* .py .php */
+
+  /* ── INFO PANEL ── */
+  .info-panel { display: flex; flex-direction: column; gap: 16px; }
+
+  .info-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    cursor: pointer;
+  }
+  .info-card:hover { border-color: var(--border2); box-shadow: 0 0 0 1px var(--border2); }
+  .info-card.active {
+    border-color: var(--teal-border);
+    box-shadow: 0 0 0 1px var(--teal-border), 0 0 20px rgba(13,158,117,0.08);
+  }
+  .info-card.active-loc-upload { border-color: var(--yellow-border); box-shadow: 0 0 0 1px var(--yellow-border), 0 0 20px rgba(217,168,50,0.08); }
+  .info-card.active-loc-cgi    { border-color: var(--purple-border); box-shadow: 0 0 0 1px var(--purple-border), 0 0 20px rgba(124,111,247,0.08); }
+
+  .card-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 4px;
+    margin-bottom: 10px;
+  }
+  .tag-server   { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-border); }
+  .tag-location { background: var(--teal-bg); color: var(--teal); border: 1px solid var(--teal-border); }
+  .tag-upload   { background: var(--yellow-bg); color: var(--yellow); border: 1px solid var(--yellow-border); }
+  .tag-cgi      { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-border); }
+
+  .card-title { font-family: var(--mono); font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+  .card-desc  { font-family: var(--mono); font-size: 12px; color: var(--text2); line-height: 1.75; }
+
+  /* directive rows inside cards */
+  .directive-table { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .dir-row {
+    display: grid;
+    grid-template-columns: 160px 1fr;
+    gap: 10px;
+    align-items: start;
+    padding: 10px 12px;
+    background: var(--bg3);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .dir-row:hover { border-color: var(--border2); background: rgba(255,255,255,0.025); }
+  .dir-row.hl { border-color: var(--teal-border); background: var(--teal-bg); }
+  .dir-row.hl-y { border-color: var(--yellow-border); background: var(--yellow-bg); }
+  .dir-row.hl-p { border-color: var(--purple-border); background: var(--purple-bg); }
+  .dir-key   { font-family: var(--mono); font-size: 12px; color: var(--blue);  word-break: break-all; }
+  .dir-val   { font-family: var(--mono); font-size: 11px; color: var(--text2); line-height: 1.6; }
+
+  /* modal */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 200; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; animation: fadeIn 0.15s ease; }
+  @keyframes fadeIn { from{ opacity:0 } to{ opacity:1 } }
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 16px;
+    padding: 30px 34px;
+    max-width: 520px;
+    width: 92%;
+    position: relative;
+    animation: slideUp 0.2s ease;
+  }
+  @keyframes slideUp { from{ transform:translateY(12px); opacity:0 } to{ transform:translateY(0); opacity:1 } }
+  .modal-tag  { margin-bottom: 12px; }
+  .modal h3   { font-family: var(--mono); font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 12px; }
+  .modal-body { font-family: var(--mono); font-size: 12px; color: var(--text2); line-height: 1.85; }
+  .modal-example {
+    margin-top: 16px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+  }
+  .modal-example-label { font-size: 10px; color: var(--text3); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+  .modal-close { position: absolute; top: 14px; right: 18px; background: none; border: none; color: var(--text3); font-size: 20px; cursor: pointer; }
+  .modal-close:hover { color: var(--text); }
+
+  /* fade-in on load */
+  @keyframes fadeUp { from{ opacity:0; transform:translateY(10px) } to{ opacity:1; transform:translateY(0) } }
+  .layout { animation: fadeUp 0.4s ease both; }
+  header  { animation: fadeUp 0.3s ease both; }
+
+  /* responsive */
+  @media (max-width: 820px) {
+    .layout { grid-template-columns: 1fr; }
+    .code-panel { position: static; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Webserv — Config File Explorer</h1>
+  <h2>Understanding <span>webserv.conf</span></h2>
+  <p>Click any line in the config or any directive card to see a detailed explanation.<br>Every token is colour-coded by type.</p>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#7c6ff7"></div>Block keyword</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#4a9eed"></div>Directive</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#4caf76"></div>Value</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#d9a832"></div>Path / file</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#e05c3a"></div>Number</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#0d9e75"></div>HTTP method</div>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- ═══════════════════════════════════════
+       LEFT — CODE PANEL
+  ════════════════════════════════════════════ -->
+  <div class="code-panel">
+    <div class="code-panel-header">
+      <div class="dot dot-red"></div>
+      <div class="dot dot-yellow"></div>
+      <div class="dot dot-green"></div>
+      <span class="code-filename">webserv.conf</span>
+    </div>
+    <div class="code-body" id="code-body">
+      <!-- lines injected by JS -->
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════
+       RIGHT — INFO PANEL
+  ════════════════════════════════════════════ -->
+  <div class="info-panel">
+
+    <!-- SERVER BLOCK -->
+    <div class="info-card" id="card-server">
+      <div class="card-tag tag-server">server { }</div>
+      <div class="card-title">Server Block</div>
+      <div class="card-desc">
+        The top-level container for one virtual server. A single config file can hold
+        multiple <code>server { }</code> blocks — the right one is picked based on the
+        <strong>Host</strong> header (<em>virtual hosting</em>).
+      </div>
+      <div class="directive-table">
+        <div class="dir-row" id="dir-listen" onclick="openModal('listen')">
+          <div class="dir-key">listen 8080</div>
+          <div class="dir-val">Port the server will bind to and accept connections on.</div>
+        </div>
+        <div class="dir-row" id="dir-host" onclick="openModal('host')">
+          <div class="dir-key">host 127.0.0.1</div>
+          <div class="dir-val">IP address to bind to. <code>127.0.0.1</code> = localhost only.</div>
+        </div>
+        <div class="dir-row" id="dir-servername" onclick="openModal('servername')">
+          <div class="dir-key">server_name</div>
+          <div class="dir-val">Virtual hostname. Compared against the HTTP <code>Host:</code> header.</div>
+        </div>
+        <div class="dir-row" id="dir-errorpage" onclick="openModal('errorpage')">
+          <div class="dir-key">error_page 404</div>
+          <div class="dir-val">Custom HTML page served when that status code is triggered.</div>
+        </div>
+        <div class="dir-row" id="dir-maxbody" onclick="openModal('maxbody')">
+          <div class="dir-key">client_max_body_size</div>
+          <div class="dir-val">Maximum allowed request body in bytes. Prevents oversized uploads.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOCATION / -->
+    <div class="info-card" id="card-loc-root">
+      <div class="card-tag tag-location">location /</div>
+      <div class="card-title">Static Files Route</div>
+      <div class="card-desc">
+        Matches every request that doesn't match a more-specific location.
+        Used here to serve static HTML from <code>./www/html</code>.
+      </div>
+      <div class="directive-table">
+        <div class="dir-row" id="dir-root" onclick="openModal('root')">
+          <div class="dir-key">root ./www/html</div>
+          <div class="dir-val">Filesystem base directory. URI path is appended to this.</div>
+        </div>
+        <div class="dir-row" id="dir-index" onclick="openModal('index')">
+          <div class="dir-key">index index.html</div>
+          <div class="dir-val">Default file served when the URI points to a directory.</div>
+        </div>
+        <div class="dir-row" id="dir-methods-get" onclick="openModal('methods')">
+          <div class="dir-key">allow_methods GET</div>
+          <div class="dir-val">Restricts accepted HTTP verbs. Others → <code>405 Method Not Allowed</code>.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOCATION /upload -->
+    <div class="info-card" id="card-loc-upload">
+      <div class="card-tag tag-upload">location /upload</div>
+      <div class="card-title">Upload Route</div>
+      <div class="card-desc">
+        Handles file uploads (POST) and deletions (DELETE).
+        The received file body is written to <code>upload_store</code>.
+      </div>
+      <div class="directive-table">
+        <div class="dir-row hl-y" id="dir-root-upload" onclick="openModal('root')">
+          <div class="dir-key">root ./www/uploads</div>
+          <div class="dir-val">Base directory for resolving the URI path.</div>
+        </div>
+        <div class="dir-row hl-y" id="dir-methods-upload" onclick="openModal('methods')">
+          <div class="dir-key">allow_methods POST DELETE</div>
+          <div class="dir-val">Both methods required: POST to upload, DELETE to remove files.</div>
+        </div>
+        <div class="dir-row hl-y" id="dir-uploadstore" onclick="openModal('uploadstore')">
+          <div class="dir-key">upload_store</div>
+          <div class="dir-val">Temporary staging directory where POST body files land before processing.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOCATION /cgi-bin -->
+    <div class="info-card" id="card-loc-cgi">
+      <div class="card-tag tag-cgi">location /cgi-bin</div>
+      <div class="card-title">CGI Scripts Route</div>
+      <div class="card-desc">
+        When the URI ends in a registered extension (<code>.py</code>, <code>.php</code>),
+        the server launches the corresponding interpreter and pipes the HTTP request into it.
+        The script's stdout becomes the HTTP response.
+      </div>
+      <div class="directive-table">
+        <div class="dir-row hl-p" id="dir-root-cgi" onclick="openModal('root')">
+          <div class="dir-key">root ./www/cgi</div>
+          <div class="dir-val">Directory where CGI script files are stored.</div>
+        </div>
+        <div class="dir-row hl-p" id="dir-cgiext" onclick="openModal('cgiext')">
+          <div class="dir-key">cgi_ext .py .php</div>
+          <div class="dir-val">Extensions that trigger CGI execution.</div>
+        </div>
+        <div class="dir-row hl-p" id="dir-cgipath" onclick="openModal('cgipath')">
+          <div class="dir-key">cgi_path /usr/bin/…</div>
+          <div class="dir-val">Absolute paths to interpreter binaries, mapped to the extensions above.</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /info-panel -->
+</div><!-- /layout -->
+
+<!-- ═══════════════ MODAL ═══════════════ -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="document.getElementById('modal').classList.remove('open')">✕</button>
+    <div class="modal-tag" id="modal-tag"></div>
+    <h3 id="modal-title"></h3>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-example" id="modal-example" style="display:none">
+      <div class="modal-example-label">Example</div>
+      <div id="modal-example-text"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ──────────────────────────────────────────
+   CONFIG SOURCE — tokenised lines
+   Each line: { id, tokens: [{cls, text}], group }
+   group maps to a card id for highlighting
+────────────────────────────────────────── */
+const LINES = [
+  { id:'ln-server-open',  group:'server',
+    tokens:[{c:'t-block','t':'server'},{c:'t-brace','t':' {'}] },
+
+  { id:'ln-listen',  group:'server', dir:'listen',
+    tokens:[{c:'','t':'    '},{c:'t-directive','t':'listen'},{c:'','t':' '},{c:'t-number','t':'8080'},{c:'t-brace','t':';'},{c:'','t':'                        '},{c:'t-comment','t':'# The Port'}] },
+
+  { id:'ln-host',    group:'server', dir:'host',
+    tokens:[{c:'','t':'    '},{c:'t-directive','t':'host'},{c:'','t':' '},{c:'t-value','t':'127.0.0.1'},{c:'t-brace','t':';'},{c:'','t':'                     '},{c:'t-comment','t':'# The IP (Localhost)'}] },
+
+  { id:'ln-servname',group:'server', dir:'servername',
+    tokens:[{c:'','t':'    '},{c:'t-directive','t':'server_name'},{c:'','t':' '},{c:'t-value','t':'example.com'},{c:'t-brace','t':';'},{c:'','t':'            '},{c:'t-comment','t':'# Virtual Hosting'}] },
+
+  { id:'ln-blank1',  group:null, tokens:[{c:'','t':''}] },
+
+  { id:'ln-errpage', group:'server', dir:'errorpage',
+    tokens:[{c:'','t':'    '},{c:'t-directive','t':'error_page'},{c:'','t':' '},{c:'t-number','t':'404'},{c:'','t':' '},{c:'t-path','t':'/errors/404.html'},{c:'t-brace','t':';'},{c:'','t':'    '},{c:'t-comment','t':'# Custom error page'}] },
+
+  { id:'ln-maxbody', group:'server', dir:'maxbody',
+    tokens:[{c:'','t':'    '},{c:'t-directive','t':'client_max_body_size'},{c:'','t':' '},{c:'t-number','t':'1000000'},{c:'t-brace','t':';'},{c:'','t':'       '},{c:'t-comment','t':'# Max payload (1MB)'}] },
+
+  { id:'ln-blank2',   group:null, tokens:[{c:'','t':''}] },
+  { id:'ln-cmt-root', group:'loc-root', tokens:[{c:'','t':'    '},{c:'t-comment','t':'# Route for static files'}] },
+
+  { id:'ln-loc-root', group:'loc-root',
+    tokens:[{c:'','t':'    '},{c:'t-block','t':'location'},{c:'','t':' '},{c:'t-value','t':'/'},{c:'','t':' '},{c:'t-brace','t':'{'}] },
+
+  { id:'ln-root',    group:'loc-root', dir:'root',
+    tokens:[{c:'','t':'        '},{c:'t-directive','t':'root'},{c:'','t':' '},{c:'t-path','t':'./www/html'},{c:'t-brace','t':';'}] },
+
+  { id:'ln-index',   group:'loc-root', dir:'index',
+    tokens:[{c:'','t':'        '},{c:'t-directive','t':'index'},{c:'','t':' '},{c:'t-path','t':'index.html'},{c:'t-brace','t':';'}] },
+
+  { id:'ln-mget',    group:'loc-root', dir:'methods',
+    tokens:[{c:'','t':'        '},{c:'t-directive','t':'allow_methods'},{c:'','t':' '},{c:'t-method','t':'GET'},{c:'t-brace','t':';'}] },
+
+  { id:'ln-loc-root-close', group:'loc-root', tokens:[{c:'','t':'    '},{c:'t-brace','t':'}'}] },
+
+  { id:'ln-blank3',   group:null, tokens:[{c:'','t':''}] },
+  { id:'ln-cmt-up',   group:'loc-upload', tokens:[{c:'','t':'    '},{c:'t-comment','t':'# Route for uploads'}] },
+
+  { id:'ln-loc-upload', group:'loc-upload',
+    tokens:[{c:'','t':'    '},{c:'t-block','t':'location'},{c:'','t':' '},{c:'t-value','t':'/upload'},{c:'','t':' '},{c:'t-brace','t':'{'}] },
+
+  { id:'ln-uroot',   group:'loc-upload', dir:'root',
+    tokens:[{c:'','t':'        '},{c:'t-directive','t':'root'},{c:'','t':' '},{c:'t-path','t':'./www/uploads'},{c:'t-brace','t':';'}] },
+
+  { id:'ln-umethods',group:'loc-upload', dir:'methods',
+    tokens:[{c:'','t':'        '},{c:'t-directive','t':'allow_methods'},{c:'','t':' '},{c:'t-method','t':'POST'},{c:'','t':' '},{c:'t-method','t':'DELETE'},{c:'t-brace','t':';'}] },
+
+  { id:'ln-ustore',  group:'loc-upload', dir:'uploadstore',
+    tokens:[{c:'','t':'        '},{c:'t-directive','t':'upload_store'},{c:'','t':' '},{c:'t-path','t':'./www/uploads/tmp'},{c:'t-brace','t':';'}] },
+
+  { id:'ln-loc-upload-close', group:'loc-upload', tokens:[{c:'','t':'    '},{c:'t-brace','t':'}'}] },
+
+  { id:'ln-blank4',   group:null, tokens:[{c:'','t':''}] },
+  { id:'ln-cmt-cgi',  group:'loc-cgi', tokens:[{c:'','t':'    '},{c:'t-comment','t':'# Route for CGI scripts'}] },
+
+  { id:'ln-loc-cgi',  group:'loc-cgi',
+    tokens:[{c:'','t':'    '},{c:'t-block','t':'location'},{c:'','t':' '},{c:'t-value','t':'/cgi-bin'},{c:'','t':' '},{c:'t-brace','t':'{'}] },
+
+  { id:'ln-croot',   group:'loc-cgi', dir:'root',
+    tokens:[{c:'','t':'        '},{c:'t-directive','t':'root'},{c:'','t':' '},{c:'t-path','t':'./www/cgi'},{c:'t-brace','t':';'}] },
+
+  { id:'ln-cext',    group:'loc-cgi', dir:'cgiext',
+    tokens:[{c:'','t':'        '},{c:'t-directive','t':'cgi_ext'},{c:'','t':' '},{c:'t-ext','t':'.py'},{c:'','t':' '},{c:'t-ext','t':'.php'},{c:'t-brace','t':';'}] },
+
+  { id:'ln-cpath',   group:'loc-cgi', dir:'cgipath',
+    tokens:[{c:'','t':'        '},{c:'t-directive','t':'cgi_path'},{c:'','t':' '},{c:'t-path','t':'/usr/bin/python3'},{c:'','t':' '},{c:'t-path','t':'/usr/bin/php-cgi'},{c:'t-brace','t':';'}] },
+
+  { id:'ln-loc-cgi-close',  group:'loc-cgi',  tokens:[{c:'','t':'    '},{c:'t-brace','t':'}'}] },
+  { id:'ln-server-close',   group:'server',   tokens:[{c:'t-brace','t':'}'}] },
+];
+
+/* map group → card element id */
+const GROUP_CARD = {
+  'server':     'card-server',
+  'loc-root':   'card-loc-root',
+  'loc-upload': 'card-loc-upload',
+  'loc-cgi':    'card-loc-cgi',
+};
+
+/* map group → active class suffix for card */
+const GROUP_ACTIVE_CLASS = {
+  'server':     'active',
+  'loc-root':   'active',
+  'loc-upload': 'active-loc-upload',
+  'loc-cgi':    'active-loc-cgi',
+};
+
+/* ──────────────────────────────────────────
+   MODAL CONTENT
+────────────────────────────────────────── */
+const MODALS = {
+  listen: {
+    tag: 'server { }', tagClass: 'tag-server',
+    title: 'listen',
+    body: `Tells the server which TCP <strong>port</strong> to bind to.<br><br>
+When a browser sends a request, the OS uses the port number to decide which process receives it.
+Port <strong>8080</strong> is the conventional alternative to the privileged port 80 (which requires root).<br><br>
+Internally, your parser stores this as an <code>int</code> (or <code>uint16_t</code>) and passes
+it to <code>bind()</code> via <code>sockaddr_in.sin_port = htons(port)</code>.`,
+    example: 'listen 8080;'
+  },
+  host: {
+    tag: 'server { }', tagClass: 'tag-server',
+    title: 'host',
+    body: `The IP address the server binds to.<br><br>
+<strong>127.0.0.1</strong> (loopback) → only local connections accepted.<br>
+<strong>0.0.0.0</strong> → bind to all network interfaces (public + loopback).<br><br>
+Stored as a <code>std::string</code> and converted with <code>inet_pton(AF_INET, ...)</code>
+before being written into <code>sockaddr_in.sin_addr</code>.`,
+    example: 'host 127.0.0.1;'
+  },
+  servername: {
+    tag: 'server { }', tagClass: 'tag-server',
+    title: 'server_name',
+    body: `The virtual hostname this block answers to.<br><br>
+When multiple <code>server { }</code> blocks exist, the incoming HTTP <code>Host:</code>
+header is compared against each <code>server_name</code>. The match wins.<br><br>
+This is how one IP address can host many websites simultaneously — the same trick
+nginx and Apache use.`,
+    example: 'server_name example.com www.example.com;'
+  },
+  errorpage: {
+    tag: 'server { }', tagClass: 'tag-server',
+    title: 'error_page',
+    body: `Maps an HTTP status code to a custom response HTML file.<br><br>
+Without this, the server sends a generic built-in error body.
+With it, the server reads the specified file from disk and sends it instead —
+with the <em>correct</em> status code still set in the response line.<br><br>
+<strong>Common codes to handle:</strong> 400 Bad Request · 403 Forbidden · 404 Not Found · 405 Method Not Allowed · 413 Payload Too Large · 500 Internal Server Error`,
+    example: 'error_page 404 /errors/404.html;\nerror_page 500 /errors/500.html;'
+  },
+  maxbody: {
+    tag: 'server { }', tagClass: 'tag-server',
+    title: 'client_max_body_size',
+    body: `Maximum number of bytes allowed in a request body (typically a POST upload).<br><br>
+Your parser reads the <code>Content-Length</code> header and compares it to this limit
+<em>before</em> reading the body. If the client claims the body is larger than this
+value, the server immediately replies with <strong>413 Content Too Large</strong>
+and closes the connection.<br><br>
+1 000 000 bytes = ~1 MB.`,
+    example: 'client_max_body_size 1000000;  # 1 MB\nclient_max_body_size 10m;       # nginx style'
+  },
+  root: {
+    tag: 'location { }', tagClass: 'tag-location',
+    title: 'root',
+    body: `The filesystem directory from which files are served.<br><br>
+The URI path is appended to this base. For example:<br>
+<code>root ./www/html</code> + request for <code>/about.html</code><br>
+→ opens <code>./www/html/about.html</code> on disk.<br><br>
+A trailing slash in the URI means "look for the <code>index</code> file inside that directory."`,
+    example: 'root ./www/html;\n# GET /about.html → opens ./www/html/about.html'
+  },
+  index: {
+    tag: 'location { }', tagClass: 'tag-location',
+    title: 'index',
+    body: `The default file served when a request URI points to a directory (ends in <code>/</code>).<br><br>
+Example: a browser requests <code>http://localhost:8080/</code><br>
+→ root + URI = <code>./www/html/</code> (a directory)<br>
+→ server automatically appends <code>index.html</code><br>
+→ opens <code>./www/html/index.html</code>`,
+    example: 'index index.html;'
+  },
+  methods: {
+    tag: 'location { }', tagClass: 'tag-location',
+    title: 'allow_methods',
+    body: `Whitelist of HTTP verbs accepted on this route.<br><br>
+Any request using a verb not in this list is immediately rejected with
+<strong>405 Method Not Allowed</strong>, and the response must include an
+<code>Allow:</code> header listing what IS permitted.<br><br>
+Common verbs: <strong>GET</strong> (read) · <strong>POST</strong> (upload / submit) · <strong>DELETE</strong> (remove)`,
+    example: 'allow_methods GET;\nallow_methods POST DELETE;'
+  },
+  uploadstore: {
+    tag: 'location /upload', tagClass: 'tag-upload',
+    title: 'upload_store',
+    body: `Directory where uploaded file bodies are written to disk.<br><br>
+After reading the full POST body via <code>recv()</code>, your server calls
+<code>open(O_WRONLY | O_CREAT | O_TRUNC)</code> on a path inside this directory
+and writes the bytes with <code>write()</code>.<br><br>
+This directory must exist and be writable by the process user — otherwise the
+server should respond with <strong>500 Internal Server Error</strong>.`,
+    example: 'upload_store ./www/uploads/tmp;'
+  },
+  cgiext: {
+    tag: 'location /cgi-bin', tagClass: 'tag-cgi',
+    title: 'cgi_ext',
+    body: `File extensions that trigger CGI execution instead of static serving.<br><br>
+When the requested file ends in one of these extensions, the server does not
+read and return the file — it <strong>executes it</strong> using <code>execve()</code>
+with the matching interpreter from <code>cgi_path</code>.<br><br>
+The script's standard output is captured and sent as the HTTP response body.
+This is how dynamic pages (login forms, search results) work.`,
+    example: 'cgi_ext .py .php;'
+  },
+  cgipath: {
+    tag: 'location /cgi-bin', tagClass: 'tag-cgi',
+    title: 'cgi_path',
+    body: `Absolute paths to the interpreter binaries, positionally matched to <code>cgi_ext</code>.<br><br>
+<code>.py</code> → <code>/usr/bin/python3</code><br>
+<code>.php</code> → <code>/usr/bin/php-cgi</code><br><br>
+Your server passes this path as the first argument to <code>execve()</code>,
+with the script path as <code>argv[1]</code> and the CGI environment variables
+(<code>REQUEST_METHOD</code>, <code>QUERY_STRING</code>, etc.) as <code>envp[]</code>.`,
+    example: 'cgi_path /usr/bin/python3 /usr/bin/php-cgi;'
+  },
+};
+
+/* ──────────────────────────────────────────
+   RENDER CODE PANEL
+────────────────────────────────────────── */
+function renderCode() {
+  const body = document.getElementById('code-body');
+  LINES.forEach((line, i) => {
+    const row = document.createElement('div');
+    row.className = 'code-line';
+    row.id = line.id;
+
+    const num = document.createElement('span');
+    num.className = 'line-num';
+    num.textContent = i + 1;
+    row.appendChild(num);
+
+    const content = document.createElement('span');
+    content.className = 'line-content';
+    line.tokens.forEach(tok => {
+      const s = document.createElement('span');
+      if (tok.c) s.className = tok.c;
+      s.textContent = tok.t;
+      content.appendChild(s);
+    });
+    row.appendChild(content);
+
+    if (line.group || line.dir) {
+      row.addEventListener('click', () => handleLineClick(line));
+    }
+
+    body.appendChild(row);
+  });
+}
+
+/* ──────────────────────────────────────────
+   INTERACTION
+────────────────────────────────────────── */
+let activeGroup = null;
+
+function handleLineClick(line) {
+  // highlight the code line
+  document.querySelectorAll('.code-line').forEach(el => el.classList.remove('active'));
+  document.getElementById(line.id).classList.add('active');
+
+  // highlight the card
+  if (line.group) activateCard(line.group);
+
+  // open modal for directive
+  if (line.dir) openModal(line.dir);
+}
+
+function activateCard(group) {
+  document.querySelectorAll('.info-card').forEach(el => {
+    el.classList.remove('active', 'active-loc-upload', 'active-loc-cgi');
+  });
+  const cardId = GROUP_CARD[group];
+  if (cardId) {
+    const cls = GROUP_ACTIVE_CLASS[group];
+    document.getElementById(cardId).classList.add(cls);
+    document.getElementById(cardId).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+function openModal(key) {
+  const m = MODALS[key];
+  if (!m) return;
+
+  const tagEl = document.getElementById('modal-tag');
+  tagEl.innerHTML = `<span class="card-tag ${m.tagClass}">${m.tag}</span>`;
+
+  document.getElementById('modal-title').textContent = m.title;
+  document.getElementById('modal-body').innerHTML = m.body;
+
+  const exBox  = document.getElementById('modal-example');
+  const exText = document.getElementById('modal-example-text');
+  if (m.example) {
+    exText.textContent = m.example;
+    exBox.style.display = 'block';
+  } else {
+    exBox.style.display = 'none';
+  }
+
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal(e) {
+  if (e.target.id === 'modal') document.getElementById('modal').classList.remove('open');
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.getElementById('modal').classList.remove('open');
+});
+
+renderCode();
+</script>
+</body>
+</html>

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Webserv — C++ Data Structures</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:#0e0f11; --bg2:#161719; --bg3:#1e2024;
+    --border:#2a2d33; --border2:#363a42;
+    --text:#e8eaed; --text2:#9aa0ab; --text3:#5c6370;
+    --teal:#0d9e75; --teal-bg:#0a2e23; --teal-border:#0f6e52;
+    --purple:#7c6ff7; --purple-bg:#1a1740; --purple-border:#4a44b0;
+    --green:#4caf76; --green-bg:#0d2418; --green-border:#276642;
+    --blue:#4a9eed; --blue-bg:#0d1f35; --blue-border:#1e5080;
+    --coral:#e05c3a; --coral-bg:#2e1610; --coral-border:#8a3520;
+    --yellow:#d9a832; --yellow-bg:#2a2010; --yellow-border:#7a5a10;
+    --red:#e05c5c; --red-bg:#2e1010; --red-border:#8a2020;
+    --mono:'JetBrains Mono',monospace; --sans:'DM Sans',sans-serif;
+  }
+
+  body { background:var(--bg); font-family:var(--sans); color:var(--text); min-height:100vh; padding:48px 24px 80px; }
+
+  header { text-align:center; margin-bottom:52px; }
+  header h1 { font-family:var(--mono); font-size:12px; font-weight:500; letter-spacing:3px; text-transform:uppercase; color:var(--text3); margin-bottom:10px; }
+  header h2 { font-family:var(--mono); font-size:28px; font-weight:600; color:var(--text); letter-spacing:-0.5px; }
+  header h2 span { color:var(--purple); }
+  header p { font-family:var(--mono); font-size:12px; color:var(--text3); margin-top:10px; line-height:1.8; }
+
+  .layout { max-width:1000px; margin:0 auto; display:flex; flex-direction:column; gap:40px; }
+
+  /* struct block */
+  .struct-block { background:var(--bg2); border:1px solid var(--border); border-radius:14px; overflow:hidden; }
+  .struct-header { background:var(--bg3); padding:16px 24px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:12px; }
+  .struct-title { font-family:var(--mono); font-size:16px; font-weight:600; color:var(--purple); }
+  .struct-desc { font-size:13px; color:var(--text2); margin-left:auto; font-family:var(--mono); }
+
+  .struct-body { padding:24px; font-family:var(--mono); font-size:13px; line-height:1.7; overflow-x:auto; }
+  .code-line { display:flex; padding:4px 8px; border-radius:6px; cursor:pointer; transition:background 0.15s; position:relative; }
+  .code-line:hover { background:rgba(255,255,255,0.04); }
+  .code-line.interactive:hover { box-shadow:inset 2px 0 0 var(--purple); background:var(--purple-bg); }
+  
+  .t-type { color:#4a9eed; width:240px; display:inline-block; flex-shrink:0; }
+  .t-var { color:#e8eaed; width:160px; display:inline-block; flex-shrink:0; }
+  .t-comment { color:var(--text3); font-style:italic; }
+  .t-kw { color:#7c6ff7; }
+  
+  /* modal */
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:200; align-items:center; justify-content:center; }
+  .modal-overlay.open { display:flex; animation:fadeIn 0.15s ease; }
+  @keyframes fadeIn { from{ opacity:0 } to{ opacity:1 } }
+  .modal { background:var(--bg2); border:1px solid var(--purple-border); border-radius:16px; padding:30px 34px; max-width:520px; width:92%; position:relative; animation:slideUp 0.2s ease; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+  @keyframes slideUp { from{ transform:translateY(12px); opacity:0 } to{ transform:translateY(0); opacity:1 } }
+  .modal-tag { display:inline-block; padding:4px 10px; border-radius:4px; font-family:var(--mono); font-size:11px; font-weight:600; color:var(--purple); background:var(--purple-bg); border:1px solid var(--purple-border); margin-bottom:16px; }
+  .modal h3 { font-family:var(--mono); font-size:18px; font-weight:600; color:var(--text); margin-bottom:12px; }
+  .modal-body { font-family:var(--mono); font-size:13px; color:var(--text2); line-height:1.7; }
+  .modal-source { margin-top:20px; padding:16px; border-radius:8px; background:var(--bg3); border:1px solid var(--border); }
+  .modal-source-label { font-family:var(--mono); font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; }
+  .modal-source-val { font-family:var(--mono); font-size:13px; color:var(--green); }
+  .modal-close { position:absolute; top:14px; right:18px; background:none; border:none; color:var(--text3); font-size:20px; cursor:pointer; }
+  .modal-close:hover { color:var(--text); }
+  
+  .hint { text-align:center; color:var(--text3); font-family:var(--mono); font-size:12px; margin-bottom:20px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Webserv — C++ Architecture</h1>
+  <h2>Core <span>Data Structures</span> Map</h2>
+  <p>How the `webserv.conf` config file and the HTTP requests map to your C++ structs.</p>
+</header>
+
+<div class="hint">🎯 Click on any highlighted variable to see where its value comes from.</div>
+
+<div class="layout">
+
+  <!-- LocationBlock -->
+  <div class="struct-block">
+    <div class="struct-header">
+      <div class="struct-title">struct LocationBlock</div>
+      <div class="struct-desc">Parsed from `location /path/ { }`</div>
+    </div>
+    <div class="struct-body">
+      <div class="code-line"><span class="t-kw">struct&nbsp;</span><span>LocationBlock {</span></div>
+      <div class="code-line interactive" onclick="openModal('loc_prefix')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">std::string</span><span class="t-var">prefix;</span><span class="t-comment">// e.g., "/images/"</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('loc_methods')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">std::vector&lt;std::string&gt;</span><span class="t-var">methods;</span><span class="t-comment">// ["GET", "POST"]</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('loc_root')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">std::string</span><span class="t-var">root;</span><span class="t-comment">// "/var/www/html"</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('loc_autoindex')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">bool</span><span class="t-var">autoindex;</span><span class="t-comment">// true/false</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('loc_index')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">std::string</span><span class="t-var">index;</span><span class="t-comment">// "index.html"</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('loc_upload')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">std::string</span><span class="t-var">upload_store;</span><span class="t-comment">// "/tmp/uploads"</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('loc_cgiext')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">std::string</span><span class="t-var">cgi_ext;</span><span class="t-comment">// ".php"</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('loc_cgibin')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">std::string</span><span class="t-var">cgi_binary;</span><span class="t-comment">// "/usr/bin/php-cgi"</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('loc_redirurl')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">std::string</span><span class="t-var">redirect_url;</span><span class="t-comment">// "/new/"</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('loc_reidrcode')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">int</span><span class="t-var">redirect_code;</span><span class="t-comment">// 301 or 302</span>
+      </div>
+      <div class="code-line">};</div>
+    </div>
+  </div>
+
+  <!-- ServerConfig -->
+  <div class="struct-block" style="border-color:var(--teal-border)">
+    <div class="struct-header" style="background:var(--teal-bg)">
+      <div class="struct-title" style="color:var(--teal)">struct ServerConfig</div>
+      <div class="struct-desc" style="color:var(--teal)">Parsed from `server { }`</div>
+    </div>
+    <div class="struct-body">
+      <div class="code-line"><span class="t-kw">struct&nbsp;</span><span>ServerConfig {</span></div>
+      <div class="code-line interactive" onclick="openModal('srv_host')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">std::string</span><span class="t-var">host;</span><span class="t-comment">// "0.0.0.0"</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('srv_port')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">int</span><span class="t-var">port;</span><span class="t-comment">// 8080</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('srv_name')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">std::string</span><span class="t-var">server_name;</span><span class="t-comment">// "site1.local"</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('srv_errpages')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">std::map&lt;int,string&gt;</span><span class="t-var">error_pages;</span><span class="t-comment">// {404: "/404.html"}</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('srv_maxbody')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">size_t</span><span class="t-var">max_body_size;</span><span class="t-comment">// 10485760 (10MB)</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('srv_locations')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">std::vector&lt;LocationBlock&gt;</span><span class="t-var">locations;</span><span class="t-comment">// vector of matched blocks</span>
+      </div>
+      <div class="code-line">};</div>
+    </div>
+  </div>
+
+  <!-- HttpRequest -->
+  <div class="struct-block" style="border-color:var(--blue-border)">
+    <div class="struct-header" style="background:var(--blue-bg)">
+      <div class="struct-title" style="color:var(--blue)">struct HttpRequest</div>
+      <div class="struct-desc" style="color:var(--blue)">Parsed from TCP socket `recv()`</div>
+    </div>
+    <div class="struct-body">
+      <div class="code-line"><span class="t-kw">struct&nbsp;</span><span>HttpRequest {</span></div>
+      <div class="code-line interactive" onclick="openModal('req_method')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">std::string</span><span class="t-var">method;</span><span class="t-comment">// "GET", "POST"</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('req_uri')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">std::string</span><span class="t-var">uri;</span><span class="t-comment">// "/path/to/file"</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('req_query')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">std::string</span><span class="t-var">query_string;</span><span class="t-comment">// "key=val&foo=bar"</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('req_version')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">std::string</span><span class="t-var">version;</span><span class="t-comment">// "HTTP/1.1"</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('req_headers')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">std::map&lt;string,string&gt;</span><span class="t-var">headers;</span><span class="t-comment">// LOWERCASE keys</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('req_body')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">std::string</span><span class="t-var">body;</span><span class="t-comment">// body data payload</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('req_iscomp')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">bool</span><span class="t-var">is_complete;</span><span class="t-comment">// true when fully read</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('req_errcode')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">int</span><span class="t-var">error_code;</span><span class="t-comment">// 400, 413 or 0 (OK)</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('req_srvidx')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">int</span><span class="t-var">server_idx;</span><span class="t-comment">// assigned ServerConfig</span>
+      </div>
+      <div class="code-line">};</div>
+    </div>
+  </div>
+
+  <!-- ClientData -->
+  <div class="struct-block" style="border-color:var(--yellow-border)">
+    <div class="struct-header" style="background:var(--yellow-bg)">
+      <div class="struct-title" style="color:var(--yellow)">struct ClientData</div>
+      <div class="struct-desc" style="color:var(--yellow)">Ayman's Event Loop State Machine</div>
+    </div>
+    <div class="struct-body">
+      <div class="code-line"><span class="t-kw">struct&nbsp;</span><span>ClientData {</span></div>
+      <div class="code-line interactive" onclick="openModal('client_fd')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">int</span><span class="t-var">fd;</span><span class="t-comment">// Socket file descriptor</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('client_state')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">ClientState</span><span class="t-var">state;</span><span class="t-comment">// enum (READING_HEADERS, ...)</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('client_recv')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">std::string</span><span class="t-var">recv_buffer;</span><span class="t-comment">// raw bytes from recv()</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('client_send')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">std::string</span><span class="t-var">send_buffer;</span><span class="t-comment">// bytes to send()</span>
+      </div>
+      <div class="code-line interactive" onclick="openModal('client_cgipid')">
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="t-type">int</span><span class="t-var">cgi_pid;</span><span class="t-comment">// CGI child process PID</span>
+      </div>
+      <div class="code-line">};</div>
+    </div>
+  </div>
+
+</div><!-- /layout -->
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="document.getElementById('modal').classList.remove('open')">✕</button>
+    <div class="modal-tag" id="modal-tag"></div>
+    <h3 id="modal-title"></h3>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-source">
+      <div class="modal-source-label">Comes From:</div>
+      <div class="modal-source-val" id="modal-source-val"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = {
+  // LocationBlock
+  loc_prefix: { tag:'LocationBlock::prefix', title:'Location Route Matching', source:'webserv.conf -> location [prefix] {', body:'The path prefix the location block matches. E.g. in <code>location /images {</code>, the prefix is <code>"/images"</code>. Youssef\'s Router uses this to find the longest matching prefix for an incoming URI.' },
+  loc_methods: { tag:'LocationBlock::methods', title:'Allowed HTTP Methods', source:'webserv.conf -> allow_methods GET POST;', body:'Array of strings representing the allowed methods inside this location block. If an incoming request uses a method not in here, return <code>405 Method Not Allowed</code>.' },
+  loc_root: { tag:'LocationBlock::root', title:'Root Directory', source:'webserv.conf -> root /var/www/html;', body:'The base directory on your server. If a request comes for <code>/images/cat.jpg</code>, the server appends the URI to the root (e.g., <code>/var/www/html/images/cat.jpg</code>) and opens it.' },
+  loc_autoindex: { tag:'LocationBlock::autoindex', title:'Directory Listing', source:'webserv.conf -> autoindex on;', body:'Boolean true/false. If the client requests a directory (URI ends in <code>/</code>) and no index file exists, should the server generate an HTML directory listing?' },
+  loc_index: { tag:'LocationBlock::index', title:'Default Index File', source:'webserv.conf -> index index.html;', body:'The default file served when a directory is requested. Appended to the root path if it exists.' },
+  loc_upload: { tag:'LocationBlock::upload_store', title:'Upload Directory', source:'webserv.conf -> upload_store /tmp/uploads;', body:'When a client uploads a file via POST, this is the destination path on the server where the file will be generated and saved.' },
+  loc_cgiext: { tag:'LocationBlock::cgi_ext', title:'CGI Extensions', source:'webserv.conf -> cgi_ext .php .py;', body:'File extensions that trigger CGI processing instead of returning the raw file. If the requested file ends with one of these extensions, the CGI binary is executed via <code>execve()</code>.' },
+  loc_cgibin: { tag:'LocationBlock::cgi_binary', title:'CGI Binary Path', source:'webserv.conf -> cgi_path /usr/bin/python3;', body:'Path to the executable that runs the CGI script (e.g., python3 or php-cgi). Passed as the first argument to <code>execve()</code>.' },
+  loc_redirurl: { tag:'LocationBlock::redirect_url', title:'HTTP Redirect URL', source:'webserv.conf -> return 301 /new-path/;', body:'If configured, the server intercepts the request and responds with a 3xx redirect to this new URL.' },
+  loc_reidrcode: { tag:'LocationBlock::redirect_code', title:'HTTP Redirect Code', source:'webserv.conf -> return 301 /new-path/;', body:'The HTTP status code for redirection, usually 301 (Moved Permanently) or 302 (Found).' },
+
+  // ServerConfig
+  srv_host: { tag:'ServerConfig::host', title:'Binding IP Address', source:'webserv.conf -> host 127.0.0.1;', body:'The IP address the server will bind its socket to. Passed to <code>inet_pton()</code> or directly into your sockaddr struct.' },
+  srv_port: { tag:'ServerConfig::port', title:'Binding Port', source:'webserv.conf -> listen 8080;', body:'The port number on which Ayman will call <code>bind()</code> and <code>listen()</code> to wait for connections.' },
+  srv_name: { tag:'ServerConfig::server_name', title:'Virtual Host Name', source:'webserv.conf -> server_name example.com;', body:'Compared against the HTTP <code>Host</code> header to support virtual hosting. Multiple Servers can share the same Port, but will be distinguished by this name.' },
+  srv_errpages: { tag:'ServerConfig::error_pages', title:'Custom Error Pages', source:'webserv.conf -> error_page 404 /err/404.html;', body:'A dictionary matching HTTP error codes (like 404) to custom HTML files physically stored on disk.' },
+  srv_maxbody: { tag:'ServerConfig::max_body_size', title:'Max Body Size Limit', source:'webserv.conf -> client_max_body_size 10M;', body:'Enforced by Mehdi during parsing. If the <code>Content-Length</code> header exceeds this, immediately return <code>413 Content Too Large</code>.' },
+  srv_locations: { tag:'ServerConfig::locations', title:'Location Blocks Array', source:'webserv.conf -> location / { ... }', body:'A vector of parsed LocationBlocks belonging to this server. Youssef iterates over this vector to find the specific rule for an incoming URI.' },
+
+  // HttpRequest
+  req_method: { tag:'HttpRequest::method', title:'HTTP Method', source:'The raw HTTP Request via socket (e.g. GET / HTTP/1.1)', body:'Extracted right from the first line of the HTTP request.' },
+  req_uri: { tag:'HttpRequest::uri', title:'Request URI', source:'The raw HTTP Request via socket (e.g. GET /path HTTP/1.1)', body:'The path the client wants to access. Mehdi separates the Query String from this if it contains a <code>?</code>.' },
+  req_query: { tag:'HttpRequest::query_string', title:'URL Query String', source:'The URI string after the `?` symbol', body:'Extracted by Mehdi. Passed by Youssef directly to the CGI script via the <code>QUERY_STRING</code> environment variable.' },
+  req_version: { tag:'HttpRequest::version', title:'HTTP Version', source:'The raw HTTP Request via socket (e.g. GET / HTTP/1.1)', body:'Usually "HTTP/1.1".' },
+  req_headers: { tag:'HttpRequest::headers', title:'HTTP Headers Map', source:'Raw HTTP Headers lines (e.g. Host: localhost)', body:'MUST BE LOWERCASED by Mehdi! <code>"Host"</code> becomes <code>"host"</code>. Key-value pairs like <code>Content-Length</code> or <code>Content-Type</code> used throughout the server.' },
+  req_body: { tag:'HttpRequest::body', title:'HTTP Body Content', source:'Everything after the `\\r\\n\\r\\n` sequence', body:'The raw payload (e.g., in POST requests or Chunked Transfer encoding). Used for file uploads or passed via pipe to a CGI script.' },
+  req_iscomp: { tag:'HttpRequest::is_complete', title:'Parsing Complete Flag', source:'Set by Mehdi (the Parser)', body:'Since TCP transfers data in random-sized chunks, the Parser maintains state. It sets this to <code>true</code> only when the full header + full body is verified to be fully loaded in memory.' },
+  req_errcode: { tag:'HttpRequest::error_code', title:'Error Code from Parser', source:'Set by Mehdi (the Parser)', body:'If the request is malformed (e.g., 400 Bad Request) or body too large (413), Mehdi sets this block correctly so Youssef can directly fire the error.' },
+  req_srvidx: { tag:'HttpRequest::server_idx', title:'Assigned Server Config', source:'Determined by Ayman/Youssef using the `Host` header', body:'Points to the specific <code>ServerConfig</code> struct that corresponds to this Request (thanks to Virtual Hosting).' },
+
+  // ClientData
+  client_fd: { tag:'ClientData::fd', title:'Network File Descriptor', source:'Returned by `accept()`', body:'The unique socket integer Ayman receives when a client connects. Data is read `recv` and written `send` through this FD.' },
+  client_state: { tag:'ClientData::state', title:'State Machine State', source:'Internal event loop logic', body:'Prevents blocking loops. Values like <code>READING_HEADERS</code>, <code>READING_BODY</code>, <code>WRITING_RESPONSE</code>.' },
+  client_recv: { tag:'ClientData::recv_buffer', title:'Raw Inbound Data Buffer', source:'Populated by Ayman using `recv(fd)`', body:'Raw bytes chunked directly from TCP. Mehdi\'s Parser reads this string to build the HttpRequest.' },
+  client_send: { tag:'ClientData::send_buffer', title:'Raw Outbound Data Buffer', source:'Populated by Youssef constructing HttpResponse', body:'Fully formatted HTTP response (headers + body) string. Ayman calls <code>send(fd)</code> to push these bytes out to the client.' },
+  client_cgipid: { tag:'ClientData::cgi_pid', title:'CGI Process ID', source:'Returned by `fork()`', body:'Used by Ayman in the event loop for a <code>waitpid(WNOHANG)</code> check, to prevent CGI scripts from turning into zombie processes, and enforcing a timeout.' }
+};
+
+function openModal(key) {
+  const m = DATA[key];
+  if(!m) return;
+  document.getElementById('modal-tag').textContent = m.tag;
+  document.getElementById('modal-title').textContent = m.title;
+  document.getElementById('modal-body').innerHTML = m.body;
+  document.getElementById('modal-source-val').textContent = m.source;
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal(e) {
+  if (e.target.id === 'modal') document.getElementById('modal').classList.remove('open');
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.getElementById('modal').classList.remove('open');
+});
+</script>
+</body>
+</html>

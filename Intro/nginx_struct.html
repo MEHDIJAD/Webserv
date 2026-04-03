@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nginx Config Structure</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:#0e0f11; --bg2:#161719; --bg3:#1e2024;
+    --border:#2a2d33; --border2:#363a42;
+    --text:#e8eaed; --text2:#9aa0ab; --text3:#5c6370;
+    --mono:'JetBrains Mono',monospace; --sans:'DM Sans',sans-serif;
+
+    /* Theme colors for blocks */
+    --main-bg: rgba(230, 230, 230, 0.05);
+    --main-border: #4a4a4a;
+    
+    --http-bg: rgba(74, 158, 237, 0.1);
+    --http-border: #4a9eed;
+    
+    --server-bg: rgba(124, 111, 247, 0.1);
+    --server-border: #7c6ff7;
+    
+    --location-bg: rgba(13, 158, 117, 0.1);
+    --location-border: #0d9e75;
+  }
+
+  body { background:var(--bg); font-family:var(--sans); color:var(--text); min-height:100vh; padding:48px 24px 80px; }
+
+  header { text-align:center; margin-bottom:52px; }
+  header h1 { font-family:var(--mono); font-size:12px; font-weight:500; letter-spacing:3px; text-transform:uppercase; color:var(--text3); margin-bottom:10px; }
+  header h2 { font-family:var(--mono); font-size:28px; font-weight:600; color:var(--text); letter-spacing:-0.5px; }
+  header h2 span { color:var(--http-border); }
+  header p { font-family:var(--mono); font-size:13px; color:var(--text2); margin-top:10px; line-height:1.8; }
+
+  .layout { max-width: 900px; margin: 0 auto; }
+
+  .block {
+    border: 2px solid;
+    padding: 24px;
+    margin-bottom: 20px;
+    border-radius: 8px;
+    transition: transform 0.2s, box-shadow 0.2s;
+    position: relative;
+  }
+
+  .block:hover {
+    transform: translateY(-2px);
+  }
+
+  .main-block {
+    background: var(--main-bg);
+    border-color: var(--main-border);
+  }
+  .main-block:hover { box-shadow: 0 4px 20px rgba(255,255,255,0.05); }
+
+  .http-block {
+    background: var(--http-bg);
+    border-color: var(--http-border);
+    margin-top: 20px;
+  }
+  .http-block:hover { box-shadow: 0 4px 20px rgba(74, 158, 237, 0.15); }
+
+  .server-block {
+    background: var(--server-bg);
+    border-color: var(--server-border);
+    margin-top: 20px;
+  }
+  .server-block:hover { box-shadow: 0 4px 20px rgba(124, 111, 247, 0.2); }
+
+  .location-block {
+    background: var(--location-bg);
+    border-color: var(--location-border);
+    margin-top: 20px;
+  }
+  .location-block:hover { box-shadow: 0 4px 20px rgba(13, 158, 117, 0.2); }
+
+  .block-title {
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 4px;
+    background: rgba(0,0,0,0.5);
+  }
+
+  .main-title { color: #ccc; border: 1px solid var(--main-border); }
+  .http-title { color: var(--http-border); border: 1px solid var(--http-border); }
+  .server-title { color: var(--server-border); border: 1px solid var(--server-border); }
+  .location-title { color: var(--location-border); border: 1px solid var(--location-border); }
+
+  .block-desc {
+    font-size: 14px;
+    color: var(--text2);
+    margin-bottom: 16px;
+  }
+
+  .note {
+    background: rgba(224, 92, 58, 0.1);
+    border-left: 4px solid #e05c3a;
+    padding: 12px 16px;
+    margin-top: 20px;
+    font-size: 13px;
+    color: var(--text);
+    border-radius: 0 6px 6px 0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Nginx Architecture</h1>
+  <h2>The Context <span>Hierarchy</span></h2>
+  <p>How the Nginx (and Webserv) configuration file is structured through nested scopes.</p>
+</header>
+
+<div class="layout">
+  <!-- Main Context -->
+  <div class="block main-block">
+    <div class="block-title main-title">main context</div>
+    <div class="block-desc">Global directives (user, worker_processes, error_log). Lives in /etc/nginx/nginx.conf. Variables defined here apply everywhere.</div>
+    
+    <!-- HTTP Context -->
+    <div class="block http-block">
+      <div class="block-title http-title">http { }</div>
+      <div class="block-desc">Universal web traffic routing rules passed down to all sites (like MIME types, log formats, global timeouts).</div>
+      
+      <!-- Server Context -->
+      <div class="block server-block">
+        <div class="block-title server-title">server { }</div>
+        <div class="block-desc">Defines a specific virtual host or domain (using <code>listen</code> port and <code>server_name</code>).</div>
+        
+        <!-- Location Context -->
+        <div class="block location-block">
+          <div class="block-title location-title">location { }</div>
+          <div class="block-desc">Rules for specific folders, files, and URLs. Handles exact path matching and routing.</div>
+        </div>
+
+        <!-- Another Location Context for illustration -->
+        <div class="block location-block">
+          <div class="block-title location-title">location /api/ { }</div>
+          <div class="block-desc">Different rules for the /api/ endpoint (like passing requests to a CGI script).</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Note -->
+    <div class="note">
+      <strong>Note:</strong> While Nginx supports nested location blocks (locations inside locations), in 'Webserv' they are often not recommended or supported depending on your team's implementation choices.
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>

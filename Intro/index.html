@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TCP Handshake | Senior Dev Edition</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --client-color: #38bdf8;
+            --server-color: #a78bfa;
+            --packet-color: #fbbf24;
+            --text: #f1f5f9;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            display: grid;
+            place-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .visualizer {
+            background: var(--card);
+            padding: 3rem;
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+            width: 90%;
+            max-width: 900px;
+        }
+
+        #track {
+            position: relative;
+            height: 120px;
+            margin: 3rem 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 50px;
+        }
+
+        .node {
+            width: 100px;
+            height: 100px;
+            border-radius: 20px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+            background: rgba(255,255,255,0.05);
+            border: 2px solid transparent;
+            transition: 0.3s;
+        }
+
+        #client-node { border-color: var(--client-color); color: var(--client-color); }
+        #server-node { border-color: var(--server-color); color: var(--server-color); }
+
+        #packet {
+            position: absolute;
+            left: 100px;
+            width: 140px;
+            height: 40px;
+            background: var(--packet-color);
+            border-radius: 8px;
+            color: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: bold;
+            opacity: 0;
+            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            pointer-events: none;
+            box-shadow: 0 0 20px rgba(251, 191, 36, 0.4);
+        }
+
+        #packet.active { opacity: 1; }
+
+        #status {
+            min-height: 3rem;
+            margin: 2rem 0;
+            color: #94a3b8;
+            font-size: 1.1rem;
+        }
+
+        .actions { display: flex; gap: 1rem; justify-content: center; }
+
+        button {
+            padding: 12px 24px;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .btn-primary { background: var(--client-color); color: #000; }
+        .btn-primary:hover { filter: brightness(1.1); transform: translateY(-2px); }
+        .btn-primary:disabled { background: #475569; cursor: not-allowed; transform: none; }
+        
+        .btn-ghost { background: transparent; color: #94a3b8; border: 1px solid #475569; }
+        .btn-ghost:hover { background: #334155; color: #fff; }
+    </style>
+</head>
+<body>
+
+<div class="visualizer">
+    <h1>TCP Three-Way Handshake</h1>
+    <div id="status">Ready to initialize connection...</div>
+
+    <div id="track">
+        <div class="node" id="client-node">CLIENT</div>
+        <div id="packet">INIT</div>
+        <div class="node" id="server-node">SERVER</div>
+    </div>
+
+    <div class="actions">
+        <button id="next-btn" class="btn-primary" onclick="handshake.next()">Advance Step</button>
+        <button class="btn-ghost" onclick="location.reload()">Reset</button>
+    </div>
+</div>
+
+<script>
+    const handshake = {
+        step: 0,
+        isnC: Math.floor(Math.random() * 5000),
+        isnS: Math.floor(Math.random() * 5000),
+        
+        get positions() {
+            // Calculate dynamic positions based on node placement
+            return {
+                left: "100px",
+                right: "calc(100% - 240px)"
+            };
+        },
+
+        updateUI(pos, text, msg) {
+            const pkt = document.getElementById('packet');
+            pkt.classList.add('active');
+            pkt.style.left = pos;
+            pkt.innerText = text;
+            document.getElementById('status').innerText = msg;
+        },
+
+        next() {
+            this.step++;
+            const btn = document.getElementById('next-btn');
+
+            switch(this.step) {
+                case 1:
+                    this.updateUI(
+                        this.positions.right, 
+                        `SYN | Seq: ${this.isnC}`, 
+                        "Step 1: Client selects ISN(x) and sends SYN to Server."
+                    );
+                    break;
+                case 2:
+                    this.updateUI(
+                        this.positions.left, 
+                        `SYN-ACK | Seq: ${this.isnS} Ack: ${this.isnC + 1}`, 
+                        "Step 2: Server sends SYN with ISN(y) and ACKs x+1."
+                    );
+                    break;
+                case 3:
+                    this.updateUI(
+                        this.positions.right, 
+                        `ACK | Ack: ${this.isnS + 1}`, 
+                        "Step 3: Client ACKs y+1. Connection is ESTABLISHED."
+                    );
+                    btn.disabled = true;
+                    btn.innerText = "ESTABLISHED";
+                    break;
+            }
+        }
+    };
+</script>
+
+</body>
+</html>

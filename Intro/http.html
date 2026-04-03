@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTTP/1.1 — Plain Request Flow</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:     #0b0c0e;
+    --bg2:    #13151a;
+    --bg3:    #1c1f26;
+    --border: #252830;
+    --border2:#2f333d;
+    --text:   #dde2ea;
+    --text2:  #8892a0;
+    --text3:  #454d5a;
+
+    --teal:        #0fa87e;
+    --teal-bg:     #081f17;
+    --teal-border: #0d6e50;
+
+    --blue:        #3e9fe8;
+    --blue-bg:     #0a1c30;
+    --blue-border: #1b4d7a;
+
+    --amber:       #d99a2a;
+    --amber-bg:    #221708;
+    --amber-border:#7a5110;
+
+    --green:       #45b36b;
+    --green-bg:    #091d12;
+    --green-border:#1e6038;
+
+    --coral:       #d95f3c;
+    --coral-bg:    #251008;
+    --coral-border:#7a3018;
+
+    --purple:      #7b72f0;
+    --purple-bg:   #14122e;
+    --purple-border:#403caa;
+
+    --gray-bg:    #1c1f26;
+    --gray-border:#2f333d;
+
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    font-family: var(--sans);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 52px 24px 90px;
+  }
+
+  /* ── 42 badge ── */
+  .badge-42 {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    padding: 5px 14px 5px 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+    margin-bottom: 18px;
+  }
+  .badge-42 .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--teal);
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 52px;
+  }
+  header h1 {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 10px;
+  }
+  header h2 {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.5px;
+    line-height: 1.2;
+  }
+  header h2 em { color: var(--teal); font-style: normal; }
+  header p {
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--text3);
+    font-family: var(--mono);
+  }
+
+  .legend {
+    display: flex;
+    gap: 18px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 18px;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 11px; font-family: var(--mono); color: var(--text3);
+  }
+  .legend-dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+
+  /* ── Graph ── */
+  .graph {
+    max-width: 820px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* ── Node ── */
+  .node {
+    border-radius: 10px;
+    padding: 14px 22px;
+    cursor: pointer;
+    border: 1px solid;
+    text-align: center;
+    transition: transform 0.14s ease, filter 0.14s ease;
+  }
+  .node:hover { transform: translateY(-2px); filter: brightness(1.12); }
+  .node.pill   { border-radius: 40px; padding: 12px 32px; }
+  .node-title  { font-family: var(--mono); font-size: 13px; font-weight: 600; }
+  .node-sub    { font-family: var(--mono); font-size: 11px; margin-top: 4px; opacity: 0.72; }
+
+  .node.gray   { background: var(--gray-bg);   border-color: var(--gray-border);   color: var(--text2); }
+  .node.teal   { background: var(--teal-bg);   border-color: var(--teal-border);   color: var(--teal); }
+  .node.blue   { background: var(--blue-bg);   border-color: var(--blue-border);   color: var(--blue); }
+  .node.amber  { background: var(--amber-bg);  border-color: var(--amber-border);  color: var(--amber); }
+  .node.green  { background: var(--green-bg);  border-color: var(--green-border);  color: var(--green); }
+  .node.coral  { background: var(--coral-bg);  border-color: var(--coral-border);  color: var(--coral); }
+  .node.purple { background: var(--purple-bg); border-color: var(--purple-border); color: var(--purple); }
+
+  .node.gray   .node-sub { color: var(--text3); }
+  .node.teal   .node-sub { color: #2ea882; }
+  .node.blue   .node-sub { color: #68b0f0; }
+  .node.amber  .node-sub { color: #b88030; }
+  .node.green  .node-sub { color: #38906a; }
+  .node.coral  .node-sub { color: #b86050; }
+  .node.purple .node-sub { color: #9890f0; }
+
+  /* ── Arrows ── */
+  .arrow {
+    width: 1px; height: 36px;
+    background: var(--border2);
+    position: relative; margin: 0 auto;
+  }
+  .arrow::after {
+    content: ''; position: absolute;
+    bottom: -1px; left: 50%; transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 7px solid var(--border2);
+  }
+  .arrow.short  { height: 22px; }
+  .arrow.c-teal  { background: var(--teal); }  .arrow.c-teal::after  { border-top-color: var(--teal); }
+  .arrow.c-blue  { background: var(--blue); }  .arrow.c-blue::after  { border-top-color: var(--blue); }
+  .arrow.c-green { background: var(--green); } .arrow.c-green::after { border-top-color: var(--green); }
+  .arrow.c-coral { background: var(--coral); } .arrow.c-coral::after { border-top-color: var(--coral); }
+  .arrow.c-amber { background: var(--amber); } .arrow.c-amber::after { border-top-color: var(--amber); }
+
+  /* ── Group ── */
+  .group {
+    width: 100%;
+    border: 1px solid var(--border2);
+    border-radius: 14px;
+    padding: 20px;
+    background: var(--bg2);
+  }
+  .group-label {
+    font-family: var(--mono);
+    font-size: 10px; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .group-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .group-row { display: flex; gap: 12px; justify-content: center; }
+  .group-row .node { flex: 1; min-width: 0; }
+
+  /* ── Two-column request/response layout ── */
+  .rr {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 100px 1fr;
+    gap: 0;
+    align-items: start;
+  }
+  .rr-left  { display: flex; flex-direction: column; align-items: flex-end;  gap: 10px; padding-right: 6px; }
+  .rr-right { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding-left: 6px; }
+  .rr-mid   { display: flex; flex-direction: column; align-items: center; padding-top: 8px; gap: 0; }
+
+  .col-label {
+    font-family: var(--mono); font-size: 10px; color: var(--text3);
+    padding-bottom: 8px; letter-spacing: 1px; text-transform: uppercase;
+  }
+
+  /* Horizontal arrows */
+  .h-arr {
+    height: 28px; display: flex; align-items: center; width: 100%;
+  }
+  .h-line {
+    flex: 1; height: 1px; position: relative;
+  }
+  .h-line.right { background: var(--blue); }
+  .h-line.left  { background: var(--green); }
+  .h-line.right::after {
+    content: ''; position: absolute;
+    right: -1px; top: 50%; transform: translateY(-50%);
+    width: 0; height: 0;
+    border-top: 5px solid transparent; border-bottom: 5px solid transparent;
+    border-left: 7px solid var(--blue);
+  }
+  .h-line.left::after {
+    content: ''; position: absolute;
+    left: -1px; top: 50%; transform: translateY(-50%);
+    width: 0; height: 0;
+    border-top: 5px solid transparent; border-bottom: 5px solid transparent;
+    border-right: 7px solid var(--green);
+  }
+  .h-lbl {
+    font-family: var(--mono); font-size: 10px; color: var(--text3);
+    padding: 0 7px; white-space: nowrap;
+  }
+
+  /* Seq badge */
+  .seq {
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--bg3); border: 1px solid var(--border2);
+    font-family: var(--mono); font-size: 9px; color: var(--text3);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin: 2px auto;
+  }
+
+  /* Code block inside nodes / modals */
+  .code-block {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text2);
+    line-height: 1.7;
+    width: 100%;
+    text-align: left;
+    margin-top: 6px;
+  }
+  .code-block .kw  { color: var(--teal); }
+  .code-block .val { color: var(--amber); }
+  .code-block .cmt { color: var(--text3); }
+
+  /* Status badge */
+  .status-badge {
+    display: inline-block;
+    font-family: var(--mono); font-size: 10px;
+    padding: 2px 8px; border-radius: 4px;
+    border: 1px solid; margin-top: 4px;
+  }
+  .status-badge.ok     { background: var(--green-bg);  border-color: var(--green-border);  color: var(--green); }
+  .status-badge.redir  { background: var(--amber-bg);  border-color: var(--amber-border);  color: var(--amber); }
+  .status-badge.err    { background: var(--coral-bg);  border-color: var(--coral-border);  color: var(--coral); }
+  .status-badge.server { background: var(--purple-bg); border-color: var(--purple-border); color: var(--purple); }
+
+  /* Decision diamond */
+  .decision {
+    background: var(--amber-bg);
+    border: 1px solid var(--amber-border);
+    color: var(--amber);
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-family: var(--mono); font-size: 12px; font-weight: 600;
+    text-align: center; cursor: pointer;
+    clip-path: polygon(18px 0%, calc(100% - 18px) 0%, 100% 50%, calc(100% - 18px) 100%, 18px 100%, 0% 50%);
+    padding: 10px 36px;
+    transition: filter 0.14s;
+  }
+  .decision:hover { filter: brightness(1.15); }
+
+  /* Branch labels */
+  .branch-row {
+    display: flex; gap: 12px; justify-content: center; width: 100%;
+  }
+  .branch-item {
+    display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1;
+  }
+  .branch-label {
+    font-family: var(--mono); font-size: 10px; color: var(--text3);
+  }
+
+  /* Merge arrow (3→1) */
+  .merge { position: relative; height: 44px; width: 100%; }
+  .merge svg { width: 100%; height: 100%; }
+
+  /* Step wrappers */
+  .step { animation: fadeUp 0.38s ease both; width: 100%; display: flex; justify-content: center; }
+  .step.w-xs   { max-width: 240px; }
+  .step.w-sm   { max-width: 320px; }
+  .step.w-md   { max-width: 460px; }
+  .step.w-lg   { max-width: 640px; }
+  .step.w-full { max-width: 100%; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .step:nth-child(1)  { animation-delay:.04s } .step:nth-child(2)  { animation-delay:.08s }
+  .step:nth-child(3)  { animation-delay:.12s } .step:nth-child(4)  { animation-delay:.16s }
+  .step:nth-child(5)  { animation-delay:.20s } .step:nth-child(6)  { animation-delay:.24s }
+  .step:nth-child(7)  { animation-delay:.28s } .step:nth-child(8)  { animation-delay:.32s }
+  .step:nth-child(9)  { animation-delay:.36s } .step:nth-child(10) { animation-delay:.40s }
+  .step:nth-child(11) { animation-delay:.44s } .step:nth-child(12) { animation-delay:.48s }
+  .step:nth-child(13) { animation-delay:.52s } .step:nth-child(14) { animation-delay:.56s }
+  .step:nth-child(15) { animation-delay:.60s } .step:nth-child(16) { animation-delay:.64s }
+  .step:nth-child(17) { animation-delay:.68s } .step:nth-child(18) { animation-delay:.72s }
+  .step:nth-child(19) { animation-delay:.76s } .step:nth-child(20) { animation-delay:.80s }
+  .step .arrow { margin: 0; }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75); z-index: 100;
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--bg2); border: 1px solid var(--border2);
+    border-radius: 14px; padding: 28px 30px;
+    max-width: 540px; width: 92%; position: relative; max-height: 90vh; overflow-y: auto;
+  }
+  .modal h3 { font-family: var(--mono); font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 12px; }
+  .modal p  { font-size: 14px; line-height: 1.75; color: var(--text2); margin-bottom: 8px; }
+  .modal ul { padding-left: 18px; margin-bottom: 8px; }
+  .modal li { font-size: 14px; line-height: 1.75; color: var(--text2); margin-bottom: 3px; }
+  .modal code {
+    font-family: var(--mono); font-size: 12px;
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 4px; padding: 1px 6px; color: var(--teal);
+  }
+  .modal pre {
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 8px; padding: 12px 14px;
+    font-family: var(--mono); font-size: 12px; color: var(--text2);
+    line-height: 1.7; overflow-x: auto; margin: 10px 0;
+  }
+  .modal pre .kw  { color: var(--teal); }
+  .modal pre .val { color: var(--amber); }
+  .modal pre .cmt { color: var(--text3); }
+  .modal-close {
+    position: absolute; top: 14px; right: 16px;
+    background: none; border: none; color: var(--text3);
+    font-size: 20px; cursor: pointer; font-family: var(--mono);
+  }
+  .modal-close:hover { color: var(--text); }
+
+  /* ── Key points ── */
+  .key-points {
+    max-width: 820px; margin: 52px auto 0;
+    border: 1px solid var(--border); border-radius: 12px;
+    padding: 24px 28px; background: var(--bg2);
+  }
+  .key-points h3 {
+    font-family: var(--mono); font-size: 10px; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase; color: var(--text3); margin-bottom: 16px;
+  }
+  .key-points ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .key-points li {
+    font-size: 13px; font-family: var(--mono); color: var(--text2);
+    display: flex; gap: 10px; align-items: flex-start; line-height: 1.55;
+  }
+  .key-points li::before { content: '→'; color: var(--teal); flex-shrink: 0; }
+  .key-points code {
+    font-family: var(--mono); font-size: 12px;
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 4px; padding: 1px 5px; color: var(--blue);
+  }
+
+  /* webserv note */
+  .webserv-note {
+    max-width: 820px; margin: 20px auto 0;
+    border: 1px solid var(--teal-border); border-radius: 10px;
+    padding: 16px 22px; background: var(--teal-bg);
+    font-family: var(--mono); font-size: 12px; color: #2ea882;
+    line-height: 1.65;
+  }
+  .webserv-note strong { color: var(--teal); }
+</style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex; justify-content:center; margin-bottom:16px;">
+    <div class="badge-42"><div class="dot"></div>42 school — webserv project</div>
+  </div>
+  <h1>Plain HTTP — no encryption</h1>
+  <h2>HTTP/1.1 — <em>how it really works</em></h2>
+  <p>From TCP socket to parsed request to response — what your webserv must handle</p>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#0fa87e"></div>Network / socket</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#3e9fe8"></div>Request parsing</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#d99a2a"></div>Server logic</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#45b36b"></div>Response</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#d95f3c"></div>Errors</div>
+  </div>
+</header>
+
+<div class="graph">
+
+  <!-- START -->
+  <div class="step w-xs">
+    <div class="node gray pill" onclick="om('start')">
+      <div class="node-title">Browser types URL</div>
+      <div class="node-sub">http://localhost:8080/</div>
+    </div>
+  </div>
+  <div class="step w-xs"><div class="arrow"></div></div>
+
+  <!-- SOCKET SETUP GROUP -->
+  <div class="step w-full">
+    <div class="group" style="max-width:700px;">
+      <div class="group-label">Socket setup — your server does this once at startup</div>
+      <div class="group-row">
+        <div class="node teal" onclick="om('socket')">
+          <div class="node-title">socket()</div>
+          <div class="node-sub">Create TCP socket fd</div>
+        </div>
+        <div class="node teal" onclick="om('bind')">
+          <div class="node-title">bind()</div>
+          <div class="node-sub">Attach to port 8080</div>
+        </div>
+        <div class="node teal" onclick="om('listen')">
+          <div class="node-title">listen()</div>
+          <div class="node-sub">Mark socket as passive</div>
+        </div>
+        <div class="node teal" onclick="om('accept')">
+          <div class="node-title">accept()</div>
+          <div class="node-sub">Block, wait for client</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="step w-full" style="max-width:700px;"><div class="arrow c-teal short"></div></div>
+
+  <!-- TCP HANDSHAKE (compact) -->
+  <div class="step w-lg">
+    <div class="node teal" onclick="om('tcp')">
+      <div class="node-title">TCP three-way handshake</div>
+      <div class="node-sub">SYN → SYN-ACK → ACK &nbsp;·&nbsp; connection fd returned by accept()</div>
+    </div>
+  </div>
+  <div class="step w-lg"><div class="arrow c-teal short"></div></div>
+
+  <!-- REQUEST/RESPONSE COLUMN VIEW -->
+  <div class="step w-full">
+    <div class="group" style="max-width:700px; border-color: var(--blue-border);">
+      <div class="group-label" style="color:var(--blue);">HTTP exchange — over the open socket</div>
+
+      <!-- column headers -->
+      <div style="display:grid; grid-template-columns:1fr 100px 1fr; margin-bottom:10px;">
+        <div style="text-align:right; padding-right:6px;">
+          <span style="font-family:var(--mono); font-size:10px; color:var(--text3); letter-spacing:1px;">CLIENT</span>
+        </div>
+        <div></div>
+        <div style="padding-left:6px;">
+          <span style="font-family:var(--mono); font-size:10px; color:var(--text3); letter-spacing:1px;">YOUR WEBSERV</span>
+        </div>
+      </div>
+
+      <div class="rr">
+        <!-- left col -->
+        <div class="rr-left">
+          <div class="node blue" style="width:100%" onclick="om('req')">
+            <div class="node-title">HTTP Request</div>
+            <div class="node-sub">Method + path + headers + body</div>
+          </div>
+          <div style="width:100%;">
+            <div class="code-block">
+              <span class="kw">GET</span> /index.html <span class="val">HTTP/1.1</span><br>
+              <span class="kw">Host:</span> localhost:8080<br>
+              <span class="kw">Connection:</span> keep-alive<br>
+              <span class="kw">Accept:</span> text/html
+            </div>
+          </div>
+        </div>
+
+        <!-- mid arrows -->
+        <div class="rr-mid">
+          <div class="seq">1</div>
+          <div class="h-arr" style="margin-top:4px;"><div class="h-line right"></div></div>
+          <div style="height:32px;"></div>
+          <div class="seq">4</div>
+          <div class="h-arr" style="margin-top:4px;"><div class="h-line left"></div></div>
+        </div>
+
+        <!-- right col -->
+        <div class="rr-right">
+          <div class="node blue" style="width:100%" onclick="om('recv')">
+            <div class="node-title">recv() raw bytes</div>
+            <div class="node-sub">Read from socket fd</div>
+          </div>
+          <div class="node amber" style="width:100%; margin-top:6px;" onclick="om('parse')">
+            <div class="node-title">Parse request</div>
+            <div class="node-sub">Method · URI · headers · body</div>
+          </div>
+          <div class="node amber" style="width:100%" onclick="om('router')">
+            <div class="node-title">Router / location match</div>
+            <div class="node-sub">Check config — which rule applies?</div>
+          </div>
+          <div class="node green" style="width:100%; margin-top: 2px;" onclick="om('send')">
+            <div class="node-title">send() response</div>
+            <div class="node-sub">Write back over same fd</div>
+          </div>
+          <div style="width:100%;">
+            <div class="code-block" style="margin-top:6px;">
+              <span class="val">HTTP/1.1</span> <span class="kw">200 OK</span><br>
+              <span class="kw">Content-Type:</span> text/html<br>
+              <span class="kw">Content-Length:</span> 1452<br>
+              <span class="cmt">&lt;blank line&gt;</span><br>
+              <span class="kw">&lt;html&gt;</span>...
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="step w-full" style="max-width:700px;"><div class="arrow c-amber short"></div></div>
+
+  <!-- SERVER LOGIC GROUP -->
+  <div class="step w-full">
+    <div class="group" style="max-width:700px;">
+      <div class="group-label">Server logic — what webserv must decide</div>
+      <div class="group-row">
+        <div class="node amber" onclick="om('static')">
+          <div class="node-title">Static file</div>
+          <div class="node-sub">open() + read() + send()</div>
+        </div>
+        <div class="node amber" onclick="om('cgi')">
+          <div class="node-title">CGI script</div>
+          <div class="node-sub">fork() + execve() + pipe()</div>
+        </div>
+        <div class="node amber" onclick="om('redir')">
+          <div class="node-title">Redirect</div>
+          <div class="node-sub">301 / 302 Location header</div>
+        </div>
+        <div class="node amber" onclick="om('autoindex')">
+          <div class="node-title">Autoindex</div>
+          <div class="node-sub">Generate directory listing</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- merge 4 → 1 -->
+  <div class="step merge w-full" style="max-width:700px;">
+    <svg viewBox="0 0 700 44" preserveAspectRatio="none">
+      <line x1="88"  y1="0" x2="350" y2="40" stroke="#2f333d" stroke-width="1"/>
+      <line x1="262" y1="0" x2="350" y2="40" stroke="#2f333d" stroke-width="1"/>
+      <line x1="438" y1="0" x2="350" y2="40" stroke="#2f333d" stroke-width="1"/>
+      <line x1="612" y1="0" x2="350" y2="40" stroke="#2f333d" stroke-width="1"/>
+      <polygon points="345,37 355,37 350,44" fill="#2f333d"/>
+    </svg>
+  </div>
+
+  <!-- STATUS GROUP -->
+  <div class="step w-full" style="max-width:700px; margin-top:-4px;">
+    <div class="group" style="border-color:var(--green-border);">
+      <div class="group-label" style="color:var(--green);">HTTP status code sent back</div>
+      <div class="group-row">
+        <div class="node green" onclick="om('2xx')">
+          <div class="node-title">2xx Success</div>
+          <div class="node-sub">200 OK · 201 Created · 204 No Content</div>
+        </div>
+        <div class="node amber" onclick="om('3xx')">
+          <div class="node-title">3xx Redirect</div>
+          <div class="node-sub">301 Moved · 302 Found</div>
+        </div>
+        <div class="node coral" onclick="om('4xx')">
+          <div class="node-title">4xx Client error</div>
+          <div class="node-sub">400 · 403 · 404 · 405 · 413</div>
+        </div>
+        <div class="node purple" onclick="om('5xx')">
+          <div class="node-title">5xx Server error</div>
+          <div class="node-sub">500 · 502 · 504</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step w-full" style="max-width:700px;"><div class="arrow c-green short"></div></div>
+
+  <!-- KEEP-ALIVE / CLOSE -->
+  <div class="step w-full">
+    <div class="group" style="max-width:700px;">
+      <div class="group-label">Connection management</div>
+      <div class="group-row">
+        <div class="node teal" onclick="om('keepalive')">
+          <div class="node-title">keep-alive</div>
+          <div class="node-sub">Reuse socket — loop back to recv()</div>
+        </div>
+        <div class="node coral" onclick="om('close')">
+          <div class="node-title">Connection: close</div>
+          <div class="node-sub">FIN → socket closed, fd freed</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step w-full" style="max-width:700px;"><div class="arrow short"></div></div>
+
+  <!-- MULTIPLEXING NOTE -->
+  <div class="step w-full">
+    <div class="group" style="max-width:700px; border-color:var(--purple-border);">
+      <div class="group-label" style="color:var(--purple);">Handling many clients at once — I/O multiplexing</div>
+      <div class="group-row">
+        <div class="node purple" onclick="om('select')">
+          <div class="node-title">select() / poll()</div>
+          <div class="node-sub">Monitor multiple fds</div>
+        </div>
+        <div class="node purple" onclick="om('kqueue')">
+          <div class="node-title">kqueue / epoll</div>
+          <div class="node-sub">Event-driven, scalable</div>
+        </div>
+        <div class="node purple" onclick="om('nonblock')">
+          <div class="node-title">Non-blocking I/O</div>
+          <div class="node-sub">O_NONBLOCK on all fds</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step w-xs"><div class="arrow short"></div></div>
+
+  <!-- END -->
+  <div class="step w-xs">
+    <div class="node gray pill" onclick="om('end')">
+      <div class="node-title">Client got its page</div>
+      <div class="node-sub">Browser renders HTML</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- webserv note -->
+<div class="webserv-note">
+  <strong>webserv @ 42</strong> — Your server must handle all of this in a single process with no blocking calls. Every <code>read()</code>, <code>write()</code>, <code>accept()</code> must be non-blocking. You may never block on a single fd. This is why <code>select()</code> / <code>poll()</code> / <code>kqueue()</code> is mandatory — one event loop drives all connections simultaneously.
+</div>
+
+<!-- Key points -->
+<div class="key-points">
+  <h3>Key points — webserv checklist</h3>
+  <ul>
+    <li>HTTP is just <code>text over TCP</code>. No encryption, no magic — raw bytes on a socket.</li>
+    <li>A request ends at the first blank line (<code>\r\n\r\n</code>). Everything after is the body.</li>
+    <li><code>Content-Length</code> tells you how many body bytes to read. <code>Transfer-Encoding: chunked</code> is different.</li>
+    <li>You must support at least <code>GET</code>, <code>POST</code>, <code>DELETE</code> — and return <code>405</code> for disallowed methods.</li>
+    <li>CGI runs as a child process — use <code>fork()</code> + <code>execve()</code> + a pipe for stdout.</li>
+    <li>Never call <code>read()</code> or <code>write()</code> outside of a ready-event from your multiplexer.</li>
+    <li>Click any node above for a detailed explanation.</li>
+  </ul>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal" onclick="cm(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="document.getElementById('modal').classList.remove('open')">✕</button>
+    <h3 id="modal-title"></h3>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+const D = {
+  start:['Browser types a URL','<p>The user types <code>http://localhost:8080/index.html</code>. Because there\'s no <code>https://</code>, the browser makes a plain TCP connection to port 8080 with zero encryption. Everything — headers, cookies, body — travels as readable ASCII text on the wire.</p>'],
+
+  socket:['socket() — create a file descriptor','<p>Your server calls <code>socket(AF_INET, SOCK_STREAM, 0)</code> to get a file descriptor (an integer like <code>4</code>). This fd represents the listening socket — it has no address yet, can\'t accept anything yet, it\'s just a kernel object waiting to be configured.</p><pre><span class="kw">int</span> fd = socket(<span class="val">AF_INET</span>, <span class="val">SOCK_STREAM</span>, <span class="val">0</span>);\n<span class="cmt">// fd is now e.g. 4</span></pre>'],
+
+  bind:['bind() — attach to a port','<p><code>bind(fd, &addr, sizeof(addr))</code> tells the kernel: "this socket belongs to port 8080 on this machine." Without bind, the kernel would pick a random port. You also want to set <code>SO_REUSEADDR</code> so you can restart your server immediately without waiting for TIME_WAIT to expire.</p><pre><span class="kw">int</span> opt = <span class="val">1</span>;\nsetsockopt(fd, SOL_SOCKET, <span class="val">SO_REUSEADDR</span>, &opt, <span class="kw">sizeof</span>(opt));\nbind(fd, (<span class="kw">struct</span> sockaddr*)&addr, <span class="kw">sizeof</span>(addr));</pre>'],
+
+  listen:['listen() — mark as passive','<p><code>listen(fd, backlog)</code> flips the socket into "passive" mode — it can now receive incoming connections. The <code>backlog</code> (e.g. 128) is the size of the kernel\'s pending-connections queue. Connections that arrive before your server calls <code>accept()</code> are held here.</p>'],
+
+  accept:['accept() — grab a client connection','<p><code>accept(listen_fd, &client_addr, &len)</code> pops one connection from the queue and returns a <em>new</em> fd for that specific client. Your listening fd stays open for future connections. In webserv you must make this new fd <strong>non-blocking</strong> immediately and hand it to your event loop.</p><pre><span class="kw">int</span> client_fd = accept(listen_fd, (<span class="kw">struct</span> sockaddr*)&caddr, &clen);\nfcntl(client_fd, <span class="val">F_SETFL</span>, <span class="val">O_NONBLOCK</span>);</pre>'],
+
+  tcp:['TCP three-way handshake','<p>The kernel handles this transparently. By the time <code>accept()</code> returns, SYN→SYN-ACK→ACK has already completed. Your code never sees individual TCP packets — you just get a connected fd and start reading bytes from it.</p>'],
+
+  req:['HTTP Request structure','<p>An HTTP/1.1 request is plain text with a strict format:</p><pre><span class="kw">METHOD</span> /path <span class="val">HTTP/1.1</span>\r\n<span class="kw">Header-Name:</span> value\r\n<span class="kw">Another-Header:</span> value\r\n\r\n<span class="cmt">← blank line = end of headers</span>\nbody bytes (only if Content-Length &gt; 0)</pre><p>The blank line (<code>\\r\\n\\r\\n</code>) is the exact boundary between headers and body. Your parser must find this before it can know if a body follows.</p>'],
+
+  recv:['recv() — read raw bytes','<p>You call <code>recv(client_fd, buf, sizeof(buf), 0)</code>. It returns however many bytes are available right now — which might be less than a full request. Your server must buffer and keep reading until it finds <code>\\r\\n\\r\\n</code>. If <code>recv()</code> returns 0, the client closed the connection.</p><pre><span class="kw">char</span> buf[<span class="val">4096</span>];\n<span class="kw">int</span> n = recv(client_fd, buf, <span class="kw">sizeof</span>(buf), <span class="val">0</span>);\n<span class="kw">if</span> (n == <span class="val">0</span>) close(client_fd); <span class="cmt">// EOF</span></pre>'],
+
+  parse:['Parsing the request','<p>Your parser needs to extract:</p><ul><li><strong>Request line</strong>: method (<code>GET</code>), URI (<code>/index.html</code>), version (<code>HTTP/1.1</code>)</li><li><strong>Headers</strong>: a map of key→value pairs, case-insensitive keys</li><li><strong>Body</strong>: only if <code>Content-Length &gt; 0</code> or <code>Transfer-Encoding: chunked</code></li></ul><p>Return <code>400 Bad Request</code> if anything is malformed. Be strict — the subject requires it.</p>'],
+
+  router:['Router — location matching','<p>Your config file defines location blocks (like Nginx). The router finds the longest-prefix match for the request URI:</p><pre><span class="kw">location</span> <span class="val">/images/</span> { root /var/www; }\n<span class="kw">location</span> <span class="val">/</span>        { root /var/www/html; }</pre><p>For <code>/images/cat.jpg</code> the first rule wins. The router also checks: is the method allowed here? Is there a CGI rule? Is autoindex on? Is there a redirect?</p>'],
+
+  static:['Serving a static file','<p>The simplest case: open the file, read it, send it.</p><pre>open(path, <span class="val">O_RDONLY</span>);\nread(file_fd, buf, size);\nsend(client_fd, buf, size, <span class="val">0</span>);</pre><p>Your response must include the correct <code>Content-Type</code> (use a MIME map), <code>Content-Length</code>, and the status line. Remember to <code>close(file_fd)</code> after.</p>'],
+
+  cgi:['CGI — running a script','<p>For <code>.php</code>, <code>.py</code>, <code>.rb</code> etc. your server must:</p><ul><li><code>pipe()</code> — two pipes: one for stdin, one for stdout</li><li><code>fork()</code> — create a child process</li><li>Child: <code>dup2()</code> pipes to stdin/stdout, set env vars (<code>REQUEST_METHOD</code>, <code>QUERY_STRING</code>, <code>CONTENT_LENGTH</code>…), call <code>execve()</code></li><li>Parent: write request body to child\'s stdin pipe, read child\'s stdout, forward as response</li></ul><p>Add a timeout — a hanging CGI must not block your event loop.</p>'],
+
+  redir:['Redirect — 301 / 302','<p>If a location block defines a <code>return</code> directive, your server sends back:</p><pre><span class="val">HTTP/1.1</span> <span class="kw">301 Moved Permanently</span>\r\nLocation: https://new-url.com/\r\n\r\n</pre><p>301 = permanent (browser caches it), 302 = temporary. The browser will immediately follow the <code>Location</code> header and make a new request.</p>'],
+
+  autoindex:['Autoindex — directory listing','<p>If the URI points to a directory and no index file exists, and <code>autoindex on</code> is set, your server generates an HTML page listing the directory contents. You call <code>opendir()</code> / <code>readdir()</code> and build the HTML dynamically before sending it.</p>'],
+
+  send:['send() — write the response','<p>Like recv(), <code>send()</code> may not write all bytes in one call — it returns how many it actually wrote. Loop until all bytes are sent:</p><pre><span class="kw">while</span> (sent < total) {\n  <span class="kw">int</span> n = send(fd, buf + sent, total - sent, <span class="val">0</span>);\n  <span class="kw">if</span> (n < <span class="val">0</span>) <span class="kw">break</span>; <span class="cmt">// error</span>\n  sent += n;\n}</pre>'],
+
+  '2xx':['2xx — Success','<ul><li><code>200 OK</code> — standard success, body follows</li><li><code>201 Created</code> — resource created (POST / PUT)</li><li><code>204 No Content</code> — success, no body (DELETE)</li></ul>'],
+  '3xx':['3xx — Redirect','<ul><li><code>301 Moved Permanently</code> — browser updates bookmarks, caches it</li><li><code>302 Found</code> — temporary, browser doesn\'t cache</li></ul><p>Must include a <code>Location:</code> header.</p>'],
+  '4xx':['4xx — Client error','<ul><li><code>400 Bad Request</code> — malformed request line or headers</li><li><code>403 Forbidden</code> — file exists but not readable</li><li><code>404 Not Found</code> — file doesn\'t exist</li><li><code>405 Method Not Allowed</code> — method not in allowed_methods</li><li><code>413 Payload Too Large</code> — body exceeds client_max_body_size</li></ul><p>Always serve your custom error page if configured.</p>'],
+  '5xx':['5xx — Server error','<ul><li><code>500 Internal Server Error</code> — CGI crash, unhandled exception</li><li><code>502 Bad Gateway</code> — CGI returned garbage</li><li><code>504 Gateway Timeout</code> — CGI timed out</li></ul>'],
+
+  keepalive:['Connection: keep-alive','<p>HTTP/1.1 defaults to keep-alive — after sending a response, your server loops back to <code>recv()</code> on the same fd, waiting for the next request. This avoids the overhead of a new TCP handshake per request. Set a timeout: if no request arrives within N seconds, close the connection.</p>'],
+
+  close:['Connection: close','<p>If the request has <code>Connection: close</code>, or it\'s HTTP/1.0, send the response then call <code>close(client_fd)</code>. Remove the fd from your event loop\'s watch set.</p>'],
+
+  select:['select() / poll()','<p>Your event loop watches many fds at once:</p><pre><span class="kw">while</span> (true) {\n  FD_SET(listen_fd, &read_fds);\n  <span class="kw">for</span> each client_fd: FD_SET(...);\n  select(max_fd+1, &read_fds, &write_fds, NULL, &timeout);\n  <span class="kw">if</span> (FD_ISSET(listen_fd)) accept();\n  <span class="kw">for</span> each client_fd: <span class="kw">if</span> (FD_ISSET) read/write;\n}</pre><p><code>poll()</code> is cleaner (no max-fd limit, no fd_set copying). Both are single-threaded — no blocking allowed inside the loop.</p>'],
+
+  kqueue:['kqueue / epoll — scalable I/O','<p>On macOS, webserv typically uses <code>kqueue</code>. On Linux, <code>epoll</code>. Both are edge-triggered event systems that scale to thousands of connections without iterating all fds:</p><pre>kq = kqueue();\nEV_SET(&ev, fd, <span class="val">EVFILT_READ</span>, <span class="val">EV_ADD</span>, 0, 0, NULL);\nkevent(kq, &ev, 1, NULL, 0, NULL);\n<span class="cmt">// in loop:</span>\nn = kevent(kq, NULL, 0, events, MAX, &timeout);</pre>'],
+
+  nonblock:['Non-blocking I/O — O_NONBLOCK','<p>Every fd in your server — listen socket, client fds, CGI pipes, file fds — must be set non-blocking. Otherwise a single slow client can freeze your entire server. When <code>recv()</code> returns <code>EAGAIN</code> / <code>EWOULDBLOCK</code>, it means "no data right now, come back later" — not an error.</p><pre>fcntl(fd, <span class="val">F_SETFL</span>, fcntl(fd, <span class="val">F_GETFL</span>) | <span class="val">O_NONBLOCK</span>);</pre>'],
+
+  end:['Client got its page','<p>The browser receives the HTTP response, checks the status code, reads <code>Content-Length</code> bytes of body, then parses and renders the HTML. Any linked resources (CSS, JS, images) trigger new HTTP requests through the same pipeline — potentially reusing the keep-alive connection.</p>'],
+};
+
+function om(k) {
+  const [t, b] = D[k];
+  document.getElementById('modal-title').textContent = t;
+  document.getElementById('modal-body').innerHTML = b;
+  document.getElementById('modal').classList.add('open');
+}
+function cm(e) { if (e.target.id==='modal') document.getElementById('modal').classList.remove('open'); }
+document.addEventListener('keydown', e => { if (e.key==='Escape') document.getElementById('modal').classList.remove('open'); });
+</script>
+</body>
+</html>

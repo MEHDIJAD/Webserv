@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TCP Connection — How It Opens</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0f11;
+    --bg2: #161719;
+    --bg3: #1e2024;
+    --border: #2a2d33;
+    --border2: #363a42;
+    --text: #e8eaed;
+    --text2: #9aa0ab;
+    --text3: #5c6370;
+
+    --teal:        #0d9e75;
+    --teal-bg:     #0a2e23;
+    --teal-border: #0f6e52;
+
+    --blue:        #4a9eed;
+    --blue-bg:     #0d1f35;
+    --blue-border: #1e5080;
+
+    --amber:        #e0a030;
+    --amber-bg:     #2a1e08;
+    --amber-border: #7a5210;
+
+    --green:        #4caf76;
+    --green-bg:     #0d2418;
+    --green-border: #276642;
+
+    --coral:        #e05c3a;
+    --coral-bg:     #2e1610;
+    --coral-border: #8a3520;
+
+    --purple:        #7c6ff7;
+    --purple-bg:     #1a1740;
+    --purple-border: #4a44b0;
+
+    --gray-bg:     #1e2024;
+    --gray-border: #363a42;
+
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    font-family: var(--sans);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 48px 24px 80px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 52px;
+  }
+  header h1 {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 10px;
+  }
+  header h2 {
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+  header h2 span { color: var(--teal); }
+  header p {
+    margin-top: 10px;
+    font-size: 14px;
+    color: var(--text3);
+    font-family: var(--mono);
+  }
+
+  .legend {
+    display: flex;
+    gap: 18px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 18px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--text3);
+  }
+  .legend-dot {
+    width: 9px; height: 9px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  /* ── Graph container ── */
+  .graph {
+    max-width: 800px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* ── Nodes ── */
+  .node {
+    border-radius: 10px;
+    padding: 14px 24px;
+    cursor: pointer;
+    border: 1px solid;
+    text-align: center;
+    transition: transform 0.15s ease, filter 0.15s ease;
+    position: relative;
+  }
+  .node:hover { transform: translateY(-2px); filter: brightness(1.12); }
+  .node.pill { border-radius: 40px; padding: 12px 32px; }
+
+  .node-title { font-family: var(--mono); font-size: 13px; font-weight: 600; }
+  .node-sub   { font-family: var(--mono); font-size: 11px; margin-top: 4px; opacity: 0.7; }
+
+  .node.gray   { background: var(--gray-bg);   border-color: var(--gray-border);   color: var(--text2); }
+  .node.teal   { background: var(--teal-bg);   border-color: var(--teal-border);   color: var(--teal); }
+  .node.blue   { background: var(--blue-bg);   border-color: var(--blue-border);   color: var(--blue); }
+  .node.amber  { background: var(--amber-bg);  border-color: var(--amber-border);  color: var(--amber); }
+  .node.green  { background: var(--green-bg);  border-color: var(--green-border);  color: var(--green); }
+  .node.coral  { background: var(--coral-bg);  border-color: var(--coral-border);  color: var(--coral); }
+  .node.purple { background: var(--purple-bg); border-color: var(--purple-border); color: var(--purple); }
+
+  .node.gray   .node-sub { color: var(--text3); }
+  .node.teal   .node-sub { color: #2ea882; }
+  .node.blue   .node-sub { color: #6ab4f4; }
+  .node.amber  .node-sub { color: #c08828; }
+  .node.green  .node-sub { color: #3a9060; }
+  .node.coral  .node-sub { color: #c07060; }
+  .node.purple .node-sub { color: #a09af0; }
+
+  /* ── Arrows ── */
+  .arrow {
+    width: 1px;
+    background: var(--border2);
+    position: relative;
+    margin: 0 auto;
+    height: 36px;
+  }
+  .arrow::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 50%;
+    transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 7px solid var(--border2);
+  }
+  .arrow.short { height: 24px; }
+  .arrow.colored-teal  { background: var(--teal);   } .arrow.colored-teal::after  { border-top-color: var(--teal); }
+  .arrow.colored-blue  { background: var(--blue);   } .arrow.colored-blue::after  { border-top-color: var(--blue); }
+  .arrow.colored-amber { background: var(--amber);  } .arrow.colored-amber::after { border-top-color: var(--amber); }
+  .arrow.colored-green { background: var(--green);  } .arrow.colored-green::after { border-top-color: var(--green); }
+
+  /* ── Group container ── */
+  .group {
+    width: 100%;
+    border: 1px solid var(--border2);
+    border-radius: 14px;
+    padding: 20px;
+    background: var(--bg2);
+  }
+  .group-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .group-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .group-row { display: flex; gap: 12px; justify-content: center; }
+  .group-row .node { flex: 1; min-width: 0; }
+
+  /* ── Two-column handshake layout ── */
+  .handshake {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 120px 1fr;
+    gap: 0;
+    align-items: center;
+  }
+  .hs-left  { display: flex; flex-direction: column; align-items: flex-end;   gap: 8px; padding-right: 8px; }
+  .hs-right { display: flex; flex-direction: column; align-items: flex-start;  gap: 8px; padding-left: 8px; }
+  .hs-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding-top: 4px;
+  }
+
+  /* Horizontal arrows for handshake */
+  .h-arrow {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    position: relative;
+    height: 28px;
+    justify-content: center;
+  }
+  .h-arrow-line {
+    flex: 1;
+    height: 1px;
+    position: relative;
+  }
+  .h-arrow-line.right { background: var(--teal); }
+  .h-arrow-line.left  { background: var(--amber); }
+  .h-arrow-line.right::after {
+    content: '';
+    position: absolute;
+    right: -1px; top: 50%;
+    transform: translateY(-50%);
+    width: 0; height: 0;
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+    border-left: 7px solid var(--teal);
+  }
+  .h-arrow-line.left::after {
+    content: '';
+    position: absolute;
+    left: -1px; top: 50%;
+    transform: translateY(-50%);
+    width: 0; height: 0;
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+    border-right: 7px solid var(--amber);
+  }
+  .h-arrow-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    white-space: nowrap;
+    padding: 0 8px;
+  }
+
+  /* Sequence number badge */
+  .seq-badge {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin: 2px auto;
+  }
+
+  /* ── States flags ── */
+  .state-flag {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid;
+    margin-top: 4px;
+    display: inline-block;
+  }
+  .state-flag.teal   { background: var(--teal-bg);  border-color: var(--teal-border);  color: var(--teal); }
+  .state-flag.amber  { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber); }
+  .state-flag.green  { background: var(--green-bg); border-color: var(--green-border); color: var(--green); }
+
+  /* ── Step wrapper ── */
+  .step { animation: fadeUp 0.4s ease both; width: 100%; display: flex; justify-content: center; }
+  .step.w-sm  { max-width: 280px; }
+  .step.w-md  { max-width: 380px; }
+  .step.w-lg  { max-width: 560px; }
+  .step.w-full{ max-width: 100%;  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .step:nth-child(1)  { animation-delay: .04s }
+  .step:nth-child(2)  { animation-delay: .08s }
+  .step:nth-child(3)  { animation-delay: .12s }
+  .step:nth-child(4)  { animation-delay: .16s }
+  .step:nth-child(5)  { animation-delay: .20s }
+  .step:nth-child(6)  { animation-delay: .24s }
+  .step:nth-child(7)  { animation-delay: .28s }
+  .step:nth-child(8)  { animation-delay: .32s }
+  .step:nth-child(9)  { animation-delay: .36s }
+  .step:nth-child(10) { animation-delay: .40s }
+  .step:nth-child(11) { animation-delay: .44s }
+  .step:nth-child(12) { animation-delay: .48s }
+  .step:nth-child(13) { animation-delay: .52s }
+  .step:nth-child(14) { animation-delay: .56s }
+  .step:nth-child(15) { animation-delay: .60s }
+  .step:nth-child(16) { animation-delay: .64s }
+  .step:nth-child(17) { animation-delay: .68s }
+  .step:nth-child(18) { animation-delay: .72s }
+
+  /* arrows as steps */
+  .step .arrow { margin: 0; }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.72);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 14px;
+    padding: 28px 32px;
+    max-width: 500px;
+    width: 92%;
+    position: relative;
+  }
+  .modal h3 {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 12px;
+  }
+  .modal p, .modal li {
+    font-size: 14px;
+    line-height: 1.75;
+    color: var(--text2);
+  }
+  .modal ul { padding-left: 18px; margin-top: 8px; }
+  .modal li { margin-bottom: 4px; }
+  .modal code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 6px;
+    color: var(--teal);
+  }
+  .modal-close {
+    position: absolute;
+    top: 14px; right: 16px;
+    background: none;
+    border: none;
+    color: var(--text3);
+    font-size: 20px;
+    cursor: pointer;
+    font-family: var(--mono);
+    line-height: 1;
+  }
+  .modal-close:hover { color: var(--text); }
+
+  /* ── Key points ── */
+  .key-points {
+    max-width: 800px;
+    margin: 48px auto 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    background: var(--bg2);
+  }
+  .key-points h3 {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 16px;
+  }
+  .key-points ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .key-points li {
+    font-size: 13px;
+    font-family: var(--mono);
+    color: var(--text2);
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    line-height: 1.55;
+  }
+  .key-points li::before { content: '→'; color: var(--teal); flex-shrink: 0; }
+  .key-points code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 5px;
+    color: var(--blue);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Network fundamentals</h1>
+  <h2>TCP connection — <span>how it opens</span></h2>
+  <p>The three-way handshake, connection states, and what happens after</p>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#0d9e75"></div>Setup</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#4a9eed"></div>Application</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#e0a030"></div>Handshake packets</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#4caf76"></div>Connected</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#e05c3a"></div>Close</div>
+  </div>
+</header>
+
+<div class="graph">
+
+  <!-- 1. App wants to connect -->
+  <div class="step w-sm">
+    <div class="node gray pill" onclick="open_modal('app')">
+      <div class="node-title">App wants to connect</div>
+      <div class="node-sub">e.g. browser → example.com:443</div>
+    </div>
+  </div>
+
+  <div class="step w-sm"><div class="arrow"></div></div>
+
+  <!-- 2. OS creates socket -->
+  <div class="step w-md">
+    <div class="node teal" onclick="open_modal('socket')">
+      <div class="node-title">OS creates a socket</div>
+      <div class="node-sub">Allocates port, buffers, state machine</div>
+    </div>
+  </div>
+
+  <div class="step w-md"><div class="arrow colored-teal short"></div></div>
+
+  <!-- 3. Prereqs group -->
+  <div class="step w-full">
+    <div class="group" style="max-width:660px">
+      <div class="group-label">Prerequisites before handshake</div>
+      <div class="group-row">
+        <div class="node teal" onclick="open_modal('ip')">
+          <div class="node-title">IP address known</div>
+          <div class="node-sub">via DNS lookup</div>
+        </div>
+        <div class="node teal" onclick="open_modal('port')">
+          <div class="node-title">Port number known</div>
+          <div class="node-sub">80, 443, 3000 …</div>
+        </div>
+        <div class="node teal" onclick="open_modal('ephemeral')">
+          <div class="node-title">Ephemeral port</div>
+          <div class="node-sub">OS picks client port 49152–65535</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step w-full" style="max-width:660px"><div class="arrow short"></div></div>
+
+  <!-- 4. Three-way handshake group -->
+  <div class="step w-full">
+    <div class="group" style="max-width:660px; border-color: var(--amber-border);">
+      <div class="group-label" style="color: var(--amber);">Three-way handshake</div>
+
+      <!-- Column headers -->
+      <div style="display:grid; grid-template-columns:1fr 120px 1fr; margin-bottom:12px;">
+        <div style="text-align:right; padding-right:8px;">
+          <span style="font-family:var(--mono); font-size:11px; color:var(--text3);">CLIENT</span>
+        </div>
+        <div></div>
+        <div style="text-align:left; padding-left:8px;">
+          <span style="font-family:var(--mono); font-size:11px; color:var(--text3);">SERVER</span>
+        </div>
+      </div>
+
+      <!-- Step 1: SYN -->
+      <div class="handshake" style="margin-bottom:4px;">
+        <div class="hs-left">
+          <div class="node amber" style="width:100%; cursor:pointer" onclick="open_modal('syn')">
+            <div class="node-title">SYN</div>
+            <div class="node-sub">seq=1000, SYN=1</div>
+          </div>
+          <div class="state-flag amber">state: SYN_SENT</div>
+        </div>
+        <div class="hs-center">
+          <div class="seq-badge">1</div>
+          <div class="h-arrow" style="margin-top:4px;">
+            <div class="h-arrow-line right"></div>
+          </div>
+        </div>
+        <div class="hs-right">
+          <div style="height:44px; display:flex; align-items:center;">
+            <span style="font-family:var(--mono); font-size:11px; color:var(--text3);">← receives SYN</span>
+          </div>
+          <div class="state-flag amber">state: SYN_RECEIVED</div>
+        </div>
+      </div>
+
+      <!-- Step 2: SYN-ACK -->
+      <div class="handshake" style="margin-bottom:4px; margin-top:12px;">
+        <div class="hs-left">
+          <div style="height:44px; display:flex; align-items:center; justify-content:flex-end;">
+            <span style="font-family:var(--mono); font-size:11px; color:var(--text3);">receives SYN-ACK →</span>
+          </div>
+        </div>
+        <div class="hs-center">
+          <div class="seq-badge">2</div>
+          <div class="h-arrow" style="margin-top:4px;">
+            <div class="h-arrow-line left"></div>
+          </div>
+        </div>
+        <div class="hs-right">
+          <div class="node amber" style="width:100%; cursor:pointer" onclick="open_modal('synack')">
+            <div class="node-title">SYN-ACK</div>
+            <div class="node-sub">seq=5000, ack=1001</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3: ACK -->
+      <div class="handshake" style="margin-top:12px;">
+        <div class="hs-left">
+          <div class="node amber" style="width:100%; cursor:pointer" onclick="open_modal('ack')">
+            <div class="node-title">ACK</div>
+            <div class="node-sub">ack=5001, ACK=1</div>
+          </div>
+          <div class="state-flag green">state: ESTABLISHED</div>
+        </div>
+        <div class="hs-center">
+          <div class="seq-badge">3</div>
+          <div class="h-arrow" style="margin-top:4px;">
+            <div class="h-arrow-line right"></div>
+          </div>
+        </div>
+        <div class="hs-right">
+          <div style="height:44px; display:flex; align-items:center;">
+            <span style="font-family:var(--mono); font-size:11px; color:var(--text3);">← receives ACK</span>
+          </div>
+          <div class="state-flag green">state: ESTABLISHED</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="step w-full" style="max-width:660px"><div class="arrow colored-green short"></div></div>
+
+  <!-- 5. Connection established -->
+  <div class="step w-md">
+    <div class="node green" onclick="open_modal('established')">
+      <div class="node-title">Connection established</div>
+      <div class="node-sub">Full-duplex channel open</div>
+    </div>
+  </div>
+
+  <div class="step w-md"><div class="arrow colored-green short"></div></div>
+
+  <!-- 6. What happens now group -->
+  <div class="step w-full">
+    <div class="group" style="max-width:660px;">
+      <div class="group-label">What happens now</div>
+      <div class="group-row">
+        <div class="node blue" onclick="open_modal('data')">
+          <div class="node-title">Data transfer</div>
+          <div class="node-sub">HTTP, TLS, or any protocol</div>
+        </div>
+        <div class="node blue" onclick="open_modal('reliability')">
+          <div class="node-title">Reliability</div>
+          <div class="node-sub">ACKs, retransmit, ordering</div>
+        </div>
+        <div class="node blue" onclick="open_modal('flow')">
+          <div class="node-title">Flow control</div>
+          <div class="node-sub">Window size, congestion</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step w-full" style="max-width:660px"><div class="arrow short"></div></div>
+
+  <!-- 7. Close group -->
+  <div class="step w-full">
+    <div class="group" style="max-width:660px; border-color: var(--coral-border);">
+      <div class="group-label" style="color:var(--coral);">Connection teardown — four-way</div>
+      <div class="group-row">
+        <div class="node coral" onclick="open_modal('fin')">
+          <div class="node-title">FIN</div>
+          <div class="node-sub">One side says "I'm done"</div>
+        </div>
+        <div class="node coral" onclick="open_modal('fin-ack')">
+          <div class="node-title">FIN-ACK</div>
+          <div class="node-sub">Other side acknowledges</div>
+        </div>
+        <div class="node coral" onclick="open_modal('fin2')">
+          <div class="node-title">FIN + ACK</div>
+          <div class="node-sub">Other side closes too</div>
+        </div>
+        <div class="node coral" onclick="open_modal('timewait')">
+          <div class="node-title">TIME_WAIT</div>
+          <div class="node-sub">Wait 2×MSL, then closed</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step w-md"><div class="arrow colored-teal short" style="background:var(--coral); border-top-color:var(--coral);"></div></div>
+
+  <!-- 8. Closed -->
+  <div class="step w-sm">
+    <div class="node gray pill" onclick="open_modal('closed')">
+      <div class="node-title">Connection closed</div>
+      <div class="node-sub">Socket resources freed</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Key points -->
+<div class="key-points">
+  <h3>Key points</h3>
+  <ul>
+    <li>TCP is <code>connection-oriented</code> — both sides must agree before any data flows.</li>
+    <li>The three-way handshake synchronises <code>sequence numbers</code> so each side can track order and detect lost packets.</li>
+    <li>After the handshake, data flows in <code>both directions</code> simultaneously — TCP is full-duplex.</li>
+    <li>Every segment sent must be <code>acknowledged</code>. If no ACK arrives, TCP retransmits automatically.</li>
+    <li>Closing takes <code>four steps</code> (FIN, ACK, FIN, ACK) because each direction closes independently.</li>
+    <li>Click any node above for a detailed explanation.</li>
+  </ul>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="document.getElementById('modal').classList.remove('open')">✕</button>
+    <h3 id="modal-title"></h3>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+const info = {
+  app: ['App wants to connect', '<p>Any application — a browser, a database client, a game — that wants to communicate over a network asks the operating system to open a TCP connection to a specific host and port. The app never touches the network directly; it just calls <code>connect()</code> and the OS handles everything below.</p>'],
+
+  socket: ['OS creates a socket', '<p>The kernel allocates a <strong>socket</strong> — a data structure holding the connection\'s state, two buffers (send &amp; receive), and a small state machine. This socket is identified by a unique 4-tuple:</p><ul><li>Source IP</li><li>Source port</li><li>Destination IP</li><li>Destination port</li></ul><p>No two active connections can share the same 4-tuple.</p>'],
+
+  ip: ['IP address known', '<p>Before TCP can do anything, the OS needs to know the server\'s IP. If you typed a domain name, the OS already ran a DNS query to resolve it to an IP (e.g. <code>93.184.216.34</code>). TCP operates at the transport layer and works purely with IP addresses — it never touches domain names.</p>'],
+
+  port: ['Port number known', '<p>A port number (0–65535) identifies which service to reach on a server. Common ports:</p><ul><li><code>80</code> — HTTP</li><li><code>443</code> — HTTPS</li><li><code>22</code> — SSH</li><li><code>5432</code> — PostgreSQL</li></ul><p>The server process must be actively <em>listening</em> on that port or the connection will be refused.</p>'],
+
+  ephemeral: ['Ephemeral source port', '<p>The client side also needs a port number — so the server knows which socket to send replies back to. The OS picks one automatically from the <strong>ephemeral range</strong> (typically 49152–65535). This port only exists for the lifetime of this connection and is recycled when it closes.</p>'],
+
+  syn: ['SYN — Synchronise', '<p>The client sends the first packet with the <code>SYN</code> flag set. It includes:</p><ul><li><code>seq=X</code> — a randomly chosen <strong>Initial Sequence Number (ISN)</strong>. This seeds the numbering of every byte the client will ever send.</li><li><code>SYN=1</code> flag — signals "I want to open a connection"</li><li>Window size — how much data the client can buffer</li></ul><p>The random ISN prevents old packets from a previous connection being confused with new ones.</p>'],
+
+  synack: ['SYN-ACK — Synchronise + Acknowledge', '<p>The server replies with both <code>SYN</code> and <code>ACK</code> flags set:</p><ul><li><code>seq=Y</code> — the server\'s own random ISN</li><li><code>ack=X+1</code> — acknowledges the client\'s ISN (says "I got up to byte X, send me X+1 next")</li></ul><p>By sending its own SYN, the server is also saying "I want a connection too" — both directions need to be agreed on separately.</p>'],
+
+  ack: ['ACK — Acknowledge', '<p>The client sends the final acknowledgement:</p><ul><li><code>ack=Y+1</code> — confirms the server\'s ISN</li><li>No SYN flag — this is pure acknowledgement</li></ul><p>After this packet, <strong>both sides are in ESTABLISHED state</strong>. The handshake is complete. Both sides now know each other\'s sequence numbers and can track every byte reliably.</p>'],
+
+  established: ['Connection established', '<p>Both the client and server are now in <code>ESTABLISHED</code> state. The TCP connection is a <strong>full-duplex channel</strong> — data can flow in both directions at the same time, independently. The OS hands control back to the application, which can now call <code>send()</code> and <code>recv()</code>.</p>'],
+
+  data: ['Data transfer', '<p>With the connection established, the application layer takes over. For HTTPS, a TLS handshake runs next. For plain HTTP, the browser immediately sends its HTTP request. TCP segments the data into chunks, labels each with a sequence number, and the receiver sends ACKs back. The application sees a seamless stream of bytes — TCP hides all the packet mechanics.</p>'],
+
+  reliability: ['Reliability & ordering', '<p>TCP guarantees:</p><ul><li><strong>No loss</strong> — every segment must be ACKed. If the sender doesn\'t receive an ACK within a timeout, it retransmits.</li><li><strong>No duplication</strong> — sequence numbers let the receiver detect and discard duplicate packets.</li><li><strong>In-order delivery</strong> — if segment 3 arrives before segment 2, it\'s held in a buffer until 2 arrives.</li></ul>'],
+
+  flow: ['Flow control & congestion', '<p><strong>Flow control</strong> — each side advertises a <em>receive window</em> (how many bytes it can buffer). The sender never sends more than this at once, preventing the receiver from being overwhelmed.</p><p style="margin-top:8px"><strong>Congestion control</strong> — TCP also watches for signs of network congestion (lost packets, delays) and automatically slows down. Algorithms like <em>slow start</em>, <em>CUBIC</em>, and <em>BBR</em> handle this.</p>'],
+
+  fin: ['FIN — Finish', '<p>Either side can initiate a close by sending a <code>FIN</code> packet. This means "I have no more data to send." Importantly, the other side may still have data to send, so the connection is only half-closed at this point — data can still flow in the other direction.</p>'],
+
+  'fin-ack': ['FIN-ACK', '<p>The receiving side ACKs the FIN immediately. This tells the sender "I got your close request." But it doesn\'t mean the other side is done sending — it might continue sending data for a while before it\'s ready to close its own direction.</p>'],
+
+  fin2: ['FIN + ACK — both directions close', '<p>When the second side is also done sending, it sends its own <code>FIN</code>. The first side ACKs it. Now both directions are closed. This four-step process (FIN, ACK, FIN, ACK) is why TCP teardown takes twice as many steps as the opening handshake.</p>'],
+
+  timewait: ['TIME_WAIT state', '<p>After sending the final ACK, the active closer enters <code>TIME_WAIT</code> for <strong>2 × MSL</strong> (Maximum Segment Lifetime — typically 2 minutes total). This serves two purposes:</p><ul><li>Ensures the final ACK reached the other side (if it was lost, the other side will retransmit its FIN)</li><li>Prevents old duplicate packets from a previous connection being mistaken for packets in a new one using the same port</li></ul>'],
+
+  closed: ['Connection closed', '<p>After TIME_WAIT expires, the socket is fully closed and the OS reclaims its memory, port number, and buffers. The 4-tuple (source IP, source port, destination IP, destination port) is now free to be reused by a new connection.</p>'],
+};
+
+function open_modal(key) {
+  const [title, body] = info[key];
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = body;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(e) {
+  if (e.target.id === 'modal') document.getElementById('modal').classList.remove('open');
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.getElementById('modal').classList.remove('open');
+});
+</script>
+</body>
+</html>
