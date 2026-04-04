@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Webserv — Project Flow</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0e0f11;--bg2:#161719;--bg3:#1e2024;
+  --border:#2a2d33;--border2:#363a42;
+  --text:#e8eaed;--text2:#9aa0ab;--text3:#5c6370;
+  --teal:#0d9e75;--teal-bg:#0a2e23;--teal-border:#0f6e52;
+  --purple:#7c6ff7;--purple-bg:#1a1740;--purple-border:#4a44b0;
+  --blue:#4a9eed;--blue-bg:#0d1f35;--blue-border:#1e5080;
+  --green:#4caf76;--green-bg:#0d2418;--green-border:#276642;
+  --yellow:#d9a832;--yellow-bg:#2a2010;--yellow-border:#7a5a10;
+  --red:#e05c5c;--red-bg:#2e1010;--red-border:#8a2020;
+  --coral:#e05c3a;--coral-bg:#2e1610;--coral-border:#8a3520;
+  --mono:'JetBrains Mono',monospace;--sans:'DM Sans',sans-serif;
+}
+body{background:var(--bg);font-family:var(--sans);color:var(--text);min-height:100vh;padding:48px 24px 80px}
+
+/* NAV */
+nav{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:40px}
+nav a{font-family:var(--mono);font-size:11px;color:var(--text3);text-decoration:none;padding:6px 14px;border:1px solid var(--border);border-radius:6px;transition:.2s}
+nav a:hover{color:var(--text);border-color:var(--border2)}
+
+header{text-align:center;margin-bottom:52px}
+header .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--text3);margin-bottom:10px}
+header h1{font-family:var(--mono);font-size:26px;font-weight:600;color:var(--text);letter-spacing:-.5px}
+header h1 span{color:var(--teal)}
+header p{font-family:var(--mono);font-size:11px;color:var(--text3);margin-top:10px;line-height:1.8}
+
+/* SECTION */
+.section{max-width:900px;margin:0 auto 64px}
+.section-label{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:20px;display:flex;align-items:center;gap:10px}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* TEAM CARDS */
+.team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.team-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px 22px;cursor:pointer;transition:.2s}
+.team-card:hover{transform:translateY(-2px);box-shadow:0 0 0 1px var(--border2)}
+.team-card.teal{border-color:var(--teal-border);background:var(--teal-bg)}
+.team-card.purple{border-color:var(--purple-border);background:var(--purple-bg)}
+.team-card.blue{border-color:var(--blue-border);background:var(--blue-bg)}
+.card-name{font-family:var(--mono);font-size:14px;font-weight:600;margin-bottom:4px}
+.teal .card-name{color:var(--teal)}
+.purple .card-name{color:var(--purple)}
+.blue .card-name{color:var(--blue)}
+.card-role{font-family:var(--mono);font-size:10px;color:var(--text3);margin-bottom:12px}
+.card-tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-family:var(--mono);font-size:9px;padding:3px 8px;border-radius:4px;background:rgba(255,255,255,.04);color:var(--text2);border:1px solid var(--border2)}
+
+/* PHASE TIMELINE */
+.phases{display:flex;flex-direction:column;gap:0}
+.phase-row{display:flex;align-items:stretch;gap:0;cursor:pointer}
+.phase-num{font-family:var(--mono);font-size:11px;color:var(--text3);width:32px;text-align:right;padding-top:18px;flex-shrink:0}
+.phase-line{display:flex;flex-direction:column;align-items:center;width:32px;flex-shrink:0}
+.phase-dot{width:12px;height:12px;border-radius:50%;border:2px solid;flex-shrink:0;margin-top:20px;transition:.2s}
+.phase-connector{flex:1;width:1px;background:var(--border2);min-height:16px}
+.phase-body{flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin:8px 0;transition:.2s}
+.phase-row:hover .phase-body{border-color:var(--border2);transform:translateX(2px)}
+.phase-title{font-family:var(--mono);font-size:13px;font-weight:600;margin-bottom:4px}
+.phase-meta{font-family:var(--mono);font-size:10px;color:var(--text3);margin-bottom:8px}
+.phase-desc{font-family:var(--mono);font-size:11px;color:var(--text2);line-height:1.7}
+.phase-owner{display:inline-block;font-family:var(--mono);font-size:9px;padding:2px 8px;border-radius:4px;margin-bottom:8px}
+
+.owner-youssef{background:var(--teal-bg);color:var(--teal);border:1px solid var(--teal-border)}
+.owner-mehdi{background:var(--purple-bg);color:var(--purple);border:1px solid var(--purple-border)}
+.owner-ayman{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-border)}
+.owner-all{background:var(--bg3);color:var(--text2);border:1px solid var(--border2)}
+
+.dot-teal{border-color:var(--teal);background:var(--teal-bg)}
+.dot-purple{border-color:var(--purple);background:var(--purple-bg)}
+.dot-blue{border-color:var(--blue);background:var(--blue-bg)}
+.dot-green{border-color:var(--green);background:var(--green-bg)}
+
+/* CONTRACTS */
+.contracts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.contract-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px}
+.contract-title{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--yellow);margin-bottom:8px}
+.contract-fields{list-style:none;display:flex;flex-direction:column;gap:4px}
+.contract-fields li{font-family:var(--mono);font-size:10px;color:var(--text2);display:flex;gap:6px}
+.contract-fields li::before{content:'·';color:var(--text3)}
+
+/* CODE BLOCK */
+pre{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:14px 16px;font-family:var(--mono);font-size:11px;color:var(--text2);overflow-x:auto;line-height:1.7;margin-top:12px}
+.kw{color:var(--teal)}
+.cm{color:var(--text3)}
+.st{color:var(--yellow)}
+
+/* ALERT BOXES */
+.alert{border-radius:10px;padding:14px 18px;margin-top:16px;font-family:var(--mono);font-size:11px;line-height:1.7}
+.alert-red{background:var(--red-bg);border:1px solid var(--red-border);color:#e8a0a0}
+.alert-yellow{background:var(--yellow-bg);border:1px solid var(--yellow-border);color:#e8c87a}
+.alert-teal{background:var(--teal-bg);border:1px solid var(--teal-border);color:#7ad6b8}
+.alert strong{font-weight:600}
+
+/* COUPLING TABLE */
+table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px}
+th{text-align:left;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border2);padding:8px 12px}
+td{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:top;line-height:1.6}
+tr:last-child td{border-bottom:none}
+td:first-child{color:var(--text);font-weight:600}
+
+/* ANIM */
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.section{animation:fadeUp .4s ease both}
+.section:nth-child(1){animation-delay:.05s}
+.section:nth-child(2){animation-delay:.15s}
+.section:nth-child(3){animation-delay:.25s}
+.section:nth-child(4){animation-delay:.35s}
+.section:nth-child(5){animation-delay:.45s}
+.section:nth-child(6){animation-delay:.55s}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:14px;padding:28px 32px;max-width:520px;width:90%;position:relative;max-height:80vh;overflow-y:auto}
+.modal h3{font-family:var(--mono);font-size:15px;font-weight:600;color:var(--text);margin-bottom:12px}
+.modal p,.modal li{font-size:12px;line-height:1.9;color:var(--text2);font-family:var(--mono)}
+.modal ul{padding-left:16px;margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.modal-close{position:absolute;top:13px;right:16px;background:none;border:none;color:var(--text3);font-size:19px;cursor:pointer}
+.modal-close:hover{color:var(--text)}
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="overview.html">Overview</a>
+  <a href="structs.html">Structs</a>
+  <a href="filesystem.html">Filesystem</a>
+  <a href="nginx_struct.html">Nginx</a>
+  <a href="project_flow.html" style="color:var(--teal);border-color:var(--teal-border)">Project Flow</a>
+</nav>
+
+<header>
+  <div class="eyebrow">Webserv — V2.0 Prerequisites</div>
+  <h1>Project <span>Flow & Team Roles</span></h1>
+  <p>7 phases · 3 modules · 1 shared contract · click anything to learn more</p>
+</header>
+
+<!-- ── SECTION 1: TEAM ── -->
+<div class="section">
+  <div class="section-label">The Team</div>
+  <div class="team-grid">
+
+    <div class="team-card teal" onclick="show('youssef')">
+      <div class="card-name">🔧 Youssef</div>
+      <div class="card-role">Config · Router · CGI · HTTP Response</div>
+      <div class="card-tags">
+        <span class="tag">Phase 0 — Config Parsing</span>
+        <span class="tag">Phase 3 — Router</span>
+        <span class="tag">Phase 4 — CGI fork/execve</span>
+        <span class="tag">Phase 5 — Response Build</span>
+        <span class="tag">ServerConfig struct</span>
+        <span class="tag">LocationBlock struct</span>
+      </div>
+    </div>
+
+    <div class="team-card purple" onclick="show('mehdi')">
+      <div class="card-name">⚙️ Mehdi</div>
+      <div class="card-role">HTTP Parser · Security · Protocol</div>
+      <div class="card-tags">
+        <span class="tag">Phase 2 — HTTP Parser</span>
+        <span class="tag">HttpRequest struct</span>
+        <span class="tag">Chunked encoding</span>
+        <span class="tag">413 / 411 enforcement</span>
+        <span class="tag">WAF-level input validation</span>
+      </div>
+    </div>
+
+    <div class="team-card blue" onclick="show('ayman')">
+      <div class="card-name">🛡️ Ayman</div>
+      <div class="card-role">Sockets · poll() · Event Loop · QA</div>
+      <div class="card-tags">
+        <span class="tag">Phase 1 — Gate / Sockets</span>
+        <span class="tag">Phase 6 — Send</span>
+        <span class="tag">ClientData state machine</span>
+        <span class="tag">O_NONBLOCK</span>
+        <span class="tag">FD lifecycle</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── SECTION 2: 7 PHASES ── -->
+<div class="section">
+  <div class="section-label">Request Lifecycle — 7 Phases</div>
+  <div class="phases">
+
+    <div class="phase-row" onclick="show('p0')">
+      <div class="phase-num">0</div>
+      <div class="phase-line">
+        <div class="phase-dot dot-teal"></div>
+        <div class="phase-connector"></div>
+      </div>
+      <div class="phase-body">
+        <span class="phase-owner owner-youssef">🔧 Youssef — Week 2</span>
+        <div class="phase-title">Config Parsing</div>
+        <div class="phase-meta">webserv.conf → ServerConfig vector</div>
+        <div class="phase-desc">Reads the .conf file and builds a vector of ServerConfig structs. Determines which ports to bind, which routes exist, max body sizes, CGI config, and error pages. This runs once at startup before any socket is created.</div>
+      </div>
+    </div>
+
+    <div class="phase-row" onclick="show('p1')">
+      <div class="phase-num">1</div>
+      <div class="phase-line">
+        <div class="phase-dot dot-blue"></div>
+        <div class="phase-connector"></div>
+      </div>
+      <div class="phase-body">
+        <span class="phase-owner owner-ayman">🛡️ Ayman — Week 2→3</span>
+        <div class="phase-title">Gate — Socket + poll()</div>
+        <div class="phase-meta">accept() · O_NONBLOCK · recv() into buffer</div>
+        <div class="phase-desc">Creates one listening socket per server block. Runs the poll() event loop. When a new client connects, accept() hands back a new FD which is immediately set O_NONBLOCK. Raw bytes land in recv_buffer inside ClientData. Never blocks.</div>
+      </div>
+    </div>
+
+    <div class="phase-row" onclick="show('p2')">
+      <div class="phase-num">2</div>
+      <div class="phase-line">
+        <div class="phase-dot dot-purple"></div>
+        <div class="phase-connector"></div>
+      </div>
+      <div class="phase-body">
+        <span class="phase-owner owner-mehdi">⚙️ Mehdi — Weeks 2–4</span>
+        <div class="phase-title">Translator — HTTP Parser</div>
+        <div class="phase-meta">CRLFCRLF boundary → HttpRequest struct</div>
+        <div class="phase-desc">Scans recv_buffer for \r\n\r\n. Extracts method, URI, query_string, version, headers (lowercase keys), and body. Handles chunked Transfer-Encoding. Enforces client_max_body_size. Sets is_complete=true when done. Sets error_code on bad input.</div>
+      </div>
+    </div>
+
+    <div class="phase-row" onclick="show('p3')">
+      <div class="phase-num">3</div>
+      <div class="phase-line">
+        <div class="phase-dot dot-teal"></div>
+        <div class="phase-connector"></div>
+      </div>
+      <div class="phase-body">
+        <span class="phase-owner owner-youssef">🔧 Youssef — Week 3</span>
+        <div class="phase-title">Router + Guard</div>
+        <div class="phase-meta">longest-prefix match → method check → path sanitize</div>
+        <div class="phase-desc">Matches the URI to the best LocationBlock (longest prefix wins). Checks if the HTTP method is allowed. Sanitizes the path (realpath / strip ../). Checks session cookie. Decides: serve static file, run CGI, return redirect, or generate autoindex.</div>
+      </div>
+    </div>
+
+    <div class="phase-row" onclick="show('p4')">
+      <div class="phase-num">4</div>
+      <div class="phase-line">
+        <div class="phase-dot dot-teal"></div>
+        <div class="phase-connector"></div>
+      </div>
+      <div class="phase-body">
+        <span class="phase-owner owner-youssef">🔧 Youssef — Weeks 4–5</span>
+        <div class="phase-title">Executor — CGI</div>
+        <div class="phase-meta">fork() · pipe() · dup2() · execve() · envp[]</div>
+        <div class="phase-desc">The hardest phase. Creates two pipes (stdin/stdout for child). Forks. Child: dup2 pipes to STDIN/STDOUT, close extras, execve the interpreter. Parent: write POST body to child stdin, close write end, store cgi_stdout_fd & cgi_pid & cgi_start in ClientData for Ayman's poll loop.</div>
+      </div>
+    </div>
+
+    <div class="phase-row" onclick="show('p5')">
+      <div class="phase-num">5</div>
+      <div class="phase-line">
+        <div class="phase-dot dot-teal"></div>
+        <div class="phase-connector"></div>
+      </div>
+      <div class="phase-body">
+        <span class="phase-owner owner-youssef">🔧 Youssef — Weeks 3–4</span>
+        <div class="phase-title">Packager — Response Builder</div>
+        <div class="phase-meta">status line + MIME + Content-Length + Set-Cookie</div>
+        <div class="phase-desc">Assembles the raw HTTP response string into HttpResponse.raw. Looks up MIME type by file extension. Calculates Content-Length via stat(). Generates Date header via strftime(). Sets Set-Cookie for session. Sets is_ready=true when done.</div>
+      </div>
+    </div>
+
+    <div class="phase-row" onclick="show('p6')">
+      <div class="phase-num">6</div>
+      <div class="phase-line">
+        <div class="phase-dot dot-blue"></div>
+        <div class="phase-connector"></div>
+      </div>
+      <div class="phase-body">
+        <span class="phase-owner owner-ayman">🛡️ Ayman — Week 3</span>
+        <div class="phase-title">Courier — Send</div>
+        <div class="phase-meta">send() with partial-send tracking · keep-alive or close()</div>
+        <div class="phase-desc">Watches POLLOUT on the client FD. Sends bytes_sent offset forward on each wakeup (handles partial sends). When all bytes sent: if Connection: keep-alive → reset ClientData and go back to READING_HEADERS. Otherwise close(fd).</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── SECTION 3: COUPLING ── -->
+<div class="section">
+  <div class="section-label">Module Coupling — Who Depends On Whom</div>
+  <table>
+    <thead>
+      <tr><th>Pair</th><th>Interface</th><th>Critical Rule</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>🔧 Youssef ↔ ⚙️ Mehdi</td>
+        <td>HttpRequest struct fields. CGI envp[] built from Mehdi's headers map. client_max_body_size value read from Youssef's ServerConfig.</td>
+        <td>Mehdi stores ALL header keys in lowercase. Youssef must UPPERCASE + add HTTP_ prefix when building envp[]. e.g. "content-type" → "HTTP_CONTENT_TYPE"</td>
+      </tr>
+      <tr>
+        <td>🛡️ Ayman ↔ ⚙️ Mehdi</td>
+        <td>Ayman's poll loop decides when to pass bytes to Mehdi. Mehdi's is_complete flag drives Ayman's state machine transition.</td>
+        <td>Mehdi MUST handle partial buffers. Ayman's recv() can return 5 bytes of a 5000-byte request. Never assume full request in one read.</td>
+      </tr>
+      <tr>
+        <td>🛡️ Ayman ↔ 🔧 Youssef</td>
+        <td>Youssef sets cgi_stdout_fd, cgi_pid, cgi_start in ClientData. Ayman adds the pipe FD to poll set, runs waitpid(WNOHANG), enforces 5-second timeout.</td>
+        <td>If time(NULL) - cgi_start > 5: Ayman calls kill(cgi_pid, SIGTERM) and responds 504 Gateway Timeout.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ── SECTION 4: SHARED CONTRACTS ── -->
+<div class="section">
+  <div class="section-label">Day 1 Iron Contract — WebservContracts.hpp</div>
+  <div class="alert alert-red">
+    <strong>⚠️ Lock these structs on Day 1.</strong> Nobody changes a field name after Week 2 without a team meeting. A renamed field silently breaks two other people's code.
+  </div>
+  <div class="contracts" style="margin-top:16px">
+    <div class="contract-card" onclick="show('struct-server')">
+      <div class="contract-title">ServerConfig</div>
+      <ul class="contract-fields">
+        <li>host — "0.0.0.0"</li>
+        <li>port — 8080</li>
+        <li>server_name</li>
+        <li>error_pages map&lt;int,string&gt;</li>
+        <li>max_body_size</li>
+        <li>locations vector&lt;LocationBlock&gt;</li>
+      </ul>
+    </div>
+    <div class="contract-card" onclick="show('struct-location')">
+      <div class="contract-title">LocationBlock</div>
+      <ul class="contract-fields">
+        <li>prefix — "/upload/"</li>
+        <li>methods — ["GET","POST"]</li>
+        <li>root, autoindex, index</li>
+        <li>upload_store</li>
+        <li>cgi_ext, cgi_binary</li>
+        <li>redirect_url, redirect_code</li>
+      </ul>
+    </div>
+    <div class="contract-card" onclick="show('struct-request')">
+      <div class="contract-title">HttpRequest</div>
+      <ul class="contract-fields">
+        <li>method — "GET"</li>
+        <li>uri — path only (no ?)</li>
+        <li>query_string</li>
+        <li>version — "HTTP/1.1"</li>
+        <li>headers — LOWERCASE keys</li>
+        <li>body, is_complete, error_code</li>
+      </ul>
+    </div>
+    <div class="contract-card" onclick="show('struct-response')">
+      <div class="contract-title">HttpResponse</div>
+      <ul class="contract-fields">
+        <li>status_code — 200/404/…</li>
+        <li>status_text — "OK"</li>
+        <li>headers map</li>
+        <li>body, raw (wire string)</li>
+        <li>is_ready — Youssef sets</li>
+      </ul>
+    </div>
+    <div class="contract-card" onclick="show('struct-client')">
+      <div class="contract-title">ClientData</div>
+      <ul class="contract-fields">
+        <li>fd, state (enum)</li>
+        <li>recv_buffer, send_buffer</li>
+        <li>bytes_sent</li>
+        <li>request, response</li>
+        <li>cgi_pid, cgi_stdout_fd</li>
+        <li>cgi_start, server_idx</li>
+      </ul>
+    </div>
+    <div class="contract-card" onclick="show('struct-state')">
+      <div class="contract-title">ClientState enum</div>
+      <ul class="contract-fields">
+        <li>READING_HEADERS</li>
+        <li>READING_BODY</li>
+        <li>EXECUTING_CGI</li>
+        <li>WRITING_RESPONSE</li>
+        <li>DONE</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ── SECTION 5: SILENT KILLERS ── -->
+<div class="section">
+  <div class="section-label">Silent Killers — Evaluation Traps</div>
+  <div class="alert alert-red" onclick="show('k1')" style="cursor:pointer;margin-top:0">
+    <strong>🚨 Single Slow Client (Blocking Trap)</strong><br>
+    Evaluator types one "G" via telnet then stops. If Ayman's recv() blocks waiting → whole server freezes. Fix: never wait, always return to poll().
+  </div>
+  <div class="alert alert-red" onclick="show('k2')" style="cursor:pointer">
+    <strong>🚨 FD Exhaustion (ulimit -n 1024)</strong><br>
+    Every unclosed accept()/pipe()/open() is a permanent leak. After 1024 leaks, accept() fails. Fix: valgrind --track-fds=yes before every push.
+  </div>
+  <div class="alert alert-yellow" onclick="show('k3')" style="cursor:pointer">
+    <strong>⚠️ Path Traversal — GET /../../../etc/passwd</strong><br>
+    Youssef must call realpath() and validate the result stays inside root before opening any file.
+  </div>
+  <div class="alert alert-yellow" onclick="show('k4')" style="cursor:pointer">
+    <strong>⚠️ Request Smuggling — Content-Length + Transfer-Encoding both set</strong><br>
+    RFC 7230: Transfer-Encoding always wins. Mehdi must reject or ignore Content-Length when both headers appear.
+  </div>
+  <div class="alert alert-teal" onclick="show('k5')" style="cursor:pointer">
+    <strong>💡 siege 99.5% Rule</strong><br>
+    siege -b -c 10 http://localhost:8080/empty.html → Availability must stay above 99.5%. Below that = FD leak or blocking poll() bug.
+  </div>
+</div>
+
+<!-- ── SECTION 6: WEBSERV.CONF ── -->
+<div class="section">
+  <div class="section-label">Your webserv.conf — Directive Map</div>
+  <pre><span class="kw">server</span> {
+    <span class="kw">listen</span>               <span class="st">8080</span>;          <span class="cm">← Ayman binds a socket to this port</span>
+    <span class="kw">host</span>                 <span class="st">127.0.0.1</span>;     <span class="cm">← IP to bind on</span>
+    <span class="kw">server_name</span>          <span class="st">example.com</span>;   <span class="cm">← Mehdi matches Host: header here</span>
+    <span class="kw">error_page</span>   404     <span class="st">/errors/404.html</span>; <span class="cm">← Youssef serves this on 404</span>
+    <span class="kw">client_max_body_size</span> <span class="st">1000000</span>;      <span class="cm">← Mehdi enforces 413 if body exceeds this</span>
+
+    <span class="kw">location</span> / {
+        <span class="kw">root</span>         <span class="st">./www/html</span>;    <span class="cm">← Youssef prepends this to URI</span>
+        <span class="kw">index</span>        <span class="st">index.html</span>;    <span class="cm">← served when GET / with no file</span>
+        <span class="kw">allow_methods</span> <span class="st">GET</span>;          <span class="cm">← only GET allowed here → 405 otherwise</span>
+    }
+
+    <span class="kw">location</span> /upload {
+        <span class="kw">root</span>         <span class="st">./www/uploads</span>;
+        <span class="kw">allow_methods</span> <span class="st">POST DELETE</span>;  <span class="cm">← POST saves file, DELETE removes it</span>
+        <span class="kw">upload_store</span> <span class="st">./www/uploads/tmp</span>;
+    }
+
+    <span class="kw">location</span> /cgi-bin {
+        <span class="kw">root</span>         <span class="st">./www/cgi</span>;
+        <span class="kw">cgi_ext</span>      <span class="st">.py .php</span>;      <span class="cm">← Youssef forks execve for these extensions</span>
+        <span class="kw">cgi_path</span>     <span class="st">/usr/bin/python3 /usr/bin/php-cgi</span>;
+    }
+}</pre>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="document.getElementById('modal').classList.remove('open')">✕</button>
+    <h3 id="modal-title"></h3>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+const D = {
+  youssef: ['🔧 Youssef — Config / Router / CGI / Response', `
+    <p><strong>Prior knowledge that makes this fast:</strong> Inception (fork/exec/pipe/chroot/envp) + Minishell execution (same fork+execve+waitpid pattern).</p>
+    <p style="margin-top:10px"><strong>What's new:</strong> HTTP routing, nginx-style config syntax, MIME types, CGI environment variables.</p>
+    <p style="margin-top:10px"><strong>Real-world parallel:</strong> Building the C++ engine behind any web framework.</p>
+    <p style="margin-top:10px"><strong>Note:</strong> Given the scope (Config + Router + CGI + Response), Youssef is 100% focused on Webserv for the full 7 weeks.</p>
+  `],
+  mehdi: ['⚙️ Mehdi — HTTP Parser / Security / Protocol', `
+    <p><strong>Prior knowledge:</strong> C++ string handling, state machine patterns.</p>
+    <p style="margin-top:10px"><strong>What's new:</strong> RFC-2616 protocol state machine, chunked encoding, WAF-level input validation.</p>
+    <p style="margin-top:10px"><strong>Real-world parallel:</strong> Exactly how enterprise Web Application Firewalls (WAFs) work — parsing and blocking malicious HTTP at the byte level.</p>
+    <p style="margin-top:10px"><strong>Key rule:</strong> ALL header keys stored in lowercase. "Content-Type" → "content-type". This is a hard contract with Youssef.</p>
+  `],
+  ayman: ['🛡️ Ayman — Sockets / poll() / Event Loop / QA', `
+    <p><strong>Prior knowledge:</strong> Low-level C/C++ systems, game loop mental model.</p>
+    <p style="margin-top:10px"><strong>What's new:</strong> Non-blocking I/O, FD lifecycle management, real-time multiplexing.</p>
+    <p style="margin-top:10px"><strong>Real-world parallel:</strong> The identical architecture used in every multiplayer game server (Unreal, Unity dedicated servers). poll() = game tick, O_NONBLOCK = handling high-ping players without crashing everyone else.</p>
+  `],
+  p0: ['Phase 0 — Config Parsing', `
+    <p>Reads webserv.conf using std::ifstream. Parses server {} blocks into ServerConfig structs and location {} blocks into LocationBlock structs.</p>
+    <p style="margin-top:10px">Sorts locations by prefix length descending — longest match wins at routing time.</p>
+    <p style="margin-top:10px">Output: std::vector&lt;ServerConfig&gt; — the global config used by all other phases.</p>
+  `],
+  p1: ['Phase 1 — Gate (Sockets + poll())', `
+    <p>socket() → bind() → listen() for each ServerConfig port.</p>
+    <p style="margin-top:10px">poll() blocks with zero CPU until an FD is ready. When POLLIN fires on the listening socket: accept() → fcntl(O_NONBLOCK) → add to poll set → create ClientData.</p>
+    <p style="margin-top:10px">When POLLIN fires on a client FD: recv() into ClientData.recv_buffer. Pass to Mehdi's parser.</p>
+    <p style="margin-top:10px">When POLLHUP/POLLERR: close(fd) and remove from set.</p>
+  `],
+  p2: ['Phase 2 — Translator (HTTP Parser)', `
+    <p>Scans recv_buffer for \\r\\n\\r\\n. Extracts:</p>
+    <ul>
+      <li>Request line: method, URI (path only), query_string, HTTP version</li>
+      <li>Headers: all keys forced to lowercase</li>
+      <li>Body: reads Content-Length bytes, or decodes chunked encoding</li>
+    </ul>
+    <p style="margin-top:10px">Sets is_complete=true when HttpRequest is fully built.</p>
+    <p style="margin-top:10px">Sets error_code to 400/411/413 on bad input — Youssef reads this to send the right error response.</p>
+  `],
+  p3: ['Phase 3 — Router + Guard', `
+    <p>Longest prefix match: "/upload/photo.jpg" matches "/upload/" before "/".</p>
+    <p style="margin-top:10px">Checks if request.method is in LocationBlock.methods → 405 if not.</p>
+    <p style="margin-top:10px">Sanitizes path: realpath() then confirm it starts with root. Rejects /../../../etc/passwd.</p>
+    <p style="margin-top:10px">Checks Cookie header for session_id → auth guard.</p>
+    <p style="margin-top:10px">Decision: static file serve / CGI / redirect / autoindex / error.</p>
+  `],
+  p4: ['Phase 4 — Executor (CGI)', `
+    <p>pipe(pipe_in) + pipe(pipe_out). fork().</p>
+    <p style="margin-top:10px"><strong>Child:</strong> dup2(pipe_in[0], STDIN), dup2(pipe_out[1], STDOUT), close extras, execve(interpreter, argv, envp).</p>
+    <p style="margin-top:10px"><strong>Parent:</strong> write POST body to pipe_in[1], close it (signals EOF). Store pipe_out[0] as cgi_stdout_fd and time(NULL) as cgi_start in ClientData.</p>
+    <p style="margin-top:10px"><strong>Ayman's job after:</strong> add cgi_stdout_fd to poll set, check cgi_start every tick for 5s timeout, waitpid(WNOHANG) to reap zombie.</p>
+    <p style="margin-top:10px"><strong>envp[] contract:</strong> Mehdi's lowercase header keys → UPPERCASE + HTTP_ prefix. "content-type" → "HTTP_CONTENT_TYPE=text/html".</p>
+  `],
+  p5: ['Phase 5 — Packager (Response Builder)', `
+    <p>Assembles the raw wire string:</p>
+    <p style="margin-top:8px;font-family:monospace;font-size:11px;color:#9aa0ab">HTTP/1.1 200 OK\\r\\nContent-Type: text/html\\r\\nContent-Length: 1234\\r\\nDate: Thu, 03 Apr 2026...\\r\\n\\r\\n[body]</p>
+    <p style="margin-top:10px">MIME type from extension map. Content-Length from stat(). Date from strftime() RFC1123. Set-Cookie for session. Sets HttpResponse.is_ready=true.</p>
+  `],
+  p6: ['Phase 6 — Courier (Send)', `
+    <p>Waits for POLLOUT on the client FD. Sends from send_buffer starting at bytes_sent offset (handles partial sends across multiple poll wakeups).</p>
+    <p style="margin-top:10px">When all bytes sent: if Connection: keep-alive → reset ClientData state to READING_HEADERS. Otherwise close(fd) and remove from poll set.</p>
+  `],
+  'struct-server': ['ServerConfig struct', `
+    <p>Built by Youssef (Phase 0). Read by:</p>
+    <ul>
+      <li>Ayman — to know which ports to bind</li>
+      <li>Mehdi — to enforce max_body_size (client_max_body_size directive)</li>
+      <li>Youssef — for routing, error pages, CGI config</li>
+    </ul>
+    <p style="margin-top:10px">server_idx in ClientData maps each connection back to its ServerConfig.</p>
+  `],
+  'struct-location': ['LocationBlock struct', `
+    <p>One per location { } block. Stored sorted by prefix length descending inside ServerConfig.locations.</p>
+    <p style="margin-top:10px">Youssef's router iterates this list and returns the first match (longest wins).</p>
+    <p style="margin-top:10px">redirect_code=0 means no redirect. cgi_ext="" means no CGI for this route.</p>
+  `],
+  'struct-request': ['HttpRequest struct', `
+    <p>Mehdi fills it. Youssef reads it. Ayman uses is_complete to transition state.</p>
+    <p style="margin-top:10px"><strong>Critical:</strong> headers map uses LOWERCASE keys always. Never "Content-Type" — always "content-type".</p>
+    <p style="margin-top:10px">uri = path only, no query string. query_string is separate and goes directly into CGI QUERY_STRING env var.</p>
+  `],
+  'struct-response': ['HttpResponse struct', `
+    <p>Youssef fills it after routing. raw = the complete wire-format HTTP response string Ayman will send().</p>
+    <p style="margin-top:10px">is_ready flag: Youssef sets true → Ayman sees WRITING_RESPONSE state → starts sending.</p>
+  `],
+  'struct-client': ['ClientData struct', `
+    <p>Ayman owns this. One instance per active TCP connection. Lives inside Ayman's client map keyed by FD.</p>
+    <p style="margin-top:10px">Contains everything: raw buffers, parsed request, built response, CGI process info, state machine, server config index.</p>
+    <p style="margin-top:10px">This is the data glue that connects all three modules without global state.</p>
+  `],
+  'struct-state': ['ClientState enum', `
+    <p>Ayman's state machine tracks each client through the full lifecycle:</p>
+    <ul>
+      <li><strong>READING_HEADERS</strong> → recv() bytes, wait for \\r\\n\\r\\n</li>
+      <li><strong>READING_BODY</strong> → recv() body bytes until Content-Length</li>
+      <li><strong>EXECUTING_CGI</strong> → poll cgi_stdout_fd, timeout check</li>
+      <li><strong>WRITING_RESPONSE</strong> → send() from send_buffer</li>
+      <li><strong>DONE</strong> → close or keep-alive reset</li>
+    </ul>
+    <p style="margin-top:10px">Transitions driven by: Mehdi's is_complete, Youssef's is_ready, Ayman's own send completion.</p>
+  `],
+  k1: ['🚨 Single Slow Client — The Blocking Trap', `
+    <p>The evaluator opens: <code>telnet localhost 8080</code>, types a single "G", then physically stops typing.</p>
+    <p style="margin-top:10px"><strong>Death:</strong> If recv() is called in a loop waiting for more → entire server freezes. All other clients timeout.</p>
+    <p style="margin-top:10px"><strong>Fix:</strong> Ayman must never wait. If recv() returns 1 byte, hand it to Mehdi, return to poll(). Mehdi stores partial data in recv_buffer and returns without setting is_complete until the full request arrives.</p>
+  `],
+  k2: ['🚨 FD Exhaustion — ulimit Hell', `
+    <p>Linux default: max 1024 file descriptors per process. Every accept(), pipe(), open() creates one FD.</p>
+    <p style="margin-top:10px"><strong>Death:</strong> If a client disconnects and you forget close(fd), you leak one FD permanently. After 1024 leaks, accept() returns EMFILE and no new connections can be made.</p>
+    <p style="margin-top:10px"><strong>Fix:</strong> Run <code>valgrind --track-fds=yes ./webserv default.conf</code>. Any FDs other than 0/1/2 still open at exit = failure.</p>
+  `],
+  k3: ['⚠️ Path Traversal Attack', `
+    <p>Evaluator requests: GET /../../../etc/passwd HTTP/1.1</p>
+    <p style="margin-top:10px">If Youssef blindly concatenates root + uri and passes to open(), the server reads /etc/passwd and sends it back.</p>
+    <p style="margin-top:10px"><strong>Fix:</strong> Call realpath(full_path, resolved). Then check: if resolved.substr(0, root.length()) != root → return 403 Forbidden immediately.</p>
+  `],
+  k4: ['⚠️ HTTP Request Smuggling', `
+    <p>The 42 tester sends a request with BOTH headers simultaneously:</p>
+    <p style="margin-top:8px;font-family:monospace;font-size:11px;color:#9aa0ab">Content-Length: 50\\r\\nTransfer-Encoding: chunked</p>
+    <p style="margin-top:10px"><strong>Rule (RFC 7230):</strong> Transfer-Encoding always overrides Content-Length. Mehdi must: detect both present → ignore Content-Length → use chunked parser.</p>
+  `],
+  k5: ['💡 siege 99.5% Availability Test', `
+    <p>Command: <code>siege -b -c 10 http://localhost:8080/empty.html</code></p>
+    <p style="margin-top:10px">Sends hundreds of concurrent requests. Measures % of successful responses.</p>
+    <p style="margin-top:10px"><strong>Below 99.5% means:</strong> FD leak under load, blocking recv() call, or poll() not re-adding client after partial write.</p>
+    <p style="margin-top:10px">Run this test daily from Week 4 onward. Every red line = point lost at evaluation.</p>
+  `],
+};
+
+function show(key) {
+  const [title, body] = D[key];
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = body;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(e) {
+  if (e.target.id === 'modal') document.getElementById('modal').classList.remove('open');
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.getElementById('modal').classList.remove('open');
+});
+</script>
+</body>
+</html>
