@@ -415,8 +415,58 @@
     color: var(--blue);
   }
 </style>
+<style id="__nav_css__">
+.__nav {
+  position:fixed; top:0; left:0; right:0; z-index:9999;
+  background:rgba(14,15,17,0.92); backdrop-filter:blur(12px);
+  border-bottom:1px solid #2a2d33;
+  display:flex; align-items:center; gap:0;
+  height:44px; padding:0 16px; font-family:'JetBrains Mono',monospace;
+}
+.__nav-home {
+  display:flex; align-items:center; gap:8px;
+  color:#0d9e75; font-size:11px; font-weight:600;
+  text-decoration:none; padding:0 12px 0 0;
+  border-right:1px solid #2a2d33; margin-right:12px; height:44px;
+  transition:color 0.15s;
+}
+.__nav-home:hover { color:#4caf76; }
+.__nav-title { color:#9aa0ab; font-size:11px; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.__nav-progress { display:flex; align-items:center; gap:8px; margin:0 14px; }
+.__nav-pb-track { width:80px; height:4px; background:#1e2024; border-radius:2px; }
+.__nav-pb-fill { height:100%; border-radius:2px; background:linear-gradient(90deg,#0d9e75,#4a9eed); transition:width 0.4s; }
+.__nav-pb-txt { color:#5c6370; font-size:10px; white-space:nowrap; }
+.__nav-mark {
+  background:none; border:1px solid #2a2d33; border-radius:5px;
+  color:#5c6370; font-size:10px; font-family:'JetBrains Mono',monospace;
+  padding:3px 9px; cursor:pointer; transition:all 0.15s; margin-right:10px;
+}
+.__nav-mark:hover { border-color:#0d9e75; color:#0d9e75; }
+.__nav-mark.done { border-color:#0d9e75; color:#0d9e75; background:#0a2e23; }
+.__nav-mark.done::before { content:'✓ '; }
+.__nav-btn {
+  display:flex; align-items:center; gap:5px;
+  color:#5c6370; font-size:10px; text-decoration:none;
+  padding:4px 10px; border-radius:5px; border:1px solid #2a2d33;
+  transition:all 0.15s; white-space:nowrap;
+}
+.__nav-btn:hover { color:#e8eaed; border-color:#363a42; }
+.__nav-btn + .__nav-btn { margin-left:6px; }
+.__nav-sep { color:#2a2d33; font-size:14px; margin:0 2px; }
+.__body-pad { padding-top:44px !important; }
+</style>
 </head>
-<body>
+<body class="__body_pad__">
+<nav class="__nav">
+  <a class="__nav-home" href="index.html">⌂ Hub</a>
+  <span class="__nav-title">TCP Connection</span>
+  <div class="__nav-progress">
+    <div class="__nav-pb-track"><div class="__nav-pb-fill" id="__pb_fill__" style="width:0%"></div></div>
+    <span class="__nav-pb-txt" id="__pb_txt__">0/14</span>
+  </div>
+  <button class="__nav-mark" id="__mark_btn__" onclick="__toggleMark()">Mark read</button>
+  <a class="__nav-btn" href="http.html">HTTP/1.1 Protocol →</a>
+</nav>
 
 <header>
   <h1>Network fundamentals</h1>
@@ -705,6 +755,41 @@ function closeModal(e) {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') document.getElementById('modal').classList.remove('open');
 });
+</script>
+<script id="__nav_js__">
+(function(){
+  var KEY='webserv_visited';
+  var FILE=location.pathname.split('/').pop();
+  function getV(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
+  function setV(v){localStorage.setItem(KEY,JSON.stringify(v))}
+  function updateProgress(){
+    var v=getV(); var n=Object.keys(v).length; var tot=14;
+    var fill=document.getElementById('__pb_fill__');
+    var txt=document.getElementById('__pb_txt__');
+    if(fill) fill.style.width=Math.round(n/tot*100)+'%';
+    if(txt)  txt.textContent=n+'/'+tot;
+  }
+  function updateMark(){
+    var v=getV(); var btn=document.getElementById('__mark_btn__');
+    if(!btn) return;
+    if(v[FILE]){ btn.classList.add('done'); btn.textContent='Read'; }
+    else { btn.classList.remove('done'); btn.textContent='Mark read'; }
+  }
+  window.__toggleMark=function(){
+    var v=getV();
+    if(v[FILE]) delete v[FILE]; else v[FILE]=true;
+    setV(v); updateMark(); updateProgress();
+  };
+  document.addEventListener('DOMContentLoaded',function(){
+    updateProgress(); updateMark();
+    // auto-mark on scroll to bottom
+    window.addEventListener('scroll',function(){
+      if((window.innerHeight+window.scrollY)>=document.body.scrollHeight-100){
+        var v=getV(); if(!v[FILE]){ v[FILE]=true; setV(v); updateMark(); updateProgress(); }
+      }
+    });
+  });
+})();
 </script>
 </body>
 </html>

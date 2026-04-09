@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Webserv — Study Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:#0e0f11; --bg2:#161719; --bg3:#1e2024;
+  --border:#2a2d33; --border2:#363a42;
+  --text:#e8eaed; --text2:#9aa0ab; --text3:#5c6370;
+  --teal:#0d9e75; --teal-bg:#0a2e23; --teal-border:#0f6e52;
+  --purple:#7c6ff7; --purple-bg:#1a1740; --purple-border:#4a44b0;
+  --green:#4caf76; --green-bg:#0d2418; --green-border:#276642;
+  --blue:#4a9eed; --blue-bg:#0d1f35; --blue-border:#1e5080;
+  --coral:#e05c3a; --coral-bg:#2e1610; --coral-border:#8a3520;
+  --yellow:#d9a832; --yellow-bg:#2a2010; --yellow-border:#7a5a10;
+  --mono:'JetBrains Mono',monospace; --sans:'DM Sans',sans-serif;
+}
+
+body {
+  background: var(--bg);
+  font-family: var(--sans);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 56px 24px 80px;
+}
+
+/* ── HEADER ── */
+header { text-align: center; margin-bottom: 64px; }
+header .eyebrow {
+  font-family: var(--mono); font-size: 11px; font-weight: 500;
+  letter-spacing: 3px; text-transform: uppercase; color: var(--text3);
+  margin-bottom: 14px;
+}
+header h1 {
+  font-family: var(--mono); font-size: 34px; font-weight: 700;
+  color: var(--text); letter-spacing: -1px; margin-bottom: 14px;
+}
+header h1 span { color: var(--teal); }
+header p {
+  font-family: var(--mono); font-size: 12px; color: var(--text3);
+  line-height: 1.9; max-width: 520px; margin: 0 auto;
+}
+
+/* ── PROGRESS BAR ── */
+.progress-bar {
+  max-width: 720px; margin: 0 auto 64px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 20px 28px;
+  display: flex; align-items: center; gap: 24px;
+}
+.progress-bar .pb-label {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 1.5px;
+  text-transform: uppercase; color: var(--text3); flex-shrink: 0;
+}
+.pb-track {
+  flex: 1; height: 6px; background: var(--bg3); border-radius: 3px;
+  position: relative; overflow: hidden;
+}
+.pb-fill {
+  height: 100%; border-radius: 3px;
+  background: linear-gradient(90deg, var(--teal), var(--blue));
+  width: 0%; transition: width 0.6s ease;
+}
+.pb-count {
+  font-family: var(--mono); font-size: 11px; color: var(--text2); flex-shrink: 0;
+}
+
+/* ── SECTION ── */
+.section { max-width: 900px; margin: 0 auto 52px; }
+.section-header {
+  display: flex; align-items: center; gap: 14px; margin-bottom: 20px;
+}
+.section-num {
+  font-family: var(--mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 2px; background: var(--bg3); border: 1px solid var(--border2);
+  color: var(--text3); padding: 4px 9px; border-radius: 5px;
+}
+.section-title {
+  font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--text);
+}
+.section-line { flex: 1; height: 1px; background: var(--border); }
+.section-desc {
+  font-family: var(--mono); font-size: 11px; color: var(--text3);
+  margin-bottom: 18px; line-height: 1.7; padding-left: 2px;
+}
+
+/* ── CARD GRID ── */
+.card-grid {
+  display: grid; gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+.card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 20px 22px;
+  cursor: pointer; text-decoration: none; color: inherit;
+  display: block; position: relative; overflow: hidden;
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+.card::before {
+  content: ''; position: absolute; inset: 0;
+  opacity: 0; transition: opacity 0.15s;
+}
+.card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+.card:hover::before { opacity: 1; }
+
+.card.teal   { border-color: var(--border); }
+.card.teal:hover   { border-color: var(--teal-border); }
+.card.teal::before { background: radial-gradient(ellipse at top left, rgba(13,158,117,0.06), transparent 60%); }
+
+.card.blue   { border-color: var(--border); }
+.card.blue:hover   { border-color: var(--blue-border); }
+.card.blue::before { background: radial-gradient(ellipse at top left, rgba(74,158,237,0.06), transparent 60%); }
+
+.card.purple { border-color: var(--border); }
+.card.purple:hover { border-color: var(--purple-border); }
+.card.purple::before { background: radial-gradient(ellipse at top left, rgba(124,111,247,0.06), transparent 60%); }
+
+.card.coral  { border-color: var(--border); }
+.card.coral:hover  { border-color: var(--coral-border); }
+.card.coral::before { background: radial-gradient(ellipse at top left, rgba(224,92,58,0.06), transparent 60%); }
+
+.card.yellow { border-color: var(--border); }
+.card.yellow:hover { border-color: var(--yellow-border); }
+.card.yellow::before { background: radial-gradient(ellipse at top left, rgba(217,168,50,0.06), transparent 60%); }
+
+.card-icon {
+  font-size: 20px; margin-bottom: 12px; display: block;
+}
+.card-title {
+  font-family: var(--mono); font-size: 13px; font-weight: 600;
+  color: var(--text); margin-bottom: 6px; line-height: 1.4;
+}
+.card-sub {
+  font-family: var(--mono); font-size: 10px; color: var(--text3);
+  margin-bottom: 10px; letter-spacing: 0.3px;
+}
+.card-desc {
+  font-family: var(--mono); font-size: 11px; color: var(--text2);
+  line-height: 1.7;
+}
+.card-badge {
+  display: inline-block; margin-top: 12px; padding: 3px 8px;
+  border-radius: 4px; font-family: var(--mono); font-size: 9px;
+  font-weight: 600; letter-spacing: 0.5px; border: 1px solid;
+}
+.card.teal   .card-badge { background: var(--teal-bg);   border-color: var(--teal-border);   color: var(--teal); }
+.card.blue   .card-badge { background: var(--blue-bg);   border-color: var(--blue-border);   color: var(--blue); }
+.card.purple .card-badge { background: var(--purple-bg); border-color: var(--purple-border); color: var(--purple); }
+.card.coral  .card-badge { background: var(--coral-bg);  border-color: var(--coral-border);  color: var(--coral); }
+.card.yellow .card-badge { background: var(--yellow-bg); border-color: var(--yellow-border); color: var(--yellow); }
+
+.card-arrow {
+  position: absolute; top: 20px; right: 20px;
+  font-size: 14px; color: var(--text3);
+  transition: transform 0.15s, color 0.15s;
+}
+.card:hover .card-arrow { transform: translate(2px, -2px); }
+.card.teal:hover   .card-arrow { color: var(--teal); }
+.card.blue:hover   .card-arrow { color: var(--blue); }
+.card.purple:hover .card-arrow { color: var(--purple); }
+.card.coral:hover  .card-arrow { color: var(--coral); }
+.card.yellow:hover .card-arrow { color: var(--yellow); }
+
+/* ── VISITED STATE ── */
+.card.visited { border-color: var(--border2) !important; }
+.card.visited .card-title { color: var(--text2); }
+.card.visited .card-badge::before { content: '✓ '; }
+
+/* ── READING ORDER HINT ── */
+.order-hint {
+  max-width: 900px; margin: 0 auto 36px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-left: 3px solid var(--teal); border-radius: 0 8px 8px 0;
+  padding: 14px 20px;
+  font-family: var(--mono); font-size: 11px; color: var(--text2); line-height: 1.8;
+}
+.order-hint strong { color: var(--teal); }
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+.section { animation: fadeUp 0.4s ease both; }
+.section:nth-child(1) { animation-delay: .05s; }
+.section:nth-child(2) { animation-delay: .10s; }
+.section:nth-child(3) { animation-delay: .15s; }
+.section:nth-child(4) { animation-delay: .20s; }
+.section:nth-child(5) { animation-delay: .25s; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Webserv · 42 School Project</div>
+  <h1>The <span>Study Hub</span></h1>
+  <p>14 visual guides — from raw TCP bytes to CGI forks.<br>
+  Read in order from Foundation → Architecture → Implementation.</p>
+</header>
+
+<div class="progress-bar">
+  <span class="pb-label">Progress</span>
+  <div class="pb-track"><div class="pb-fill" id="pb-fill"></div></div>
+  <span class="pb-count" id="pb-count">0 / 14 read</span>
+</div>
+
+<div class="order-hint">
+  <strong>Suggested reading order:</strong>
+  Start with TCP → HTTP → Overview → Lifecycle → Phase 1 → Phase 2 → Structs → Config.
+  The Simulator and Nginx diagrams can be visited any time.
+</div>
+
+<!-- ── SECTION 1: FOUNDATION ── -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">01</span>
+    <span class="section-title">Foundation — Protocols &amp; OS</span>
+    <div class="section-line"></div>
+  </div>
+  <div class="section-desc">Before touching any C++: understand the layers your server sits on. TCP delivers bytes. HTTP defines what those bytes mean. HTTPS adds encryption on top. Linux makes sockets "just files".</div>
+  <div class="card-grid">
+
+    <a class="card teal" href="tcp.html" data-key="tcp">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">🔌</span>
+      <div class="card-title">TCP Connection</div>
+      <div class="card-sub">tcp.html</div>
+      <div class="card-desc">The 3-way handshake. How a socket is born. What SYN, SYN-ACK, ACK mean. Why accept() never writes a packet — the kernel already did it.</div>
+      <span class="card-badge">Start here</span>
+    </a>
+
+    <a class="card teal" href="http.html" data-key="http">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">📨</span>
+      <div class="card-title">HTTP/1.1 Protocol</div>
+      <div class="card-sub">http.html</div>
+      <div class="card-desc">The exact byte format of a request and response. Methods, status codes, headers, the \r\n\r\n boundary, chunked encoding, keep-alive.</div>
+      <span class="card-badge">Mehdi's bible</span>
+    </a>
+
+    <a class="card teal" href="https.html" data-key="https">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">🔒</span>
+      <div class="card-title">HTTPS &amp; TLS</div>
+      <div class="card-sub">https.html</div>
+      <div class="card-desc">Full TLS handshake flow. Where encryption starts and ends. Why your webserv sits behind TLS termination. Two types of crypto: asymmetric (once) vs symmetric (every byte).</div>
+      <span class="card-badge">Conceptual</span>
+    </a>
+
+    <a class="card teal" href="filesystem.html" data-key="filesystem">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">🗂️</span>
+      <div class="card-title">Linux File System</div>
+      <div class="card-sub">filesystem.html</div>
+      <div class="card-desc">"Everything is a file." Sockets, pipes, and disk files are all integers (FDs). Why one read() syscall works on all of them. Project directory structure.</div>
+      <span class="card-badge">Ayman's foundation</span>
+    </a>
+
+  </div>
+</div>
+
+<!-- ── SECTION 2: ARCHITECTURE ── -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">02</span>
+    <span class="section-title">Architecture — How the Server is Built</span>
+    <div class="section-line"></div>
+  </div>
+  <div class="section-desc">The big picture. How a non-blocking server handles 100 clients in one thread. The lifecycle from startup to shutdown. How Nginx does it — because you are building a mini-Nginx.</div>
+  <div class="card-grid">
+
+    <a class="card blue" href="overview.html" data-key="overview">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">🗺️</span>
+      <div class="card-title">Server Overview</div>
+      <div class="card-sub">overview.html</div>
+      <div class="card-desc">How a non-blocking HTTP server works — plain English. Click any node for a deep explanation. From startup to infinite event loop.</div>
+      <span class="card-badge">Everyone</span>
+    </a>
+
+    <a class="card blue" href="lifecycle.html" data-key="lifecycle">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">♻️</span>
+      <div class="card-title">Server Lifecycle</div>
+      <div class="card-sub">lifecycle.html</div>
+      <div class="card-desc">Full A-to-Z lifecycle: parse config → bind sockets → poll loop → accept → recv → parse → route → execute → send → keep-alive or close.</div>
+      <span class="card-badge">Everyone</span>
+    </a>
+
+    <a class="card blue" href="nginx-process.html" data-key="nginx-process">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">⚙️</span>
+      <div class="card-title">Nginx Request Flow</div>
+      <div class="card-sub">nginx-process.html</div>
+      <div class="card-desc">How Nginx processes a request internally. The behavior you're emulating — worker processes, location matching, upstream proxy, response assembly.</div>
+      <span class="card-badge">Youssef's reference</span>
+    </a>
+
+    <a class="card blue" href="nginx-structs.html" data-key="nginx-structs">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">🏛️</span>
+      <div class="card-title">Nginx Config Hierarchy</div>
+      <div class="card-sub">nginx-structs.html</div>
+      <div class="card-desc">The context hierarchy: main → events → http → server → location. How directives inherit from parent blocks. The ground truth for your config parser.</div>
+      <span class="card-badge">Mehdi + Youssef</span>
+    </a>
+
+  </div>
+</div>
+
+<!-- ── SECTION 3: IMPLEMENTATION ── -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">03</span>
+    <span class="section-title">Implementation — The 6 Phases</span>
+    <div class="section-line"></div>
+  </div>
+  <div class="section-desc">The actual server broken into phases. Phase 1 is Ayman's domain (sockets + poll). Phase 2 is shared (routing + executing + responding). Structs shows how all three modules' data connects.</div>
+  <div class="card-grid">
+
+    <a class="card purple" href="phase1-sockets.html" data-key="phase1-sockets">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">🛡️</span>
+      <div class="card-title">Phase 1 — Sockets &amp; poll()</div>
+      <div class="card-sub">phase1-sockets.html</div>
+      <div class="card-desc">socket() → bind() → listen() → accept() → fcntl(O_NONBLOCK) → epoll_wait(). The connection layer. FD lifecycle. Grade-0 rules for the event loop.</div>
+      <span class="card-badge">Ayman's core</span>
+    </a>
+
+    <a class="card purple" href="phase2-handling.html" data-key="phase2-handling">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">⚡</span>
+      <div class="card-title">Phase 2 — GET · POST · DELETE</div>
+      <div class="card-sub">phase2-handling.html</div>
+      <div class="card-desc">Request routing, static file serving, upload handling, CGI fork/execve/pipe, response assembly. All three modules converge here.</div>
+      <span class="card-badge">All 3 modules</span>
+    </a>
+
+    <a class="card purple" href="project-flow.html" data-key="project-flow">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">🔁</span>
+      <div class="card-title">Full Project Flow</div>
+      <div class="card-sub">project-flow.html</div>
+      <div class="card-desc">End-to-end: how the three modules (Config → Sockets → Router) assemble into a working server. Integration touchpoints and data flow between all phases.</div>
+      <span class="card-badge">Integration guide</span>
+    </a>
+
+    <a class="card purple" href="structs.html" data-key="structs">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">📦</span>
+      <div class="card-title">C++ Data Structures</div>
+      <div class="card-sub">structs.html</div>
+      <div class="card-desc">Visual map of every struct: LocationBlock, ServerConfig, HttpRequest, HttpResponse, ClientData, RouterDirective. Field-by-field, with who writes and who reads each one.</div>
+      <span class="card-badge">Iron contract</span>
+    </a>
+
+  </div>
+</div>
+
+<!-- ── SECTION 4: CONFIG + TOOLS ── -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">04</span>
+    <span class="section-title">Config &amp; Tools</span>
+    <div class="section-line"></div>
+  </div>
+  <div class="section-desc">The nginx-style config format you're parsing, and an interactive simulator to build and visualize HTTP requests before writing a single line of C++.</div>
+  <div class="card-grid">
+
+    <a class="card coral" href="config.html" data-key="config">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">📄</span>
+      <div class="card-title">Config File Explorer</div>
+      <div class="card-sub">config.html</div>
+      <div class="card-desc">Interactive breakdown of webserv.conf. Every directive explained: listen, server_name, error_page, client_max_body_size, location blocks, cgi_ext, upload_store.</div>
+      <span class="card-badge">Mehdi — URGENT</span>
+    </a>
+
+    <a class="card coral" href="simulator.html" data-key="simulator">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">🔬</span>
+      <div class="card-title">HTTP Request Simulator</div>
+      <div class="card-sub">simulator.html</div>
+      <div class="card-desc">Build an HTTP/1.1 request step by step and see the exact raw bytes — including headers, body, and chunked encoding — before implementing the parser.</div>
+      <span class="card-badge">Mehdi's test tool</span>
+    </a>
+
+  </div>
+</div>
+
+<!-- ── SECTION 5: QUICK LINKS ── -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">05</span>
+    <span class="section-title">Also in This Folder</span>
+    <div class="section-line"></div>
+  </div>
+  <div class="section-desc">Non-HTML files you might need.</div>
+  <div class="card-grid">
+
+    <a class="card yellow" href="../to_share/V2.0_webserv_prerequisites.md" data-key="prereqs">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">📚</span>
+      <div class="card-title">V2.0 Prerequisites</div>
+      <div class="card-sub">../to_share/</div>
+      <div class="card-desc">The full 1047-line team knowledge document. 15 sections covering TCP, HTTP, Nginx, CGI, security, video playlist, and week-by-week timeline.</div>
+      <span class="card-badge">Must read</span>
+    </a>
+
+    <a class="card yellow" href="../to_share/testing_playbook.md" data-key="testing">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">🧪</span>
+      <div class="card-title">Testing Playbook</div>
+      <div class="card-sub">../to_share/</div>
+      <div class="card-desc">curl commands, telnet attacks, siege stress tests, valgrind FD leak hunting. Per-person command reference for Mehdi, Ayman, and Youssef.</div>
+      <span class="card-badge">Evaluation prep</span>
+    </a>
+
+    <a class="card yellow" href="../../mehdi_navigator.html" data-key="navigator">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">🗂️</span>
+      <div class="card-title">Mehdi's Code Navigator</div>
+      <div class="card-sub">../mehdi_navigator.html</div>
+      <div class="card-desc">Interactive file-by-file explorer of the 42cursus-webserv codebase. Click any source file for its abstract + syntax-highlighted code with line-by-line explanations.</div>
+      <span class="card-badge">Your code map</span>
+    </a>
+
+  </div>
+</div>
+
+<script>
+// ── VISITED TRACKING ──────────────────────────────────────────────────────────
+const TOTAL = 14;
+const KEY = 'webserv_visited';
+
+function getVisited() {
+  try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch(e) { return {}; }
+}
+
+function updateProgress() {
+  const v = getVisited();
+  const count = Object.keys(v).length;
+  const pct = Math.min(100, Math.round(count / TOTAL * 100));
+  document.getElementById('pb-fill').style.width = pct + '%';
+  document.getElementById('pb-count').textContent = count + ' / ' + TOTAL + ' read';
+}
+
+function applyVisited() {
+  const v = getVisited();
+  document.querySelectorAll('.card[data-key]').forEach(card => {
+    const key = card.getAttribute('data-key');
+    if (v[key]) card.classList.add('visited');
+  });
+}
+
+// Mark as visited when navigating away
+document.querySelectorAll('.card[data-key]').forEach(card => {
+  card.addEventListener('click', function() {
+    const key = this.getAttribute('data-key');
+    if (!key) return;
+    const v = getVisited();
+    v[key] = true;
+    localStorage.setItem(KEY, JSON.stringify(v));
+  });
+});
+
+// Init
+applyVisited();
+updateProgress();
+</script>
+
+</body>
+</html>
