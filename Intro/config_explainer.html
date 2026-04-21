@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Webserv — Config ↔ Struct Explainer</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:#0e0f11; --bg2:#161719; --bg3:#1e2024; --bg4:#252830;
+  --border:#2a2d33; --border2:#363a42; --border3:#454a54;
+  --text:#e8eaed; --text2:#9aa0ab; --text3:#5c6370;
+  --teal:#0d9e75; --teal-bg:#0a2e23; --teal-border:#0f6e52;
+  --blue:#4a9eed; --blue-bg:#0d1f35; --blue-border:#1e5080; --blue-dim:#0a1c30;
+  --yellow:#d9a832; --yellow-bg:#2a2010; --yellow-border:#7a5a10;
+  --purple:#7c6ff7; --purple-bg:#1a1740; --purple-border:#4a44b0;
+  --green:#4caf76; --green-bg:#0d2418; --green-border:#276642;
+  --red:#e05c5c; --red-bg:#2e1010; --red-border:#8a2020;
+  --orange:#f0a050;
+  --mono:'JetBrains Mono',monospace; --sans:'DM Sans',sans-serif;
+}
+
+html, body { min-height:100%; background:var(--bg); font-family:var(--sans); color:var(--text); }
+
+/* ── TOP BAR ── */
+.topbar {
+  background:var(--bg2); border-bottom:1px solid var(--border);
+  padding:0 32px; display:flex; align-items:center; gap:16px;
+  height:52px; position:sticky; top:0; z-index:100;
+}
+.topbar-logo { font-family:var(--mono); font-size:13px; font-weight:600; }
+.topbar-logo span { color:var(--teal); }
+.topbar-back {
+  font-family:var(--mono); font-size:11px; color:var(--blue);
+  padding:4px 12px; border:1px solid var(--blue-border); border-radius:5px;
+  text-decoration:none; margin-left:auto; transition:background 0.15s;
+}
+.topbar-back:hover { background:var(--blue-bg); }
+.topbar-sub { font-family:var(--mono); font-size:11px; color:var(--text3); }
+
+/* ── PAGE LAYOUT ── */
+.page { max-width:1200px; margin:0 auto; padding:40px 32px 80px; }
+
+/* ── SECTION HEADER ── */
+.section-header {
+  margin-bottom:32px;
+}
+.section-title {
+  font-family:var(--mono); font-size:22px; font-weight:700; color:var(--text);
+  margin-bottom:8px;
+}
+.section-title span { color:var(--teal); }
+.section-desc {
+  font-family:var(--mono); font-size:12px; color:var(--text2); line-height:1.8;
+  max-width:800px;
+}
+
+/* ── OVERVIEW PIPELINE ── */
+.pipeline {
+  display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  background:var(--bg2); border:1px solid var(--border); border-radius:12px;
+  padding:20px 24px; margin-bottom:40px;
+}
+.pipe-step {
+  font-family:var(--mono); font-size:11px; padding:8px 16px; border-radius:8px; border:1px solid;
+}
+.pipe-step.conf { background:var(--purple-bg); border-color:var(--purple-border); color:var(--purple); }
+.pipe-step.parser { background:var(--blue-bg); border-color:var(--blue-border); color:var(--blue); }
+.pipe-step.struct { background:var(--teal-bg); border-color:var(--teal-border); color:var(--teal); }
+.pipe-step.ayman { background:var(--green-bg); border-color:var(--green-border); color:var(--green); }
+.pipe-arrow { color:var(--text3); font-size:14px; }
+.pipe-label { font-family:var(--mono); font-size:9px; color:var(--text3); text-align:center; margin-top:4px; letter-spacing:1px; }
+
+/* ── MAPPING TABLE ── */
+.mapping-section { margin-bottom:48px; }
+.mapping-title {
+  font-family:var(--mono); font-size:10px; font-weight:600; letter-spacing:2px;
+  text-transform:uppercase; color:var(--text3); margin-bottom:16px;
+  display:flex; align-items:center; gap:10px;
+}
+.mapping-title::after { content:''; flex:1; height:1px; background:var(--border); }
+.mapping-title .badge {
+  font-size:9px; padding:2px 8px; border-radius:4px; border:1px solid;
+  letter-spacing:0.5px;
+}
+.badge.server { background:var(--blue-bg); border-color:var(--blue-border); color:var(--blue); }
+.badge.location { background:var(--teal-bg); border-color:var(--teal-border); color:var(--teal); }
+.badge.concept { background:var(--purple-bg); border-color:var(--purple-border); color:var(--purple); }
+
+/* ── MAPPING ROW ── */
+.mapping-row {
+  display:grid; grid-template-columns:1fr 60px 1fr;
+  gap:16px; align-items:stretch; margin-bottom:12px;
+  cursor:pointer;
+}
+.mapping-row:hover .map-card { border-color:var(--border3); }
+.mapping-row.active .map-card.conf-card { border-color:var(--purple-border); }
+.mapping-row.active .map-card.struct-card { border-color:var(--teal-border); }
+
+.map-card {
+  background:var(--bg2); border:1px solid var(--border); border-radius:8px;
+  padding:14px 16px; transition:border-color 0.15s;
+}
+
+.conf-card { border-left:3px solid var(--purple); }
+.struct-card { border-left:3px solid var(--teal); }
+
+.map-directive {
+  font-family:var(--mono); font-size:12px; color:var(--purple); font-weight:600;
+  margin-bottom:4px;
+}
+.map-example {
+  font-family:var(--mono); font-size:10px; color:var(--text3); margin-bottom:6px;
+}
+.map-example span { color:var(--orange); }
+.map-context {
+  font-family:var(--mono); font-size:9px; color:var(--text3); letter-spacing:0.5px;
+}
+
+.struct-name {
+  font-family:var(--mono); font-size:12px; color:var(--teal); font-weight:600;
+  margin-bottom:4px;
+}
+.struct-type {
+  font-family:var(--mono); font-size:10px; color:var(--text3); margin-bottom:6px;
+}
+.struct-type span { color:var(--blue); }
+.struct-default {
+  font-family:var(--mono); font-size:9px; color:var(--text3);
+}
+.struct-default span { color:var(--orange); }
+
+.map-arrow-col {
+  display:flex; align-items:center; justify-content:center;
+  font-size:18px; color:var(--text3);
+}
+
+.map-detail {
+  display:none; grid-column:1/-1; background:var(--blue-dim);
+  border:1px solid var(--blue-border); border-radius:8px;
+  padding:16px 20px; margin-top:-4px; margin-bottom:8px;
+}
+.map-detail.open { display:block; }
+.map-detail p {
+  font-family:var(--mono); font-size:11px; color:var(--text2); line-height:1.8;
+  margin-bottom:8px;
+}
+.map-detail p:last-child { margin-bottom:0; }
+.map-detail strong { color:var(--text); }
+.map-detail code { color:var(--orange); }
+.map-detail .warn { color:var(--red); }
+.map-detail .good { color:var(--green); }
+
+/* ── SIDE-BY-SIDE CODE VIEW ── */
+.dual-code {
+  display:grid; grid-template-columns:1fr 1fr;
+  gap:20px; margin-bottom:48px;
+}
+.code-panel {
+  background:var(--bg2); border:1px solid var(--border); border-radius:10px;
+  overflow:hidden;
+}
+.code-panel-header {
+  background:var(--bg3); border-bottom:1px solid var(--border);
+  padding:10px 16px; display:flex; align-items:center; gap:10px;
+}
+.code-panel-title {
+  font-family:var(--mono); font-size:10px; font-weight:600; letter-spacing:1px;
+}
+.code-panel-title.conf { color:var(--purple); }
+.code-panel-title.cpp  { color:var(--teal); }
+.code-panel-badge {
+  font-family:var(--mono); font-size:9px; color:var(--text3);
+  margin-left:auto;
+}
+.code-panel-body {
+  padding:16px; font-family:var(--mono); font-size:12px; line-height:1.8;
+  overflow-x:auto; background:#0c0d10; white-space:pre-wrap;
+}
+.code-panel-body .kw  { color:#c792ea; }
+.code-panel-body .ty  { color:#82aaff; }
+.code-panel-body .fn  { color:#82cfff; }
+.code-panel-body .str { color:#c3e88d; }
+.code-panel-body .cmt { color:#546e7a; font-style:italic; }
+.code-panel-body .num { color:#f78c6c; }
+.code-panel-body .pp  { color:#ffcb6b; }
+.code-panel-body .hl  { background:rgba(74,158,237,0.08); display:block; }
+
+/* ── STRUCT DIAGRAM ── */
+.struct-diagram {
+  background:var(--bg2); border:1px solid var(--border); border-radius:12px;
+  padding:24px; margin-bottom:48px;
+}
+.struct-diag-title {
+  font-family:var(--mono); font-size:14px; font-weight:700; color:var(--text);
+  margin-bottom:20px; display:flex; align-items:center; gap:10px;
+}
+.struct-diag-title span { color:var(--teal); }
+.struct-fields { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px,1fr)); gap:10px; }
+.struct-field {
+  background:var(--bg3); border:1px solid var(--border); border-radius:7px;
+  padding:12px 14px; cursor:pointer; transition:border-color 0.15s;
+}
+.struct-field:hover { border-color:var(--border3); }
+.struct-field.has-conf { border-left:3px solid var(--teal); }
+.struct-field.no-conf  { border-left:3px solid var(--text3); opacity:0.6; }
+.sf-name { font-family:var(--mono); font-size:11px; font-weight:600; color:var(--teal); margin-bottom:3px; }
+.sf-type { font-family:var(--mono); font-size:10px; color:var(--blue); margin-bottom:3px; }
+.sf-src  { font-family:var(--mono); font-size:9px; color:var(--text3); }
+.sf-src span { color:var(--purple); }
+
+/* animations */
+@keyframes fadeUp { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+.fade-in { animation:fadeUp 0.3s ease both; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-logo">webserv<span>/config-explainer</span></div>
+  <div class="topbar-sub">Every .conf directive ↔ its C++ struct field</div>
+  <a class="topbar-back" href="mehdi_navigator.html">← Navigator</a>
+</div>
+
+<div class="page fade-in">
+
+  <!-- HEADER -->
+  <div class="section-header">
+    <div class="section-title">Config File <span>↔</span> Struct Mapping</div>
+    <div class="section-desc">
+      Every directive in <code>eval_default.conf</code> maps to a field in a C++ struct defined in <code>WebservContracts.hpp</code>.<br>
+      Mehdi's <code>ConfigParser::parse()</code> is the translator. Click any row to expand the full explanation.
+    </div>
+  </div>
+
+  <!-- PIPELINE OVERVIEW -->
+  <div class="pipeline">
+    <div>
+      <div class="pipe-step conf">eval_default.conf</div>
+      <div class="pipe-label">TEXT FILE ON DISK</div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div>
+      <div class="pipe-step parser">ConfigParser::parse()</div>
+      <div class="pipe-label">MEHDI'S MODULE</div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div>
+      <div class="pipe-step struct">vector&lt;ServerConfig&gt;</div>
+      <div class="pipe-label">IN MEMORY</div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div>
+      <div class="pipe-step ayman">Server::run()</div>
+      <div class="pipe-label">AYMAN READS PORTS</div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div>
+      <div class="pipe-step ayman" style="border-color:var(--yellow-border);background:var(--yellow-bg);color:var(--yellow)">Router::route()</div>
+      <div class="pipe-label">YOUSSEF READS ROUTES</div>
+    </div>
+  </div>
+
+  <!-- SIDE BY SIDE: conf file and struct -->
+  <div class="mapping-section">
+    <div class="mapping-title"><span class="badge concept">📄 Full Files Side-By-Side</span></div>
+    <div class="dual-code">
+      <div class="code-panel">
+        <div class="code-panel-header">
+          <div class="code-panel-title conf">eval_default.conf</div>
+          <div class="code-panel-badge">config/eval_default.conf</div>
+        </div>
+        <div class="code-panel-body">
+<span class="cmt"># eval_default.conf — Linux paths ONLY</span>
+
+<span class="kw">server</span> {
+    <span class="fn">listen</span>              <span class="num">8080</span>;
+    <span class="fn">server_name</span>         <span class="str">site1.local localhost</span>;
+    <span class="fn">client_max_body_size</span> <span class="str">10m</span>;
+    <span class="fn">root</span>                <span class="str">./www/site1</span>;
+    <span class="fn">index</span>               <span class="str">index.html</span>;
+
+    <span class="fn">error_page</span> <span class="num">400</span>      <span class="str">./www/errors/400.html</span>;
+    <span class="fn">error_page</span> <span class="num">403</span>      <span class="str">./www/errors/403.html</span>;
+    <span class="fn">error_page</span> <span class="num">404</span>      <span class="str">./www/errors/404.html</span>;
+    <span class="fn">error_page</span> <span class="num">405</span>      <span class="str">./www/errors/405.html</span>;
+    <span class="fn">error_page</span> <span class="num">408</span>      <span class="str">./www/errors/408.html</span>;
+    <span class="fn">error_page</span> <span class="num">411</span>      <span class="str">./www/errors/411.html</span>;
+    <span class="fn">error_page</span> <span class="num">413</span>      <span class="str">./www/errors/413.html</span>;
+    <span class="fn">error_page</span> <span class="num">500</span>      <span class="str">./www/errors/500.html</span>;
+    <span class="fn">error_page</span> <span class="num">501</span>      <span class="str">./www/errors/501.html</span>;
+    <span class="fn">error_page</span> <span class="num">505</span>      <span class="str">./www/errors/505.html</span>;
+
+    <span class="kw">location</span> / {
+        <span class="fn">methods</span>         <span class="str">GET</span>;
+        <span class="fn">autoindex</span>       <span class="str">off</span>;
+        <span class="fn">index</span>           <span class="str">index.html</span>;
+    }
+    <span class="kw">location</span> /browse/ {
+        <span class="fn">methods</span>         <span class="str">GET</span>;
+        <span class="fn">autoindex</span>       <span class="str">on</span>;
+    }
+    <span class="kw">location</span> /upload/ {
+        <span class="fn">methods</span>         <span class="str">POST DELETE</span>;
+        <span class="fn">upload_store</span>    <span class="str">./www/upload</span>;
+    }
+    <span class="kw">location</span> /cgi-bin/ {
+        <span class="fn">methods</span>         <span class="str">GET POST</span>;
+        <span class="fn">root</span>            <span class="str">./cgi-bin</span>;
+        <span class="fn">cgi_ext</span>         <span class="str">.php</span>;
+        <span class="fn">cgi_binary</span>      <span class="str">/usr/bin/php-cgi</span>;
+    }
+    <span class="kw">location</span> /cgi-bin/py/ {
+        <span class="fn">methods</span>         <span class="str">GET POST</span>;
+        <span class="fn">root</span>            <span class="str">./cgi-bin</span>;
+        <span class="fn">cgi_ext</span>         <span class="str">.py</span>;
+        <span class="fn">cgi_binary</span>      <span class="str">/usr/bin/python3</span>;
+    }
+    <span class="kw">location</span> /old/ {
+        <span class="fn">return</span> <span class="num">301</span>      /;
+    }
+}
+
+<span class="kw">server</span> {
+    <span class="fn">listen</span>              <span class="num">8081</span>;
+    <span class="fn">server_name</span>         <span class="str">site2.local</span>;
+    <span class="fn">client_max_body_size</span> <span class="str">1m</span>;
+    <span class="fn">root</span>                <span class="str">./www/site2</span>;
+    <span class="fn">index</span>               <span class="str">index.html</span>;
+    <span class="kw">location</span> / { <span class="fn">methods</span> <span class="str">GET</span>; <span class="fn">autoindex</span> <span class="str">on</span>; }
+}
+        </div>
+      </div>
+
+      <div class="code-panel">
+        <div class="code-panel-header">
+          <div class="code-panel-title cpp">WebservContracts.hpp — structs</div>
+          <div class="code-panel-badge">include/WebservContracts.hpp</div>
+        </div>
+        <div class="code-panel-body">
+<span class="kw">struct</span> <span class="ty">ServerConfig</span>
+{
+<span class="hl">    <span class="ty">std::string</span> host;        <span class="cmt">// "0.0.0.0" ← no conf directive (default)</span></span>
+<span class="hl">    <span class="kw">int</span>         port;        <span class="cmt">// ← listen 8080;</span></span>
+<span class="hl">    <span class="ty">std::string</span> server_name; <span class="cmt">// ← server_name site1.local;</span></span>
+<span class="hl">    <span class="ty">std::map</span>&lt;<span class="kw">int</span>,<span class="ty">std::string</span>&gt; error_pages; <span class="cmt">// ← error_page 404 /path;</span></span>
+<span class="hl">    <span class="ty">size_t</span>      max_body_size; <span class="cmt">// ← client_max_body_size 10m;</span></span>
+<span class="hl">    <span class="ty">std::vector</span>&lt;<span class="ty">LocationBlock</span>&gt; locations; <span class="cmt">// ← all location{} blocks</span></span>
+
+    <span class="fn">ServerConfig</span>()
+        : <span class="fn">port</span>(<span class="num">8080</span>)
+        , <span class="fn">max_body_size</span>(<span class="num">1048576</span>) <span class="cmt">// 1MB default</span>
+    {}
+};
+
+<span class="kw">struct</span> <span class="ty">LocationBlock</span>
+{
+<span class="hl">    <span class="ty">std::string</span> prefix;       <span class="cmt">// ← "location /upload/ {"</span></span>
+<span class="hl">    <span class="ty">std::vector</span>&lt;<span class="ty">std::string</span>&gt; methods; <span class="cmt">// ← methods GET POST;</span></span>
+<span class="hl">    <span class="ty">std::string</span> root;          <span class="cmt">// ← root ./cgi-bin;</span></span>
+<span class="hl">    <span class="kw">bool</span>        autoindex;     <span class="cmt">// ← autoindex on;</span></span>
+<span class="hl">    <span class="ty">std::string</span> index;         <span class="cmt">// ← index index.html;</span></span>
+<span class="hl">    <span class="ty">std::string</span> upload_store;  <span class="cmt">// ← upload_store ./www/upload;</span></span>
+<span class="hl">    <span class="ty">std::string</span> cgi_ext;       <span class="cmt">// ← cgi_ext .php;</span></span>
+<span class="hl">    <span class="ty">std::string</span> cgi_binary;    <span class="cmt">// ← cgi_binary /usr/bin/php-cgi;</span></span>
+<span class="hl">    <span class="ty">std::string</span> redirect_url;  <span class="cmt">// ← return 301 /new-url;</span></span>
+<span class="hl">    <span class="kw">int</span>         redirect_code; <span class="cmt">// ← 301 | 302 | 0</span></span>
+
+    <span class="fn">LocationBlock</span>()
+        : <span class="fn">autoindex</span>(<span class="kw">false</span>)
+        , <span class="fn">redirect_code</span>(<span class="num">0</span>)
+    {}
+};
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SERVER BLOCK DIRECTIVES -->
+  <div class="mapping-section">
+    <div class="mapping-title"><span class="badge server">server { } directives</span> → ServerConfig fields</div>
+
+    <!-- listen -->
+    <div class="mapping-row" onclick="toggleRow(this)">
+      <div class="map-card conf-card">
+        <div class="map-directive">listen</div>
+        <div class="map-example"><code>listen <span>8080</span>;</code></div>
+        <div class="map-context">CONTEXT: server { }</div>
+      </div>
+      <div class="map-arrow-col">→</div>
+      <div class="map-card struct-card">
+        <div class="struct-name">ServerConfig.port</div>
+        <div class="struct-type">type: <span>int</span></div>
+        <div class="struct-default">default: <span>8080</span></div>
+      </div>
+      <div class="map-detail">
+        <p><strong>What Mehdi does:</strong> Parse the integer after <code>listen</code>. Use <code>stoi98(value)</code> from <code>utils.hpp</code>. Strip the trailing semicolon first.</p>
+        <p><strong>Also supports:</strong> <code>listen 127.0.0.1:8080;</code> — split on <code>:</code>, left side → <code>host</code>, right side → <code>port</code>.</p>
+        <p><strong>Ayman uses:</strong> <code>bind(sock, (struct sockaddr*)&amp;addr, sizeof(addr))</code> where <code>addr.sin_port = htons(config.port)</code>.</p>
+        <p class="warn">⚠ If two server blocks have the same port AND same server_name → <code>validateConfigs()</code> must call <code>exit(1)</code>.</p>
+      </div>
+    </div>
+
+    <!-- server_name -->
+    <div class="mapping-row" onclick="toggleRow(this)">
+      <div class="map-card conf-card">
+        <div class="map-directive">server_name</div>
+        <div class="map-example"><code>server_name <span>site1.local localhost</span>;</code></div>
+        <div class="map-context">CONTEXT: server { }</div>
+      </div>
+      <div class="map-arrow-col">→</div>
+      <div class="map-card struct-card">
+        <div class="struct-name">ServerConfig.server_name</div>
+        <div class="struct-type">type: <span>std::string</span></div>
+        <div class="struct-default">default: <span>""</span></div>
+      </div>
+      <div class="map-detail">
+        <p><strong>What Mehdi does:</strong> Extract the first token after <code>server_name</code>. Multiple names in the config are allowed but the struct only stores one string. Store the first name.</p>
+        <p><strong>Ayman/Youssef uses:</strong> When a client sends <code>Host: site1.local</code>, they compare <code>header["host"]</code> against <code>config.server_name</code> to pick the right ServerConfig (virtual hosting).</p>
+        <p class="good">✓ If no server_name directive: leave the field empty string. Server still works — matched by port alone.</p>
+      </div>
+    </div>
+
+    <!-- client_max_body_size -->
+    <div class="mapping-row" onclick="toggleRow(this)">
+      <div class="map-card conf-card">
+        <div class="map-directive">client_max_body_size</div>
+        <div class="map-example"><code>client_max_body_size <span>10m</span>;</code></div>
+        <div class="map-context">CONTEXT: server { }</div>
+      </div>
+      <div class="map-arrow-col">→</div>
+      <div class="map-card struct-card">
+        <div class="struct-name">ServerConfig.max_body_size</div>
+        <div class="struct-type">type: <span>size_t</span></div>
+        <div class="struct-default">default: <span>1048576 (1MB)</span></div>
+      </div>
+      <div class="map-detail">
+        <p><strong>parseBodySize() implementation:</strong></p>
+        <p><code>size_t ConfigParser::parseBodySize(const std::string&amp; value)</code><br>
+        Extract last char: if 'm' or 'M' → <code>stoul98(value) * 1024 * 1024</code><br>
+        If 'k' or 'K' → <code>stoul98(value) * 1024</code><br>
+        If digit → <code>stoul98(value)</code><br>
+        Else → <code>std::cerr &lt;&lt; "Invalid suffix"; exit(1);</code></p>
+        <p><strong>Mehdi checks this during HTTP parsing:</strong> When parsing the <code>Content-Length</code> header, if the value exceeds <code>max_body_size</code>, set <code>request.error_code = 413</code> and return immediately — before reading the body.</p>
+      </div>
+    </div>
+
+    <!-- error_page -->
+    <div class="mapping-row" onclick="toggleRow(this)">
+      <div class="map-card conf-card">
+        <div class="map-directive">error_page</div>
+        <div class="map-example"><code>error_page <span>404 ./www/errors/404.html</span>;</code></div>
+        <div class="map-context">CONTEXT: server { } — repeatable</div>
+      </div>
+      <div class="map-arrow-col">→</div>
+      <div class="map-card struct-card">
+        <div class="struct-name">ServerConfig.error_pages</div>
+        <div class="struct-type">type: <span>std::map&lt;int, std::string&gt;</span></div>
+        <div class="struct-default">default: <span>{} (empty map)</span></div>
+      </div>
+      <div class="map-detail">
+        <p><strong>What Mehdi does:</strong> After removing "error_page " prefix and ";", split remaining by first space: left = code, right = path.</p>
+        <p><code>int code = stoi98(parts[0]);<br>std::string path = parts[1];<br>server.error_pages[code] = path;</code></p>
+        <p><strong>Multiple directives:</strong> Each <code>error_page</code> line adds one entry to the map. <code>error_pages[404] = "./www/errors/404.html"</code>, <code>error_pages[500] = "./www/errors/500.html"</code>, etc.</p>
+        <p><strong>Youssef uses:</strong> When building error responses, Youssef checks <code>config.error_pages.count(error_code)</code> — if found, serves that HTML file instead of default text.</p>
+      </div>
+    </div>
+
+    <!-- root (server-level) -->
+    <div class="mapping-row" onclick="toggleRow(this)">
+      <div class="map-card conf-card">
+        <div class="map-directive">root (server-level)</div>
+        <div class="map-example"><code>root <span>./www/site1</span>;</code></div>
+        <div class="map-context">CONTEXT: server { } — default root</div>
+      </div>
+      <div class="map-arrow-col">→</div>
+      <div class="map-card struct-card">
+        <div class="struct-name">ServerConfig → applied to locations</div>
+        <div class="struct-type">type: <span>std::string (working root)</span></div>
+        <div class="struct-default">default: <span>""</span></div>
+      </div>
+      <div class="map-detail">
+        <p><strong>No direct ServerConfig.root field.</strong> The root directive at server level sets a default root that is applied to all location blocks that don't have their own <code>root</code> directive.</p>
+        <p>Implementation approach: Store a <code>default_root</code> string while parsing the server block. After each location block is parsed, if <code>loc.root.empty()</code>, set <code>loc.root = default_root</code>.</p>
+        <p class="good">✓ Result: each LocationBlock.root is always set to the effective root for that location, whether from the location block or inherited from the server block.</p>
+      </div>
+    </div>
+
+    <!-- index (server-level) -->
+    <div class="mapping-row" onclick="toggleRow(this)">
+      <div class="map-card conf-card">
+        <div class="map-directive">index (server-level)</div>
+        <div class="map-example"><code>index <span>index.html</span>;</code></div>
+        <div class="map-context">CONTEXT: server { } — default index</div>
+      </div>
+      <div class="map-arrow-col">→</div>
+      <div class="map-card struct-card">
+        <div class="struct-name">LocationBlock.index (inherited)</div>
+        <div class="struct-type">type: <span>std::string</span></div>
+        <div class="struct-default">default: <span>"index.html"</span></div>
+      </div>
+      <div class="map-detail">
+        <p>Same inheritance pattern as <code>root</code>. Server-level <code>index</code> sets the default for all locations. If a location has its own <code>index</code>, it overrides.</p>
+        <p><strong>Youssef uses:</strong> When a GET request targets a directory URI, Youssef appends <code>loc.index</code> to <code>loc.root + uri</code>. If that file doesn't exist AND <code>loc.autoindex == true</code>, call <code>generate_autoindex()</code>.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOCATION BLOCK DIRECTIVES -->
+  <div class="mapping-section">
+    <div class="mapping-title"><span class="badge location">location { } directives</span> → LocationBlock fields</div>
+
+    <!-- location prefix / depth -->
+    <div class="mapping-row" onclick="toggleRow(this)">
+      <div class="map-card conf-card">
+        <div class="map-directive">location /path/ {</div>
+        <div class="map-example"><code>location <span>/cgi-bin/</span> {</code></div>
+        <div class="map-context">OPENS a location block (depth 1→2)</div>
+      </div>
+      <div class="map-arrow-col">→</div>
+      <div class="map-card struct-card">
+        <div class="struct-name">LocationBlock.prefix</div>
+        <div class="struct-type">type: <span>std::string</span></div>
+        <div class="struct-default">default: <span>""</span></div>
+      </div>
+      <div class="map-detail">
+        <p><strong>What Mehdi does:</strong> When <code>depth==1</code> and the line contains <code>location</code>:</p>
+        <p><code>// line = "    location /cgi-bin/ {"<br>std::string prefix = extractBetween("location ", " {");<br>loc.prefix = "/cgi-bin/";</code></p>
+        <p><strong>Sorting:</strong> After all locations are collected for a server block, call:<br><code>std::sort(server.locations.begin(), server.locations.end(), LocationSorter());</code><br>This puts <code>/cgi-bin/py/</code> (13 chars) before <code>/cgi-bin/</code> (9 chars) before <code>/</code> (1 char).</p>
+        <p class="warn">⚠ Critical for correctness: without sorting, a request to <code>/cgi-bin/foo.php</code> might match <code>/</code> instead of <code>/cgi-bin/</code>.</p>
+      </div>
+    </div>
+
+    <!-- methods -->
+    <div class="mapping-row" onclick="toggleRow(this)">
+      <div class="map-card conf-card">
+        <div class="map-directive">methods</div>
+        <div class="map-example"><code>methods <span>GET POST</span>;</code></div>
+        <div class="map-context">CONTEXT: location { }</div>
+      </div>
+      <div class="map-arrow-col">→</div>
+      <div class="map-card struct-card">
+        <div class="struct-name">LocationBlock.methods</div>
+        <div class="struct-type">type: <span>std::vector&lt;std::string&gt;</span></div>
+        <div class="struct-default">default: <span>[] (empty)</span></div>
+      </div>
+      <div class="map-detail">
+        <p><strong>What Mehdi does:</strong> After removing "methods " prefix and ";" suffix, split remaining string by spaces. Push each token into <code>loc.methods</code>.</p>
+        <p><code>// "GET POST" → loc.methods = ["GET", "POST"]</code><br>
+        Values are always uppercase (GET, POST, DELETE). Your parser stores them as-is — Youssef compares with <code>request.method</code> which is also uppercase.</p>
+        <p><strong>Youssef uses:</strong> In <code>Router::checkMethod()</code>, iterates <code>loc.methods</code> looking for <code>request.method</code>. If not found → returns 405 Method Not Allowed.</p>
+      </div>
+    </div>
+
+    <!-- autoindex -->
+    <div class="mapping-row" onclick="toggleRow(this)">
+      <div class="map-card conf-card">
+        <div class="map-directive">autoindex</div>
+        <div class="map-example"><code>autoindex <span>on</span>;</code></div>
+        <div class="map-context">CONTEXT: location { }</div>
+      </div>
+      <div class="map-arrow-col">→</div>
+      <div class="map-card struct-card">
+        <div class="struct-name">LocationBlock.autoindex</div>
+        <div class="struct-type">type: <span>bool</span></div>
+        <div class="struct-default">default: <span>false</span></div>
+      </div>
+      <div class="map-detail">
+        <p><strong>What Mehdi does:</strong> <code>loc.autoindex = (value == "on");</code> where value is the token after "autoindex " with ";" stripped.</p>
+        <p>Any value other than "on" → false. No need to validate.</p>
+        <p><strong>Ayman uses:</strong> When Youssef's router returns <code>SERVE_AUTOINDEX</code> directive, Ayman calls <code>generate_autoindex(dir_path, uri)</code> which generates an HTML directory listing.</p>
+        <p class="good">✓ The eval sheet explicitly tests: list uploaded files via /browse/ (autoindex on). Tests are sequential — upload, then browse.</p>
+      </div>
+    </div>
+
+    <!-- index (location) -->
+    <div class="mapping-row" onclick="toggleRow(this)">
+      <div class="map-card conf-card">
+        <div class="map-directive">index</div>
+        <div class="map-example"><code>index <span>index.html</span>;</code></div>
+        <div class="map-context">CONTEXT: location { }</div>
+      </div>
+      <div class="map-arrow-col">→</div>
+      <div class="map-card struct-card">
+        <div class="struct-name">LocationBlock.index</div>
+        <div class="struct-type">type: <span>std::string</span></div>
+        <div class="struct-default">default: <span>"" (or inherited)</span></div>
+      </div>
+      <div class="map-detail">
+        <p>The filename (not path) of the default file to serve when the request URI is a directory.</p>
+        <p>URI: <code>/</code> → resolved file: <code>loc.root + "/" + loc.index</code> = <code>./www/site1/index.html</code></p>
+        <p>If <code>loc.index</code> is empty, use the server-level default (inherited). If that is also empty, default to "index.html".</p>
+      </div>
+    </div>
+
+    <!-- root (location) -->
+    <div class="mapping-row" onclick="toggleRow(this)">
+      <div class="map-card conf-card">
+        <div class="map-directive">root</div>
+        <div class="map-example"><code>root <span>./cgi-bin</span>;</code></div>
+        <div class="map-context">CONTEXT: location { }</div>
+      </div>
+      <div class="map-arrow-col">→</div>
+      <div class="map-card struct-card">
+        <div class="struct-name">LocationBlock.root</div>
+        <div class="struct-type">type: <span>std::string</span></div>
+        <div class="struct-default">default: <span>"" (inherits server root)</span></div>
+      </div>
+      <div class="map-detail">
+        <p>The filesystem directory prefix for this location. Overrides the server-level root.</p>
+        <p>URI: <code>/cgi-bin/hello.php</code>, root: <code>./cgi-bin</code>, prefix: <code>/cgi-bin/</code></p>
+        <p>Resolved path: <code>loc.root + (uri - loc.prefix)</code> = <code>./cgi-bin/hello.php</code></p>
+        <p>This is computed in <code>Router::resolvePath()</code> — Youssef handles this, but Mehdi must store the root correctly.</p>
+      </div>
+    </div>
+
+    <!-- upload_store -->
+    <div class="mapping-row" onclick="toggleRow(this)">
+      <div class="map-card conf-card">
+        <div class="map-directive">upload_store</div>
+        <div class="map-example"><code>upload_store <span>./www/upload</span>;</code></div>
+        <div class="map-context">CONTEXT: location { }</div>
+      </div>
+      <div class="map-arrow-col">→</div>
+      <div class="map-card struct-card">
+        <div class="struct-name">LocationBlock.upload_store</div>
+        <div class="struct-type">type: <span>std::string</span></div>
+        <div class="struct-default">default: <span>""</span></div>
+      </div>
+      <div class="map-detail">
+        <p>Directory path where POST request bodies are saved to disk.</p>
+        <p><strong>Youssef uses:</strong> When routing a POST request to a location with <code>upload_store</code> set, the executor writes the request body to <code>upload_store/filename</code> where filename comes from the Content-Disposition header or a generated name.</p>
+        <p>If <code>upload_store</code> is empty: POST to that location is not an upload — treat based on other directives (e.g., CGI).</p>
+      </div>
+    </div>
+
+    <!-- cgi_ext -->
+    <div class="mapping-row" onclick="toggleRow(this)">
+      <div class="map-card conf-card">
+        <div class="map-directive">cgi_ext</div>
+        <div class="map-example"><code>cgi_ext <span>.php</span>;</code></div>
+        <div class="map-context">CONTEXT: location { }</div>
+      </div>
+      <div class="map-arrow-col">→</div>
+      <div class="map-card struct-card">
+        <div class="struct-name">LocationBlock.cgi_ext</div>
+        <div class="struct-type">type: <span>std::string</span></div>
+        <div class="struct-default">default: <span>""</span></div>
+      </div>
+      <div class="map-detail">
+        <p>The file extension string (including the dot) that triggers CGI execution.</p>
+        <p><code>loc.cgi_ext = ".php"</code> — when a request URI resolves to a file ending in <code>.php</code>, Youssef forks the <code>cgi_binary</code> interpreter.</p>
+        <p><strong>Youssef checks:</strong> <code>if (resolved_path ends with loc.cgi_ext) → RUN_CGI directive</code></p>
+        <p>One cgi_ext per location block. If you need to handle both .php and .py, use two separate location blocks (as in the eval config: <code>/cgi-bin/</code> for .php, <code>/cgi-bin/py/</code> for .py).</p>
+      </div>
+    </div>
+
+    <!-- cgi_binary -->
+    <div class="mapping-row" onclick="toggleRow(this)">
+      <div class="map-card conf-card">
+        <div class="map-directive">cgi_binary</div>
+        <div class="map-example"><code>cgi_binary <span>/usr/bin/php-cgi</span>;</code></div>
+        <div class="map-context">CONTEXT: location { }</div>
+      </div>
+      <div class="map-arrow-col">→</div>
+      <div class="map-card struct-card">
+        <div class="struct-name">LocationBlock.cgi_binary</div>
+        <div class="struct-type">type: <span>std::string</span></div>
+        <div class="struct-default">default: <span>""</span></div>
+      </div>
+      <div class="map-detail">
+        <p>Absolute path to the CGI interpreter executable.<br><code>loc.cgi_binary = "/usr/bin/php-cgi"</code></p>
+        <p class="warn">⚠ CRITICAL: Must be a Linux path. The evaluator's machine is Ubuntu. Using <code>/opt/homebrew/bin/php</code> (macOS Homebrew) → 502 Bad Gateway on every CGI request. This is a common team mistake.</p>
+        <p><strong>Youssef uses:</strong> <code>execve(loc.cgi_binary.c_str(), argv, envp)</code> in the forked child process. If the path is wrong, execve fails silently and the CGI pipe returns nothing → 502.</p>
+        <p class="good">✓ The const.hpp defines fallbacks: PHP_CGI_PATH = "/usr/bin/php-cgi" and PYTHON3_PATH = "/usr/bin/python3"</p>
+      </div>
+    </div>
+
+    <!-- return -->
+    <div class="mapping-row" onclick="toggleRow(this)">
+      <div class="map-card conf-card">
+        <div class="map-directive">return</div>
+        <div class="map-example"><code>return <span>301 /</span>;</code></div>
+        <div class="map-context">CONTEXT: location { }</div>
+      </div>
+      <div class="map-arrow-col">→</div>
+      <div class="map-card struct-card">
+        <div class="struct-name">LocationBlock.redirect_code<br>LocationBlock.redirect_url</div>
+        <div class="struct-type">type: <span>int + std::string</span></div>
+        <div class="struct-default">default: <span>0 + ""</span></div>
+      </div>
+      <div class="map-detail">
+        <p><strong>What Mehdi does:</strong> Parse line <code>return 301 /;</code> → split into two tokens after "return ":</p>
+        <p><code>loc.redirect_code = stoi98("301"); // 301<br>loc.redirect_url = "/";              // destination</code></p>
+        <p>Supported codes: 301 (Moved Permanently), 302 (Found). If 0 → no redirect (default).</p>
+        <p><strong>Youssef uses:</strong> If <code>loc.redirect_code != 0</code>, the router returns a <code>REDIRECT</code> directive. Ayman sends:<br><code>HTTP/1.1 301 Moved Permanently\r\nLocation: /\r\n\r\n</code></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- STRUCT FIELD DIAGRAM -->
+  <div class="mapping-section">
+    <div class="mapping-title"><span class="badge concept">📊 Visual Field Map</span></div>
+    
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:20px;">
+      
+      <!-- ServerConfig -->
+      <div class="struct-diagram">
+        <div class="struct-diag-title">struct <span>ServerConfig</span></div>
+        <div class="struct-fields">
+          <div class="struct-field has-conf">
+            <div class="sf-name">host</div>
+            <div class="sf-type">std::string</div>
+            <div class="sf-src">← <span>host 0.0.0.0;</span> (or default)</div>
+          </div>
+          <div class="struct-field has-conf">
+            <div class="sf-name">port</div>
+            <div class="sf-type">int</div>
+            <div class="sf-src">← <span>listen 8080;</span></div>
+          </div>
+          <div class="struct-field has-conf">
+            <div class="sf-name">server_name</div>
+            <div class="sf-type">std::string</div>
+            <div class="sf-src">← <span>server_name site1.local;</span></div>
+          </div>
+          <div class="struct-field has-conf">
+            <div class="sf-name">error_pages</div>
+            <div class="sf-type">map&lt;int, string&gt;</div>
+            <div class="sf-src">← <span>error_page 404 /path;</span></div>
+          </div>
+          <div class="struct-field has-conf">
+            <div class="sf-name">max_body_size</div>
+            <div class="sf-type">size_t</div>
+            <div class="sf-src">← <span>client_max_body_size 10m;</span></div>
+          </div>
+          <div class="struct-field has-conf">
+            <div class="sf-name">locations</div>
+            <div class="sf-type">vector&lt;LocationBlock&gt;</div>
+            <div class="sf-src">← <span>location /path/ { }</span> blocks</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LocationBlock -->
+      <div class="struct-diagram">
+        <div class="struct-diag-title">struct <span>LocationBlock</span></div>
+        <div class="struct-fields">
+          <div class="struct-field has-conf">
+            <div class="sf-name">prefix</div>
+            <div class="sf-type">std::string</div>
+            <div class="sf-src">← <span>location /upload/ {</span></div>
+          </div>
+          <div class="struct-field has-conf">
+            <div class="sf-name">methods</div>
+            <div class="sf-type">vector&lt;string&gt;</div>
+            <div class="sf-src">← <span>methods GET POST;</span></div>
+          </div>
+          <div class="struct-field has-conf">
+            <div class="sf-name">root</div>
+            <div class="sf-type">std::string</div>
+            <div class="sf-src">← <span>root ./cgi-bin;</span></div>
+          </div>
+          <div class="struct-field has-conf">
+            <div class="sf-name">autoindex</div>
+            <div class="sf-type">bool</div>
+            <div class="sf-src">← <span>autoindex on;</span></div>
+          </div>
+          <div class="struct-field has-conf">
+            <div class="sf-name">index</div>
+            <div class="sf-type">std::string</div>
+            <div class="sf-src">← <span>index index.html;</span></div>
+          </div>
+          <div class="struct-field has-conf">
+            <div class="sf-name">upload_store</div>
+            <div class="sf-type">std::string</div>
+            <div class="sf-src">← <span>upload_store ./www/upload;</span></div>
+          </div>
+          <div class="struct-field has-conf">
+            <div class="sf-name">cgi_ext</div>
+            <div class="sf-type">std::string</div>
+            <div class="sf-src">← <span>cgi_ext .php;</span></div>
+          </div>
+          <div class="struct-field has-conf">
+            <div class="sf-name">cgi_binary</div>
+            <div class="sf-type">std::string</div>
+            <div class="sf-src">← <span>cgi_binary /usr/bin/php-cgi;</span></div>
+          </div>
+          <div class="struct-field has-conf">
+            <div class="sf-name">redirect_url</div>
+            <div class="sf-type">std::string</div>
+            <div class="sf-src">← <span>return 301 /new-url;</span> (URL part)</div>
+          </div>
+          <div class="struct-field has-conf">
+            <div class="sf-name">redirect_code</div>
+            <div class="sf-type">int</div>
+            <div class="sf-src">← <span>return 301</span> /new-url; (code part)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PARSING ALGORITHM PSEUDOCODE -->
+  <div class="mapping-section">
+    <div class="mapping-title"><span class="badge server">ConfigParser Pseudocode</span></div>
+    <div class="code-panel">
+      <div class="code-panel-header">
+        <div class="code-panel-title cpp">parseServerBlock() + parseLocationBlock() pseudocode</div>
+        <div class="code-panel-badge">src/config/ConfigParser.cpp</div>
+      </div>
+      <div class="code-panel-body">
+<span class="kw">std::vector</span>&lt;ServerConfig&gt; <span class="fn">ConfigParser::parse</span>(<span class="kw">const</span> std::string&amp; path)
+{
+    std::vector&lt;ServerConfig&gt; configs;
+    std::string default_root, default_index;
+    std::ifstream file(path);
+    <span class="kw">if</span> (!file.is_open())
+        <span class="kw">throw</span> std::runtime_error(<span class="str">"Cannot open: "</span> + path);
+
+    std::string line;
+    <span class="kw">int</span> depth = <span class="num">0</span>;
+    ServerConfig  current_server;
+    LocationBlock current_loc;
+
+    <span class="kw">while</span> (std::getline(file, line)) {
+        <span class="cmt">// 1. Strip comment (everything after #)</span>
+        size_t hash = line.find(<span class="str">'#'</span>);
+        <span class="kw">if</span> (hash != std::string::npos) line = line.substr(<span class="num">0</span>, hash);
+        line = trim(line);            <span class="cmt">// from utils.hpp</span>
+        <span class="kw">if</span> (line.empty()) <span class="kw">continue</span>;
+
+        <span class="kw">if</span> (depth == <span class="num">0</span>) {
+            <span class="kw">if</span> (line.find(<span class="str">"server"</span>) != std::string::npos) {
+                current_server = ServerConfig(); <span class="cmt">// fresh struct</span>
+                default_root = default_index = <span class="str">""</span>;
+                depth = <span class="num">1</span>;           <span class="cmt">// entering server block</span>
+            }
+        }
+        <span class="kw">else if</span> (depth == <span class="num">1</span>) {
+            <span class="kw">if</span> (line == <span class="str">"}"</span>) {
+                <span class="cmt">// End of server block:</span>
+                std::sort(current_server.locations.begin(),
+                          current_server.locations.end(),
+                          LocationSorter());     <span class="cmt">// CRITICAL sort</span>
+                configs.push_back(current_server);
+                depth = <span class="num">0</span>;
+            }
+            <span class="kw">else if</span> (startsWith(line, <span class="str">"listen"</span>))
+                current_server.port = stoi98(extractValue(line));
+            <span class="kw">else if</span> (startsWith(line, <span class="str">"server_name"</span>))
+                current_server.server_name = firstToken(extractValue(line));
+            <span class="kw">else if</span> (startsWith(line, <span class="str">"client_max_body_size"</span>))
+                current_server.max_body_size = parseBodySize(extractValue(line));
+            <span class="kw">else if</span> (startsWith(line, <span class="str">"error_page"</span>)) {
+                <span class="cmt">// "error_page 404 ./www/errors/404.html"</span>
+                <span class="kw">int</span> code = stoi98(secondToken(line));
+                current_server.error_pages[code] = lastToken(line);
+            }
+            <span class="kw">else if</span> (startsWith(line, <span class="str">"root"</span>))
+                default_root = extractValue(line);
+            <span class="kw">else if</span> (startsWith(line, <span class="str">"index"</span>))
+                default_index = extractValue(line);
+            <span class="kw">else if</span> (startsWith(line, <span class="str">"location"</span>)) {
+                current_loc = LocationBlock();   <span class="cmt">// fresh struct</span>
+                current_loc.prefix = extractPrefix(line); <span class="cmt">// "/upload/"</span>
+                <span class="cmt">// Handle inline: "location / { methods GET; autoindex on; }"</span>
+                <span class="kw">if</span> (line.find(<span class="str">"}"</span>) != std::string::npos) {
+                    parseInlineLocation(line, current_loc);
+                    applyDefaults(current_loc, default_root, default_index);
+                    current_server.locations.push_back(current_loc);
+                } <span class="kw">else</span> {
+                    depth = <span class="num">2</span>;       <span class="cmt">// entering location block</span>
+                }
+            }
+        }
+        <span class="kw">else if</span> (depth == <span class="num">2</span>) {
+            <span class="kw">if</span> (line == <span class="str">"}"</span>) {
+                applyDefaults(current_loc, default_root, default_index);
+                current_server.locations.push_back(current_loc);
+                depth = <span class="num">1</span>;
+            }
+            <span class="kw">else if</span> (startsWith(line, <span class="str">"methods"</span>))
+                current_loc.methods = splitTokens(extractValue(line));
+            <span class="kw">else if</span> (startsWith(line, <span class="str">"root"</span>))
+                current_loc.root = extractValue(line);
+            <span class="kw">else if</span> (startsWith(line, <span class="str">"autoindex"</span>))
+                current_loc.autoindex = (extractValue(line) == <span class="str">"on"</span>);
+            <span class="kw">else if</span> (startsWith(line, <span class="str">"index"</span>))
+                current_loc.index = extractValue(line);
+            <span class="kw">else if</span> (startsWith(line, <span class="str">"upload_store"</span>))
+                current_loc.upload_store = extractValue(line);
+            <span class="kw">else if</span> (startsWith(line, <span class="str">"cgi_ext"</span>))
+                current_loc.cgi_ext = extractValue(line);
+            <span class="kw">else if</span> (startsWith(line, <span class="str">"cgi_binary"</span>))
+                current_loc.cgi_binary = extractValue(line);
+            <span class="kw">else if</span> (startsWith(line, <span class="str">"return"</span>)) {
+                current_loc.redirect_code = stoi98(secondToken(line));
+                current_loc.redirect_url  = lastToken(line);
+            }
+        }
+    }
+
+    validateConfigs(configs); <span class="cmt">// check duplicate port+server_name</span>
+    <span class="kw">return</span> configs;
+}
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+function toggleRow(row) {
+  const detail = row.querySelector('.map-detail');
+  if (!detail) return;
+  const isOpen = detail.classList.toggle('open');
+  row.classList.toggle('active', isOpen);
+}
+</script>
+</body>
+</html>

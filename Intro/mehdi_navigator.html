@@ -76,7 +76,6 @@ body { background:var(--bg); font-family:var(--sans); color:var(--text); display
 }
 .tree-file:hover { background:var(--bg3); color:var(--text2); }
 .tree-file.active { color:var(--text); background:var(--bg4); border-left-color:var(--blue); }
-.tree-file.mehdi { }
 .tree-file.mehdi.active { border-left-color:var(--blue); color:var(--blue); }
 .tree-file.ayman.active  { border-left-color:var(--teal); color:var(--teal); }
 .tree-file.youssef.active{ border-left-color:var(--yellow); color:var(--yellow); }
@@ -266,7 +265,6 @@ body { background:var(--bg); font-family:var(--sans); color:var(--text); display
 .welcome p { font-family:var(--mono); font-size:12px; color:var(--text2); line-height:1.8; max-width:480px; }
 .welcome .arrow-hint { font-size:32px; margin-bottom:20px; }
 
-/* animations */
 @keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
 .fade-in { animation:fadeUp 0.3s ease both; }
 </style>
@@ -299,11 +297,14 @@ body { background:var(--bg); font-family:var(--sans); color:var(--text); display
       <span>📁 include/</span>
     </div>
     <div class="tree-children open">
-      <div class="tree-file all" onclick="showFile('contracts')">
+      <div class="tree-file all" onclick="showFile('contracts',this)">
         <div class="owner-dot all-dot"></div>WebservContracts.hpp
       </div>
-      <div class="tree-file all" onclick="showFile('const')">
+      <div class="tree-file all" onclick="showFile('const',this)">
         <div class="owner-dot all-dot"></div>const.hpp
+      </div>
+      <div class="tree-file all" onclick="showFile('utils',this)">
+        <div class="owner-dot all-dot"></div>utils.hpp
       </div>
     </div>
 
@@ -320,11 +321,11 @@ body { background:var(--bg); font-family:var(--sans); color:var(--text); display
         <span style="color:var(--blue)">📁 config/</span>
       </div>
       <div class="tree-children open" style="margin-left:12px">
-        <div class="tree-file mehdi" onclick="showFile('configHpp')">
+        <div class="tree-file mehdi" onclick="showFile('configHpp',this)">
           <div class="owner-dot mehdi-dot"></div>ConfigParser.hpp
           <span class="urgent-badge">URGENT</span>
         </div>
-        <div class="tree-file mehdi" onclick="showFile('configCpp')">
+        <div class="tree-file mehdi" onclick="showFile('configCpp',this)">
           <div class="owner-dot mehdi-dot"></div>ConfigParser.cpp
           <span class="urgent-badge">TODO</span>
         </div>
@@ -336,10 +337,10 @@ body { background:var(--bg); font-family:var(--sans); color:var(--text); display
         <span style="color:var(--blue)">📁 parser/</span>
       </div>
       <div class="tree-children open" style="margin-left:12px">
-        <div class="tree-file mehdi" onclick="showFile('parserHpp')">
+        <div class="tree-file mehdi" onclick="showFile('parserHpp',this)">
           <div class="owner-dot mehdi-dot"></div>HttpParser.hpp
         </div>
-        <div class="tree-file mehdi" onclick="showFile('parserCpp')">
+        <div class="tree-file mehdi" onclick="showFile('parserCpp',this)">
           <div class="owner-dot mehdi-dot"></div>HttpParser.cpp
           <span class="urgent-badge">TODO</span>
         </div>
@@ -351,10 +352,10 @@ body { background:var(--bg); font-family:var(--sans); color:var(--text); display
         <span style="color:var(--teal)">📁 server/</span>
       </div>
       <div class="tree-children" style="margin-left:12px">
-        <div class="tree-file ayman" onclick="showFile('serverHpp')">
+        <div class="tree-file ayman" onclick="showFile('serverHpp',this)">
           <div class="owner-dot ayman-dot"></div>Server.hpp
         </div>
-        <div class="tree-file ayman" onclick="showFile('serverCpp')">
+        <div class="tree-file ayman" onclick="showFile('serverCpp',this)">
           <div class="owner-dot ayman-dot"></div>Server.cpp
         </div>
       </div>
@@ -365,25 +366,14 @@ body { background:var(--bg); font-family:var(--sans); color:var(--text); display
         <span style="color:var(--yellow)">📁 router/</span>
       </div>
       <div class="tree-children" style="margin-left:12px">
-        <div class="tree-file youssef" onclick="showFile('routerHpp')">
+        <div class="tree-file youssef" onclick="showFile('routerHpp',this)">
           <div class="owner-dot youssef-dot"></div>Router.hpp
-        </div>
-      </div>
-
-      <!-- executor/ -->
-      <div class="tree-folder" onclick="toggleFolder(this)">
-        <span class="fold-icon">▶</span>
-        <span>📁 executor/</span>
-      </div>
-      <div class="tree-children" style="margin-left:12px">
-        <div class="tree-file mehdi" onclick="showFile('executor')">
-          <div class="owner-dot mehdi-dot"></div>Executor.hpp
         </div>
       </div>
     </div>
 
     <!-- main.cpp -->
-    <div class="tree-file all" style="padding-left:16px" onclick="showFile('mainCpp')">
+    <div class="tree-file all" style="padding-left:16px" onclick="showFile('mainCpp',this)">
       <div class="owner-dot all-dot"></div>main.cpp
     </div>
 
@@ -393,7 +383,7 @@ body { background:var(--bg); font-family:var(--sans); color:var(--text); display
       <span>📁 config/</span>
     </div>
     <div class="tree-children">
-      <div class="tree-file all" onclick="showFile('evalConf')">
+      <div class="tree-file all" onclick="showFile('evalConf',this)">
         <div class="owner-dot all-dot"></div>eval_default.conf
       </div>
     </div>
@@ -401,10 +391,10 @@ body { background:var(--bg); font-family:var(--sans); color:var(--text); display
     <!-- divider -->
     <div style="margin:12px 16px; border-top:1px solid var(--border)"></div>
     <div class="tree-label">Key Concepts</div>
-    <div class="tree-file" onclick="showFile('httpformat')">📖 HTTP Request Format</div>
-    <div class="tree-file" onclick="showFile('chunked')">📖 Chunked Encoding</div>
-    <div class="tree-file" onclick="showFile('statemap')">📖 State Machine Flow</div>
-    <div class="tree-file" onclick="showFile('contracts_guide')">📖 Iron Contract Guide</div>
+    <div class="tree-file" onclick="showFile('httpformat',this)">📖 HTTP Request Format</div>
+    <div class="tree-file" onclick="showFile('chunked',this)">📖 Chunked Encoding</div>
+    <div class="tree-file" onclick="showFile('statemap',this)">📖 State Machine Flow</div>
+    <div class="tree-file" onclick="showFile('contracts_guide',this)">📖 Iron Contract Guide</div>
   </div>
 
   <!-- CENTER PANEL -->
@@ -516,16 +506,32 @@ body { background:var(--bg); font-family:var(--sans); color:var(--text); display
         Validation: exit(1) on duplicate ports + same server_name pair.
       </div>
     </div>
+
+    <div class="concept-card" onclick="toggleCard(this)">
+      <div class="cc-header">
+        <span class="cc-icon">🛠️</span>
+        <span class="cc-title">utils.hpp Helpers You Own</span>
+        <span class="cc-arrow">▶</span>
+      </div>
+      <div class="cc-body">
+        <code>itoa98(val)</code> — int/size_t → string (C++98 safe)<br>
+        <code>stoi98(s)</code> — string → int via atoi<br>
+        <code>stoul98(s)</code> — string → size_t (decimal)<br>
+        <code>hex2size(s)</code> — hex string → size_t<br>
+        <code>trim(s)</code> — strip leading/trailing whitespace<br>
+        <code>toLower(s)</code> — lowercase a string<br><br>
+        <strong>Do NOT use std::stoi or std::stoul</strong> — C++11 only!
+      </div>
+    </div>
   </div>
 </div>
-
-<!-- RIGHT PANEL for concept pages -->
 
 <script>
 // ── FILE DATA ──────────────────────────────────────────────────────────────────
 
 const FILES = {
 
+  // ── WebservContracts.hpp ────────────────────────────────────────────────────
   contracts: {
     path: 'include/WebservContracts.hpp',
     title: 'WebservContracts<span class="purple">.hpp</span>',
@@ -545,57 +551,259 @@ The critical contract: <strong>Mehdi stores ALL header keys in lowercase.</stron
       { n:2,  t:'<span class="pp">#define</span> <span class="def">WEBSERV_CONTRACTS_HPP</span>', ex:'Defines the guard macro so the #ifndef above will skip on second include.' },
       { n:3,  t:'', ex:null },
       { n:4,  t:'<span class="pp">#include</span> <span class="str">"const.hpp"</span>    <span class="cmt">// all system headers + macros</span>', ex:'Pulls in ALL system headers (sys/epoll.h, string, map, vector, etc.) via const.hpp. You get everything you need.' },
-      { n:5,  t:'<span class="pp">#include</span> <span class="str">"utils.hpp"</span>    <span class="cmt">// helper functions</span>', ex:'Utility helpers used across modules.' },
+      { n:5,  t:'<span class="pp">#include</span> <span class="str">"utils.hpp"</span>    <span class="cmt">// C++98 helper functions</span>', ex:'Utility helpers: itoa98, stoi98, stoul98, hex2size, trim, toLower — all C++98 safe.' },
       { n:6,  t:'', ex:null },
-      { n:7,  t:'<span class="kw">struct</span> <span class="ty">LocationBlock</span> {', ex:'One LocationBlock = one location {} block from the .conf file. Mehdi builds it. Youssef reads it for routing decisions.' },
-      { n:8,  t:'    <span class="ty">std::string</span> prefix;         <span class="cmt">// "/images/"</span>', ex:'The URL path prefix this location block matches. e.g. "/cgi-bin/" or "/upload/". Used for longest-prefix matching.' },
-      { n:9,  t:'    <span class="ty">std::vector</span>&lt;<span class="ty">std::string</span>&gt; methods;  <span class="cmt">// ["GET","POST"]</span>', ex:'Allowed HTTP methods. If the request method is NOT in this list, the router returns 405 Method Not Allowed.' },
-      { n:10, t:'    <span class="ty">std::string</span> root;            <span class="cmt">// "/var/www/html"</span>', ex:'The filesystem root for this location. URI /index.html becomes /var/www/html/index.html on disk.' },
-      { n:11, t:'    <span class="kw">bool</span>        autoindex;        <span class="cmt">// true = dir listing</span>', ex:'If true AND the URI is a directory with no index.html → Ayman\'s generate_autoindex() is called to build an HTML listing.' },
-      { n:12, t:'    <span class="ty">std::string</span> index;           <span class="cmt">// "index.html"</span>', ex:'Default file served when the request URI is a directory. Appended to root: /var/www/html/index.html' },
-      { n:13, t:'    <span class="ty">std::string</span> upload_store;    <span class="cmt">// "/www/uploads"</span>', ex:'POST upload destination. When a file is POSTed, Youssef\'s executor writes it to this directory.' },
-      { n:14, t:'    <span class="ty">std::string</span> cgi_ext;         <span class="cmt">// ".php"</span>', ex:'File extension that triggers CGI execution. If the requested file ends in this extension, Youssef forks a process.' },
-      { n:15, t:'    <span class="ty">std::string</span> cgi_binary;      <span class="cmt">// "/usr/bin/php-cgi"</span>', ex:'The absolute path to the CGI interpreter. MUST be a Linux path (/usr/bin/...) — not Homebrew. Wrong path = 502 Bad Gateway silently.' },
-      { n:16, t:'    <span class="ty">std::string</span> redirect_url;    <span class="cmt">// "/new/"</span>', ex:'If non-empty: this location instantly redirects to redirect_url with redirect_code. Youssef sends Location header.' },
-      { n:17, t:'    <span class="kw">int</span>         redirect_code;   <span class="cmt">// 301|302|0</span>', ex:'301 = Permanent redirect. 302 = Temporary redirect. 0 = no redirect. Set by "return 301 /new-url" in config.' },
-      { n:18, t:'};', ex:'End of LocationBlock struct.' },
+      { n:7,  t:'<span class="kw">struct</span> <span class="ty">LocationBlock</span>', ex:'One LocationBlock = one location {} block from the .conf file. Mehdi builds it. Youssef reads it for routing decisions.' },
+      { n:8,  t:'{', ex:null },
+      { n:9,  t:'    <span class="ty">std::string</span> prefix;         <span class="cmt">// "/images/"</span>', ex:'The URL path prefix this location block matches. e.g. "/cgi-bin/" or "/upload/". Used for longest-prefix matching.' },
+      { n:10, t:'    <span class="ty">std::vector</span>&lt;<span class="ty">std::string</span>&gt; methods;  <span class="cmt">// ["GET","POST"]</span>', ex:'Allowed HTTP methods. If the request method is NOT in this list, the router returns 405 Method Not Allowed.' },
+      { n:11, t:'    <span class="ty">std::string</span> root;            <span class="cmt">// "/var/www/html"</span>', ex:'The filesystem root for this location. URI /index.html becomes /var/www/html/index.html on disk.' },
+      { n:12, t:'    <span class="kw">bool</span>        autoindex;        <span class="cmt">// true = dir listing</span>', ex:'If true AND the URI is a directory with no index.html → Ayman\'s generate_autoindex() is called to build an HTML listing.' },
+      { n:13, t:'    <span class="ty">std::string</span> index;           <span class="cmt">// "index.html"</span>', ex:'Default file served when the request URI is a directory. Appended to root: /var/www/html/index.html' },
+      { n:14, t:'    <span class="ty">std::string</span> upload_store;    <span class="cmt">// "/www/uploads"</span>', ex:'POST upload destination. When a file is POSTed, Youssef\'s executor writes it to this directory.' },
+      { n:15, t:'    <span class="ty">std::string</span> cgi_ext;         <span class="cmt">// ".php"</span>', ex:'File extension that triggers CGI execution. If the requested file ends in this extension, Youssef forks a process.' },
+      { n:16, t:'    <span class="ty">std::string</span> cgi_binary;      <span class="cmt">// "/usr/bin/php-cgi"</span>', ex:'The absolute path to the CGI interpreter. MUST be a Linux path (/usr/bin/...) — not Homebrew. Wrong path = 502 Bad Gateway silently.' },
+      { n:17, t:'    <span class="ty">std::string</span> redirect_url;    <span class="cmt">// "/new/"</span>', ex:'If non-empty: this location instantly redirects to redirect_url with redirect_code. Youssef sends Location header.' },
+      { n:18, t:'    <span class="kw">int</span>         redirect_code;   <span class="cmt">// 301|302|0</span>', ex:'301 = Permanent redirect. 302 = Temporary redirect. 0 = no redirect. Set by "return 301 /new-url" in config.' },
       { n:19, t:'', ex:null },
-      { n:20, t:'<span class="kw">struct</span> <span class="ty">LocationSorter</span> {', ex:'A comparator struct for std::sort. C++98 has no lambdas — you use functor structs like this instead.' },
-      { n:21, t:'    <span class="kw">bool</span> <span class="kw">operator</span>()(<span class="kw">const</span> <span class="ty">LocationBlock</span> &amp;a, <span class="kw">const</span> <span class="ty">LocationBlock</span> &amp;b) <span class="kw">const</span>', ex:'The () operator makes this struct callable like a function. std::sort calls it to compare pairs.' },
-      { n:22, t:'    { <span class="kw">return</span> a.prefix.size() &gt; b.prefix.size(); }', ex:'Sort DESCENDING by prefix length. So "/cgi-bin/" (9 chars) comes before "/" (1 char). Router linear scan → first match = most specific match.' },
-      { n:23, t:'};', ex:null },
-      { n:24, t:'', ex:null },
-      { n:25, t:'<span class="kw">struct</span> <span class="ty">ServerConfig</span> {', ex:'One ServerConfig = one server {} block from the .conf. Mehdi fills it during config parsing.' },
-      { n:26, t:'    <span class="ty">std::string</span> host;         <span class="cmt">// "0.0.0.0"</span>', ex:'IP address to bind to. "0.0.0.0" means listen on all interfaces. Usually from "host 127.0.0.1;" directive.' },
-      { n:27, t:'    <span class="kw">int</span>         port;         <span class="cmt">// 8080</span>', ex:'The TCP port number. Ayman reads this to call bind(). If two server blocks have the same port AND server_name, ConfigParser exits 1.' },
-      { n:28, t:'    <span class="ty">std::string</span> server_name;  <span class="cmt">// "site1.local"</span>', ex:'Virtual host name. Ayman matches incoming connections\' Host header against this. Enables multiple websites on one IP.' },
-      { n:29, t:'    <span class="ty">std::map</span>&lt;<span class="kw">int</span>,<span class="ty">std::string</span>&gt; error_pages; <span class="cmt">// {404:"/404.html"}</span>', ex:'Custom error pages. Key=status code, Value=path to HTML file. "error_page 404 /errors/404.html;" in config.' },
-      { n:30, t:'    <span class="ty">size_t</span>      max_body_size;<span class="cmt">// bytes (default 1MB)</span>', ex:'Maximum request body size in bytes. Mehdi checks Content-Length against this DURING HEADER PARSING. If exceeded → error_code=413 immediately, before reading body.' },
-      { n:31, t:'    <span class="ty">std::vector</span>&lt;<span class="ty">LocationBlock</span>&gt; locations; <span class="cmt">// sorted: longest first</span>', ex:'All location blocks for this server, sorted longest-prefix first by LocationSorter. The sort MUST happen at end of config parsing.' },
-      { n:32, t:'};', ex:null },
-      { n:33, t:'', ex:null },
-      { n:34, t:'<span class="kw">struct</span> <span class="ty">HttpRequest</span> {', ex:'The output of Mehdi\'s HttpParser. Youssef\'s Router reads every field here for routing decisions. ALL header keys MUST be lowercase.' },
-      { n:35, t:'    <span class="ty">std::string</span> method;        <span class="cmt">// "GET" "POST" "DELETE"</span>', ex:'Parsed HTTP method — always uppercase. Your parser extracts this from the first token of the request line.' },
-      { n:36, t:'    <span class="ty">std::string</span> uri;           <span class="cmt">// "/path/to/file" (no ?)</span>', ex:'The URL path only — query string STRIPPED. "GET /search?q=foo HTTP/1.1" → uri="/search". Critical: Youssef passes uri to filesystem calls.' },
-      { n:37, t:'    <span class="ty">std::string</span> query_string;  <span class="cmt">// "key=val&foo=bar"</span>', ex:'Everything after the ? in the URL. "GET /search?q=foo&lang=en" → query_string="q=foo&lang=en". Youssef puts this in CGI QUERY_STRING env var.' },
-      { n:38, t:'    <span class="ty">std::string</span> version;       <span class="cmt">// "HTTP/1.1"</span>', ex:'HTTP version string. Your parser must detect "HTTP/1.0" vs "HTTP/1.1" — version affects Connection: header default (close vs keep-alive).' },
-      { n:39, t:'    <span class="ty">std::map</span>&lt;<span class="ty">std::string</span>,<span class="ty">std::string</span>&gt; headers; <span class="cmt">// LOWERCASE keys</span>', ex:'THE CRITICAL FIELD. Every header key must be stored lowercase. "Content-Type: text/html" → headers["content-type"] = "text/html". Youssef\'s CGI envp builder iterates this map expecting lowercase.' },
-      { n:40, t:'    <span class="ty">std::string</span> body;          <span class="cmt">// decoded body bytes</span>', ex:'The request body. For chunked Transfer-Encoding: your unchunkBody() decodes the raw chunks and places the plain bytes here.' },
-      { n:41, t:'    <span class="kw">bool</span>        is_complete;    <span class="cmt">// Mehdi sets true when done</span>', ex:'THE STATE MACHINE FLAG. Ayman\'s epoll loop checks this after calling your parse(). If false → keep buffering. If true → hand off to Youssef\'s Router.' },
-      { n:42, t:'    <span class="kw">int</span>         error_code;     <span class="cmt">// 400/411/413 or 0</span>', ex:'If your parser detects a malformed request: set error_code to the appropriate status code (400=malformed, 411=no Content-Length on POST, 413=body too large). Ayman checks this and sends the error response.' },
-      { n:43, t:'    <span class="kw">int</span>         server_idx;     <span class="cmt">// which ServerConfig matched</span>', ex:'Index into the configs vector. Ayman sets this when a client connects, based on which listening socket accepted them. Your parser reads max_body_size from configs[server_idx].' },
-      { n:44, t:'};', ex:null },
-      { n:45, t:'', ex:null },
-      { n:46, t:'<span class="kw">enum</span> <span class="ty">ClientState</span> {', ex:'Ayman\'s state machine states. Your parser drives the READING_HEADERS → READING_BODY transition via is_complete.' },
-      { n:47, t:'    <span class="def">READING_HEADERS</span>,   <span class="cmt">// recv() waiting for \\r\\n\\r\\n</span>', ex:'Client connection just accepted. Ayman is accumulating bytes until your parser finds the double CRLF header boundary.' },
-      { n:48, t:'    <span class="def">READING_BODY</span>,      <span class="cmt">// reading Content-Length bytes</span>', ex:'Headers are parsed. Now reading the body. For chunked: your parser de-chunks. For Content-Length: reads exactly that many bytes.' },
-      { n:49, t:'    <span class="def">EXECUTING_CGI</span>,    <span class="cmt">// fork done, waiting on pipe</span>', ex:'Youssef forked a CGI script. Ayman is monitoring the CGI stdout pipe in the epoll set.' },
-      { n:50, t:'    <span class="def">WRITING_RESPONSE</span>, <span class="cmt">// send() with offset tracking</span>', ex:'Response is ready. Ayman sends chunks, tracking bytes_sent in case send() returns partial writes.' },
-      { n:51, t:'    <span class="def">DONE</span>              <span class="cmt">// keep-alive or close</span>', ex:'Response sent. If HTTP/1.1 keep-alive: reset state to READING_HEADERS for the next request. If Connection: close: Ayman calls close(fd).' },
-      { n:52, t:'};', ex:null },
+      { n:20, t:'    <span class="cmt">// Constructor — zero-initializes</span>', ex:'Default-constructed booleans must be false, ints must be 0. C++98 does NOT zero-init POD members automatically — you MUST have this constructor.' },
+      { n:21, t:'    <span class="fn">LocationBlock</span>()', ex:'Called every time ConfigParser does: std::vector&lt;LocationBlock&gt; locs; locs.push_back(LocationBlock()); — the new block is clean.' },
+      { n:22, t:'        : <span class="def">autoindex</span>(<span class="kw">false</span>)', ex:'autoindex defaults to false — directory listing is OFF unless the config says "autoindex on;"' },
+      { n:23, t:'        , <span class="def">redirect_code</span>(<span class="num">0</span>)', ex:'redirect_code 0 = no redirect. Only set to 301 or 302 if config has "return 301 /url;"' },
+      { n:24, t:'    {}', ex:null },
+      { n:25, t:'};', ex:'End of LocationBlock struct.' },
+      { n:26, t:'', ex:null },
+      { n:27, t:'<span class="kw">struct</span> <span class="ty">LocationSorter</span>', ex:'A comparator struct for std::sort. C++98 has no lambdas — you use functor structs like this instead.' },
+      { n:28, t:'{', ex:null },
+      { n:29, t:'    <span class="kw">bool</span> <span class="kw">operator</span>()(<span class="kw">const</span> <span class="ty">LocationBlock</span> &amp;a, <span class="kw">const</span> <span class="ty">LocationBlock</span> &amp;b) <span class="kw">const</span>', ex:'The () operator makes this struct callable like a function. std::sort calls it to compare pairs.' },
+      { n:30, t:'    { <span class="kw">return</span> a.prefix.size() &gt; b.prefix.size(); }', ex:'Sort DESCENDING by prefix length. So "/cgi-bin/" (9 chars) comes before "/" (1 char). Router linear scan → first match = most specific match.' },
+      { n:31, t:'};', ex:null },
+      { n:32, t:'', ex:null },
+      { n:33, t:'<span class="kw">struct</span> <span class="ty">ServerConfig</span>', ex:'One ServerConfig = one server {} block from the .conf. Mehdi fills it during config parsing.' },
+      { n:34, t:'{', ex:null },
+      { n:35, t:'    <span class="ty">std::string</span> host;        <span class="cmt">// "0.0.0.0"</span>', ex:'IP address to bind to. "0.0.0.0" means listen on all interfaces. Usually from "host 127.0.0.1;" directive.' },
+      { n:36, t:'    <span class="kw">int</span>         port;        <span class="cmt">// 8080</span>', ex:'The TCP port number. Ayman reads this to call bind(). If two server blocks have the same port AND server_name, ConfigParser exits 1.' },
+      { n:37, t:'    <span class="ty">std::string</span> server_name; <span class="cmt">// "site1.local"</span>', ex:'Virtual host name. Ayman matches incoming connections\' Host header against this. Enables multiple websites on one IP.' },
+      { n:38, t:'    <span class="ty">std::map</span>&lt;<span class="kw">int</span>,<span class="ty">std::string</span>&gt; error_pages; <span class="cmt">// {404:"/404.html"}</span>', ex:'Custom error pages. Key=status code, Value=path to HTML file. "error_page 404 /errors/404.html;" in config.' },
+      { n:39, t:'    <span class="ty">size_t</span>      max_body_size;<span class="cmt">// bytes (default 1MB)</span>', ex:'Maximum request body size in bytes. Mehdi checks Content-Length against this DURING HEADER PARSING. If exceeded → error_code=413 immediately, before reading body.' },
+      { n:40, t:'    <span class="ty">std::vector</span>&lt;<span class="ty">LocationBlock</span>&gt; locations; <span class="cmt">// sorted: longest first</span>', ex:'All location blocks for this server, sorted longest-prefix first by LocationSorter. The sort MUST happen at end of config parsing.' },
+      { n:41, t:'', ex:null },
+      { n:42, t:'    <span class="fn">ServerConfig</span>()', ex:'Constructor. port and max_body_size need explicit defaults — C++98 does not zero-init ints.' },
+      { n:43, t:'        : <span class="def">port</span>(<span class="num">8080</span>)', ex:'Default port if no "listen" directive found. Should really be an error, but 8080 is a safe fallback.' },
+      { n:44, t:'        , <span class="def">max_body_size</span>(<span class="num">1048576</span>)', ex:'1MB = 1048576 bytes default. Config overrides this with "client_max_body_size 10m;" etc.' },
+      { n:45, t:'    {}', ex:null },
+      { n:46, t:'};', ex:null },
+      { n:47, t:'', ex:null },
+      { n:48, t:'<span class="kw">struct</span> <span class="ty">HttpRequest</span>', ex:'The output of Mehdi\'s HttpParser. Youssef\'s Router reads every field here for routing decisions. ALL header keys MUST be lowercase.' },
+      { n:49, t:'{', ex:null },
+      { n:50, t:'    <span class="ty">std::string</span> method;        <span class="cmt">// "GET" "POST" "DELETE"</span>', ex:'Parsed HTTP method — always uppercase. Your parser extracts this from the first token of the request line.' },
+      { n:51, t:'    <span class="ty">std::string</span> uri;           <span class="cmt">// "/path/to/file" (no ?)</span>', ex:'The URL path only — query string STRIPPED. "GET /search?q=foo HTTP/1.1" → uri="/search". Critical: Youssef passes uri to filesystem calls.' },
+      { n:52, t:'    <span class="ty">std::string</span> query_string;  <span class="cmt">// "key=val&amp;foo=bar"</span>', ex:'Everything after the ? in the URL. "GET /search?q=foo&lang=en" → query_string="q=foo&lang=en". Youssef puts this in CGI QUERY_STRING env var.' },
+      { n:53, t:'    <span class="ty">std::string</span> version;       <span class="cmt">// "HTTP/1.1"</span>', ex:'HTTP version string. Your parser must detect "HTTP/1.0" vs "HTTP/1.1" — version affects Connection: header default (close vs keep-alive).' },
+      { n:54, t:'    <span class="ty">std::map</span>&lt;<span class="ty">std::string</span>,<span class="ty">std::string</span>&gt; headers; <span class="cmt">// LOWERCASE keys</span>', ex:'THE CRITICAL FIELD. Every header key must be stored lowercase. "Content-Type: text/html" → headers["content-type"] = "text/html". Youssef\'s CGI envp builder iterates this map expecting lowercase.' },
+      { n:55, t:'    <span class="ty">std::string</span> body;          <span class="cmt">// decoded body bytes</span>', ex:'The request body. For chunked Transfer-Encoding: your unchunkBody() decodes the raw chunks and places the plain bytes here.' },
+      { n:56, t:'    <span class="kw">bool</span>        is_complete;    <span class="cmt">// Mehdi sets true when done</span>', ex:'THE STATE MACHINE FLAG. Ayman\'s epoll loop checks this after calling your parse(). If false → keep buffering. If true → hand off to Youssef\'s Router.' },
+      { n:57, t:'    <span class="kw">int</span>         error_code;     <span class="cmt">// 400/411/413 or 0</span>', ex:'If your parser detects a malformed request: set error_code to the appropriate status code (400=malformed, 411=no Content-Length on POST, 413=body too large). Ayman checks this and sends the error response.' },
+      { n:58, t:'    <span class="kw">int</span>         server_idx;     <span class="cmt">// which ServerConfig matched</span>', ex:'Index into the configs vector. Ayman sets this when a client connects, based on which listening socket accepted them. Your parser reads max_body_size from configs[server_idx].' },
+      { n:59, t:'', ex:null },
+      { n:60, t:'    <span class="fn">HttpRequest</span>()', ex:'Constructor zero-initializes the booleans/ints.' },
+      { n:61, t:'        : <span class="def">is_complete</span>(<span class="kw">false</span>)', ex:'is_complete starts false. Ayman waits for it to flip to true before routing.' },
+      { n:62, t:'        , <span class="def">error_code</span>(<span class="num">0</span>)', ex:'0 = no error. Mehdi sets to 400/411/413 on parse failure. Ayman short-circuits to error response when non-zero.' },
+      { n:63, t:'        , <span class="def">server_idx</span>(<span class="num">0</span>)', ex:'Ayman sets this on accept(). Default 0 is safe — just means first server config.' },
+      { n:64, t:'    {}', ex:null },
+      { n:65, t:'};', ex:null },
+      { n:66, t:'', ex:null },
+      { n:67, t:'<span class="kw">enum</span> <span class="ty">ClientState</span>', ex:'Ayman\'s state machine states. Your parser drives the READING_HEADERS → READING_BODY transition via is_complete.' },
+      { n:68, t:'{', ex:null },
+      { n:69, t:'    <span class="def">READING_HEADERS</span>,  <span class="cmt">// recv() waiting for \\r\\n\\r\\n</span>', ex:'Client connection just accepted. Ayman is accumulating bytes until your parser finds the double CRLF header boundary.' },
+      { n:70, t:'    <span class="def">READING_BODY</span>,     <span class="cmt">// reading Content-Length bytes</span>', ex:'Headers are parsed. Now reading the body. For chunked: your parser de-chunks. For Content-Length: reads exactly that many bytes.' },
+      { n:71, t:'    <span class="def">EXECUTING_CGI</span>,   <span class="cmt">// fork done, waiting on pipe</span>', ex:'Youssef forked a CGI script. Ayman is monitoring the CGI stdout pipe in the epoll set.' },
+      { n:72, t:'    <span class="def">WRITING_RESPONSE</span>,<span class="cmt">// send() with offset tracking</span>', ex:'Response is ready. Ayman sends chunks, tracking bytes_sent in case send() returns partial writes.' },
+      { n:73, t:'    <span class="def">DONE</span>             <span class="cmt">// keep-alive or close</span>', ex:'Response sent. If HTTP/1.1 keep-alive: reset state to READING_HEADERS for the next request. If Connection: close: Ayman calls close(fd).' },
+      { n:74, t:'};', ex:null },
+      { n:75, t:'', ex:null },
+      { n:76, t:'<span class="kw">struct</span> <span class="ty">ClientData</span>', ex:'Per-connection state object. Ayman creates one per accept()\'d client. The whole 3-module pipeline lives here.' },
+      { n:77, t:'{', ex:null },
+      { n:78, t:'    <span class="kw">int</span>          fd;            <span class="cmt">// client socket FD</span>', ex:'Socket file descriptor from accept(). Used for recv(), send(), close().' },
+      { n:79, t:'    <span class="ty">ClientState</span>  state;         <span class="cmt">// state machine position</span>', ex:'Which state this client is in. Ayman\'s epoll loop dispatches based on this.' },
+      { n:80, t:'    <span class="ty">std::string</span>  recv_buffer;   <span class="cmt">// raw recv() bytes</span>', ex:'Mehdi\'s parse() reads from this. Each recv() appends to this. Never cleared until connection closes.' },
+      { n:81, t:'    <span class="ty">std::string</span>  send_buffer;   <span class="cmt">// assembled response</span>', ex:'Youssef builds the full HTTP response string here. Ayman sends it chunk by chunk.' },
+      { n:82, t:'    <span class="ty">size_t</span>       bytes_sent;    <span class="cmt">// partial send offset</span>', ex:'Tracks how many bytes of send_buffer have been sent. Essential for partial sends (send() returns fewer bytes than requested).' },
+      { n:83, t:'    <span class="ty">HttpRequest</span>  request;       <span class="cmt">// filled by Mehdi</span>', ex:'Mehdi fills this. Youssef reads it. Both must agree on field names — no one edits WebservContracts.hpp alone.' },
+      { n:84, t:'    <span class="ty">HttpResponse</span> response;      <span class="cmt">// filled by Youssef</span>', ex:'Youssef fills status_code, headers, body, and assembles raw. Ayman sends raw.' },
+      { n:85, t:'    <span class="kw">int</span>          cgi_pid;       <span class="cmt">// 0=none</span>', ex:'PID of the forked CGI child process. Ayman uses this with waitpid(WNOHANG) and for SIGKILL on timeout.' },
+      { n:86, t:'    <span class="kw">int</span>          cgi_stdout_fd; <span class="cmt">// -1=none</span>', ex:'Read-end of the CGI stdout pipe. Ayman adds this to epoll. When EPOLLIN fires, Ayman reads CGI output.' },
+      { n:87, t:'    <span class="ty">time_t</span>       cgi_start;     <span class="cmt">// fork timestamp</span>', ex:'Set by Youssef with time(NULL) when forking. Ayman checks: if time(NULL)-cgi_start > 5 → kill + respond 504.' },
+      { n:88, t:'    <span class="kw">int</span>          server_idx;    <span class="cmt">// which ServerConfig</span>', ex:'Set by Ayman on accept(), based on which listening socket fired. Mehdi reads configs[server_idx].max_body_size.' },
+      { n:89, t:'    <span class="fn">ClientData</span>(); <span class="cmt">// zero-inits all members</span>', ex:'Constructor sets fd=-1, state=READING_HEADERS, bytes_sent=0, cgi_pid=0, cgi_stdout_fd=-1, cgi_start=0, server_idx=0.' },
+      { n:90, t:'};', ex:null },
     ]
   },
 
+  // ── const.hpp ──────────────────────────────────────────────────────────────
+  const: {
+    path: 'include/const.hpp',
+    title: 'const<span class="purple">.hpp</span>',
+    tags: [{ t:'All Modules', c:'purple' },{ t:'System Headers', c:'green' },{ t:'C++98 Only', c:'orange' }],
+    abstract: `The central header that every other header includes. Three categories: <strong>System headers</strong> (Linux-specific — no kqueue/epoll for cross-platform), <strong>C++ STL includes</strong>, and <strong>project-wide macros</strong> (HTTP status codes, buffer sizes, terminal colors).<br><br>
+Note the <code>#define</code> aliases replacing <code>std::</code> prefixes. This is a style choice — use <code>vector</code> instead of <code>std::vector</code> throughout the project.`,
+    connections: [{ who:'⚙️ Mehdi', role:'reads STATUS_* macros, BUFFER_SIZE', class:'blue' }],
+    code: [
+      { n:1,  t:'<span class="pp">#ifndef</span> <span class="def">CONST_HPP</span>', ex:'Header guard.' },
+      { n:2,  t:'<span class="pp">#define</span> <span class="def">CONST_HPP</span>', ex:null },
+      { n:3,  t:'', ex:null },
+      { n:4,  t:'<span class="cmt">// System Headers — Linux only (Ubuntu 22/24)</span>', ex:'Only POSIX-compatible headers here. sys/epoll.h is Linux-only but the project MUST run on Linux. No sys/event.h — that is kqueue (macOS only).' },
+      { n:5,  t:'<span class="pp">#include</span> <span class="str">&lt;arpa/inet.h&gt;</span>    <span class="cmt">// inet_addr, htons</span>', ex:'Network address conversion. Ayman uses inet_addr() and htons() when calling bind().' },
+      { n:6,  t:'<span class="pp">#include</span> <span class="str">&lt;sys/epoll.h&gt;</span>   <span class="cmt">// LINUX ONLY</span>', ex:'Linux I/O multiplexing. NOT available on macOS. The evaluation machine is Ubuntu.' },
+      { n:7,  t:'<span class="pp">#include</span> <span class="str">&lt;sys/socket.h&gt;</span>  <span class="cmt">// socket, bind, listen</span>', ex:'Core socket syscalls. POSIX — works on Linux and macOS.' },
+      { n:8,  t:'<span class="pp">#include</span> <span class="str">&lt;fcntl.h&gt;</span>       <span class="cmt">// fcntl(O_NONBLOCK)</span>', ex:'fcntl(fd, F_SETFL, O_NONBLOCK) is mandatory after every accept().' },
+      { n:9,  t:'<span class="pp">#include</span> <span class="str">&lt;unistd.h&gt;</span>      <span class="cmt">// read, write, close</span>', ex:'POSIX syscalls. close() closes fds. fork() is here too.' },
+      { n:10, t:'<span class="pp">#include</span> <span class="str">&lt;sys/wait.h&gt;</span>    <span class="cmt">// waitpid</span>', ex:'Ayman calls waitpid(WNOHANG) to reap CGI children without blocking.' },
+      { n:11, t:'<span class="pp">#include</span> <span class="str">&lt;signal.h&gt;</span>      <span class="cmt">// signal, SIGPIPE</span>', ex:'signal(SIGPIPE, SIG_IGN) in main.cpp — mandatory to prevent server crash on broken pipe.' },
+      { n:12, t:'', ex:null },
+      { n:13, t:'<span class="pp">#include</span> <span class="str">&lt;fstream&gt;</span>        <span class="cmt">// ifstream for config parsing</span>', ex:'Mehdi uses std::ifstream to open and read the .conf file line by line.' },
+      { n:14, t:'<span class="pp">#include</span> <span class="str">&lt;sstream&gt;</span>        <span class="cmt">// stringstream</span>', ex:'Used in itoa98() and for string tokenization.' },
+      { n:15, t:'<span class="pp">#include</span> <span class="str">&lt;map&gt;</span>            <span class="cmt">// std::map</span>', ex:'HttpRequest.headers and ServerConfig.error_pages use std::map.' },
+      { n:16, t:'<span class="pp">#include</span> <span class="str">&lt;vector&gt;</span>         <span class="cmt">// std::vector</span>', ex:'ServerConfig.locations and the top-level vector&lt;ServerConfig&gt; return type.' },
+      { n:17, t:'<span class="pp">#include</span> <span class="str">&lt;algorithm&gt;</span>      <span class="cmt">// std::sort</span>', ex:'Used with LocationSorter: std::sort(locs.begin(), locs.end(), LocationSorter());' },
+      { n:18, t:'', ex:null },
+      { n:19, t:'<span class="cmt">// Namespace Aliases</span>', ex:'Style choice. Lets code skip std:: everywhere.' },
+      { n:20, t:'<span class="pp">#define</span> <span class="def">vector</span>           <span class="ty">std::vector</span>', ex:'Lets you write "vector&lt;string&gt;" instead of "std::vector&lt;std::string&gt;". All code in this project uses these aliases.' },
+      { n:21, t:'<span class="pp">#define</span> <span class="def">string</span>           <span class="ty">std::string</span>', ex:null },
+      { n:22, t:'<span class="pp">#define</span> <span class="def">map</span>              <span class="ty">std::map</span>', ex:null },
+      { n:23, t:'<span class="pp">#define</span> <span class="def">ifstream</span>         <span class="ty">std::ifstream</span>', ex:'Mehdi uses this in ConfigParser: ifstream file(path);' },
+      { n:24, t:'<span class="pp">#define</span> <span class="def">getline</span>          <span class="ty">std::getline</span>', ex:'Mehdi uses this to read the config line by line: getline(file, line);' },
+      { n:25, t:'', ex:null },
+      { n:26, t:'<span class="cmt">// HTTP Constants</span>', ex:null },
+      { n:27, t:'<span class="pp">#define</span> <span class="def">CRLF2</span>         <span class="str">"\\r\\n\\r\\n"</span>', ex:'THE header/body boundary. Your HttpParser: raw_buffer.find(CRLF2). Everything before = headers, after = body.' },
+      { n:28, t:'<span class="pp">#define</span> <span class="def">HTTP_VERSION</span>  <span class="str">"HTTP/1.1"</span>', ex:'Used in response building. Ayman\'s response starts with HTTP_VERSION + " " + status.' },
+      { n:29, t:'<span class="pp">#define</span> <span class="def">SERVER_BANNER</span> <span class="str">"webserv/1.0"</span>', ex:'Server identification string. Goes in the Server: header of every response.' },
+      { n:30, t:'', ex:null },
+      { n:31, t:'<span class="cmt">// HTTP Status Codes</span>', ex:'String macros for HTTP status lines. Youssef (and Mehdi for 411/413) uses these.' },
+      { n:32, t:'<span class="pp">#define</span> <span class="def">STATUS_200</span> <span class="str">"200 OK"</span>', ex:'Normal successful response. Youssef uses this for GET hits.' },
+      { n:33, t:'<span class="pp">#define</span> <span class="def">STATUS_400</span> <span class="str">"400 Bad Request"</span>', ex:'Mehdi sets error_code=400 if the request line or headers are malformed.' },
+      { n:34, t:'<span class="pp">#define</span> <span class="def">STATUS_411</span> <span class="str">"411 Length Required"</span>', ex:'Mehdi sets error_code=411 if POST has no Content-Length AND no Transfer-Encoding.' },
+      { n:35, t:'<span class="pp">#define</span> <span class="def">STATUS_413</span> <span class="str">"413 Content Too Large"</span>', ex:'Mehdi sets error_code=413 if Content-Length > max_body_size. Checked BEFORE reading body.' },
+      { n:36, t:'', ex:null },
+      { n:37, t:'<span class="cmt">// Sizes and Timeouts</span>', ex:null },
+      { n:38, t:'<span class="pp">#define</span> <span class="def">BUFFER_SIZE</span>       <span class="num">4096</span>', ex:'Standard recv() buffer size. Ayman calls recv(fd, buf, BUFFER_SIZE, 0) every time. One call per epoll_wait().' },
+      { n:39, t:'<span class="pp">#define</span> <span class="def">CGI_TIMEOUT_SEC</span>   <span class="num">5</span>', ex:'Ayman kills CGI processes older than 5 seconds and responds 504 Gateway Timeout.' },
+      { n:40, t:'<span class="pp">#define</span> <span class="def">MAX_EPOLL_EVENTS</span>  <span class="num">1024</span>', ex:'Max events returned by one epoll_wait() call. Ayman iterates over these.' },
+      { n:41, t:'', ex:null },
+      { n:42, t:'<span class="cmt">// Error HTML Page Paths</span>', ex:'Default error page paths. Used when ServerConfig.error_pages map has no custom entry for that code.' },
+      { n:43, t:'<span class="pp">#define</span> <span class="def">PAGE_400</span>         <span class="str">"./www/errors/400.html"</span>', ex:null },
+      { n:44, t:'<span class="pp">#define</span> <span class="def">PAGE_413</span>         <span class="str">"./www/errors/413.html"</span>', ex:'Displayed when Mehdi sets error_code=413. Ayman reads this path and serves it.' },
+      { n:45, t:'<span class="pp">#define</span> <span class="def">PAGE_411</span>         <span class="str">"./www/errors/411.html"</span>', ex:'Displayed when Mehdi sets error_code=411. POST without body length info.' },
+      { n:46, t:'', ex:null },
+      { n:47, t:'<span class="cmt">// CGI Binary Paths — Linux ONLY</span>', ex:'These are defaults. Each location block in the config can override with cgi_binary.' },
+      { n:48, t:'<span class="pp">#define</span> <span class="def">PHP_CGI_PATH</span> <span class="str">"/usr/bin/php-cgi"</span>', ex:'MUST be this Linux path for eval. /opt/homebrew/... will not work on the evaluator\'s Ubuntu machine.' },
+      { n:49, t:'<span class="pp">#define</span> <span class="def">PYTHON3_PATH</span> <span class="str">"/usr/bin/python3"</span>', ex:'Same rule — Linux path only.' },
+      { n:50, t:'', ex:null },
+      { n:51, t:'<span class="cmt">// Debug + Terminal Colors</span>', ex:'ANSI escape codes for colored terminal output.' },
+      { n:52, t:'<span class="pp">#define</span> <span class="def">RED</span>    <span class="str">"\\033[31m"</span>', ex:'Used in main.cpp for error messages: std::cerr &lt;&lt; RED &lt;&lt; "Error" &lt;&lt; RESET_COLOR' },
+      { n:53, t:'<span class="pp">#define</span> <span class="def">RESET_COLOR</span> <span class="str">"\\033[0m"</span>', ex:'Always reset after using a color, or ALL following terminal output will be colored.' },
+      { n:54, t:'<span class="pp">#define</span> <span class="def">BOLD_GREEN</span>  <span class="str">"\\033[1;32m"</span>', ex:'Used in main.cpp startup banner: std::cout &lt;&lt; BOLD_GREEN &lt;&lt; "[WEBSERV]"' },
+    ]
+  },
+
+  // ── utils.hpp ──────────────────────────────────────────────────────────────
+  utils: {
+    path: 'include/utils.hpp',
+    title: 'utils<span class="purple">.hpp</span>',
+    tags: [{ t:'All Modules', c:'purple' },{ t:'C++98 Safe', c:'green' },{ t:'No std::stoi!', c:'red' }],
+    abstract: `C++98-safe helper functions. The most important constraint: <strong>std::to_string, std::stoi, std::stoul do NOT exist in C++98</strong> — the Makefile compiles with <code>-std=c++98</code>, so using them causes a compile error.<br><br>
+All helpers here are inline functions (no .cpp needed). They cover the most common pain points: converting numbers to strings, parsing content-length integers, parsing hex chunk sizes, whitespace trimming, and lowercasing strings.`,
+    connections: [],
+    code: [
+      { n:1,  t:'<span class="pp">#ifndef</span> <span class="def">UTILS_HPP</span>', ex:'Header guard.' },
+      { n:2,  t:'<span class="pp">#define</span> <span class="def">UTILS_HPP</span>', ex:null },
+      { n:3,  t:'', ex:null },
+      { n:4,  t:'<span class="pp">#include</span> <span class="str">&lt;cstdlib&gt;</span>   <span class="cmt">// strtoul, strtol, atoi</span>', ex:'C stdlib functions. strtoul is the C++98-safe way to parse unsigned integers.' },
+      { n:5,  t:'<span class="pp">#include</span> <span class="str">&lt;sstream&gt;</span>   <span class="cmt">// ostringstream</span>', ex:'Used in itoa98 to convert numbers to strings via stream insertion.' },
+      { n:6,  t:'<span class="pp">#include</span> <span class="str">&lt;string&gt;</span>    <span class="cmt">// std::string</span>', ex:null },
+      { n:7,  t:'', ex:null },
+      { n:8,  t:'<span class="kw">template</span> &lt;<span class="kw">typename</span> <span class="ty">T</span>&gt;', ex:'Template function — works for int, size_t, long, etc.' },
+      { n:9,  t:'<span class="ty">std::string</span> <span class="fn">itoa98</span>(<span class="ty">T</span> value)', ex:'Replaces C++11\'s std::to_string(). Use: itoa98(response.status_code) to build "200" string.' },
+      { n:10, t:'{', ex:null },
+      { n:11, t:'    <span class="ty">std::ostringstream</span> oss;', ex:'Output string stream — acts like cout but writes to a string.' },
+      { n:12, t:'    oss &lt;&lt; value;', ex:'Insert the value into the stream — same as std::to_string behavior.' },
+      { n:13, t:'    <span class="kw">return</span> oss.str();', ex:'Returns the accumulated string. Use: itoa98(413) → "413".' },
+      { n:14, t:'}', ex:null },
+      { n:15, t:'', ex:null },
+      { n:16, t:'<span class="kw">inline</span> <span class="kw">int</span> <span class="fn">stoi98</span>(<span class="kw">const</span> <span class="ty">std::string</span> &amp;s)', ex:'String to int. inline = no separate .o needed, header-only. Replaces C++11 std::stoi.' },
+      { n:17, t:'{', ex:null },
+      { n:18, t:'    <span class="kw">return</span> std::<span class="fn">atoi</span>(s.c_str());', ex:'atoi is C and POSIX — works in C++98. .c_str() converts std::string to const char*.' },
+      { n:19, t:'}', ex:null },
+      { n:20, t:'', ex:null },
+      { n:21, t:'<span class="kw">inline</span> <span class="ty">size_t</span> <span class="fn">stoul98</span>(<span class="kw">const</span> <span class="ty">std::string</span> &amp;s)', ex:'String to size_t. Used for parsing Content-Length header value: stoul98(request.headers["content-length"]).' },
+      { n:22, t:'{', ex:null },
+      { n:23, t:'    <span class="kw">return</span> static_cast&lt;<span class="ty">size_t</span>&gt;(std::<span class="fn">strtoul</span>(s.c_str(), <span class="kw">NULL</span>, <span class="num">10</span>));', ex:'strtoul(str, NULL, 10) = decimal parse. NULL = ignore end pointer. The cast to size_t is safe here.' },
+      { n:24, t:'}', ex:null },
+      { n:25, t:'', ex:null },
+      { n:26, t:'<span class="kw">inline</span> <span class="ty">size_t</span> <span class="fn">hex2size</span>(<span class="kw">const</span> <span class="ty">std::string</span> &amp;s)', ex:'Hex string to size_t. Used in unchunkBody() for the chunk size lines: hex2size("1a") → 26.' },
+      { n:27, t:'{', ex:null },
+      { n:28, t:'    <span class="kw">return</span> static_cast&lt;<span class="ty">size_t</span>&gt;(std::<span class="fn">strtoul</span>(s.c_str(), <span class="kw">NULL</span>, <span class="num">16</span>));', ex:'Same as stoul98 but base=16 (hex). "ff" → 255. "1a" → 26. NEVER use atoi for hex — atoi is decimal only.' },
+      { n:29, t:'}', ex:null },
+      { n:30, t:'', ex:null },
+      { n:31, t:'<span class="kw">inline</span> <span class="ty">std::string</span> <span class="fn">trim</span>(<span class="kw">const</span> <span class="ty">std::string</span> &amp;s)', ex:'Remove leading and trailing whitespace (spaces, tabs, carriage returns, newlines). Essential for parsing header values.' },
+      { n:32, t:'{', ex:null },
+      { n:33, t:'    <span class="kw">const</span> <span class="ty">std::string</span> ws = <span class="str">" \\t\\r\\n"</span>;', ex:'The four whitespace characters to strip: space, tab, CR, LF.' },
+      { n:34, t:'    <span class="ty">size_t</span> start = s.find_first_not_of(ws);', ex:'find_first_not_of returns the index of the first non-whitespace character. Returns npos if all whitespace.' },
+      { n:35, t:'    <span class="kw">if</span> (start == <span class="ty">std::string</span>::<span class="def">npos</span>) <span class="kw">return</span> <span class="str">""</span>;', ex:'All whitespace → return empty string.' },
+      { n:36, t:'    <span class="ty">size_t</span> end = s.find_last_not_of(ws);', ex:'find_last_not_of gives the last non-whitespace position.' },
+      { n:37, t:'    <span class="kw">return</span> s.substr(start, end - start + <span class="num">1</span>);', ex:'substr(pos, length) — extracts the middle part without leading/trailing whitespace.' },
+      { n:38, t:'}', ex:null },
+      { n:39, t:'', ex:null },
+      { n:40, t:'<span class="kw">inline</span> <span class="ty">std::string</span> <span class="fn">toLower</span>(<span class="kw">const</span> <span class="ty">std::string</span> &amp;s)', ex:'Convert all characters to lowercase. Use this in HttpParser::parseHeaders() for every header key. Also in HttpParser::toLowerStr().' },
+      { n:41, t:'{', ex:null },
+      { n:42, t:'    <span class="ty">std::string</span> out = s;', ex:'Make a copy — we return by value, leaving s unchanged.' },
+      { n:43, t:'    <span class="kw">for</span> (<span class="ty">size_t</span> i = <span class="num">0</span>; i &lt; out.size(); i++)', ex:'Use size_t not int for the loop — avoids -Wsign-compare which is a compile error under -Werror.' },
+      { n:44, t:'        <span class="kw">if</span> (out[i] &gt;= <span class="str">\'A\'</span> &amp;&amp; out[i] &lt;= <span class="str">\'Z\'</span>)', ex:'Only uppercase ASCII letters need conversion.' },
+      { n:45, t:'            out[i] += <span class="num">32</span>;', ex:'ASCII trick: \'A\'=65, \'a\'=97. diff=32. Adding 32 to any uppercase letter converts it to lowercase.' },
+      { n:46, t:'    <span class="kw">return</span> out;', ex:null },
+      { n:47, t:'}', ex:null },
+    ]
+  },
+
+  // ── ConfigParser.hpp ───────────────────────────────────────────────────────
+  configHpp: {
+    path: 'src/config/ConfigParser.hpp',
+    title: 'ConfigParser<span class="blue">.hpp</span>',
+    tags: [{ t:'⚙️ Mehdi', c:'blue' },{ t:'Week 2', c:'blue' },{ t:'🔴 SAT APR 12', c:'red' },{ t:'Ayman Blocked On This', c:'orange' }],
+    abstract: `This header declares the ConfigParser class — the interface contract that Ayman and Youssef will use when calling your parser.<br><br>
+<strong>Architecture decision:</strong> The public API is one method: <code>parse(path)</code> returns a <code>vector&lt;ServerConfig&gt;</code>. All parsing complexity is hidden behind four private helpers. This makes the class easy to test and easy to integrate.<br><br>
+<strong>The four private methods cover the four phases:</strong> parsing a server block, parsing a location block, parsing the body-size suffix (10m, 1k, etc.), and validating for duplicate ports.`,
+    connections: [
+      { who:'⚙️ Mehdi', role:'implements', class:'blue' },
+      { who:'→', class:'arrow' },
+      { who:'🛡️ Ayman', role:'calls parse() at startup', class:'teal' }
+    ],
+    code: [
+      { n:1,  t:'<span class="pp">#ifndef</span> <span class="def">CONFIG_PARSER_HPP</span>', ex:'Header guard.' },
+      { n:2,  t:'<span class="pp">#define</span> <span class="def">CONFIG_PARSER_HPP</span>', ex:null },
+      { n:3,  t:'<span class="cmt">/**</span>', ex:null },
+      { n:4,  t:' <span class="cmt">* @file ConfigParser.hpp</span>', ex:null },
+      { n:5,  t:' <span class="cmt">* @brief Nginx-style config file parser.</span>', ex:null },
+      { n:6,  t:' <span class="cmt">* @author Mehdi</span>', ex:null },
+      { n:7,  t:' <span class="cmt">* @note Week 2 | Merge deadline: Saturday Apr 12</span>', ex:null },
+      { n:8,  t:' <span class="cmt">*/</span>', ex:null },
+      { n:9,  t:'<span class="pp">#include</span> <span class="str">"../../include/WebservContracts.hpp"</span>', ex:'Pulls in: LocationBlock, ServerConfig, HttpRequest, all STL. One include = everything.' },
+      { n:10, t:'', ex:null },
+      { n:11, t:'<span class="kw">class</span> <span class="ty">ConfigParser</span> {', ex:'Class (not struct) because it has private methods. All member functions, no member data.' },
+      { n:12, t:'<span class="kw">public</span>:', ex:null },
+      { n:13, t:'    <span class="ty">std::vector</span>&lt;<span class="ty">ServerConfig</span>&gt; <span class="fn">parse</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; path);', ex:'THE PUBLIC API. Takes the path to the .conf file. Returns a vector — one ServerConfig per server{} block. Throws std::runtime_error if file cannot be opened. Calls exit(1) on invalid config.' },
+      { n:14, t:'', ex:null },
+      { n:15, t:'<span class="kw">private</span>:', ex:'Private helpers — called by parse() only. Hide implementation complexity.' },
+      { n:16, t:'    <span class="kw">void</span> <span class="fn">parseServerBlock</span>(<span class="ty">std::ifstream</span>&amp; file, <span class="ty">ServerConfig</span>&amp; server);', ex:'Reads lines of one server{} block (from the { until the matching }). Fills the ServerConfig. When it finds "location", calls parseLocationBlock.' },
+      { n:17, t:'    <span class="kw">void</span> <span class="fn">parseLocationBlock</span>(<span class="ty">std::ifstream</span>&amp; file, <span class="ty">LocationBlock</span>&amp; loc);', ex:'Reads lines of one location{} block. Fills the LocationBlock with root, methods, autoindex, upload_store, cgi_ext, etc.' },
+      { n:18, t:'    <span class="ty">size_t</span>   <span class="fn">parseBodySize</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; value);', ex:'Converts "10m" → 10485760, "500k" → 512000, "1024" → 1024. Invalid suffix → exit(1). Called for client_max_body_size directive.' },
+      { n:19, t:'    <span class="kw">void</span>   <span class="fn">validateConfigs</span>(<span class="kw">const</span> <span class="ty">std::vector</span>&lt;<span class="ty">ServerConfig</span>&gt;&amp; configs);', ex:'Scans all configs for duplicate port+server_name pairs. If found: print to stderr + exit(1). Called as the last step in parse() before returning.' },
+      { n:20, t:'};', ex:null },
+      { n:21, t:'<span class="pp">#endif</span>', ex:null },
+    ]
+  },
+
+  // ── ConfigParser.cpp ───────────────────────────────────────────────────────
   configCpp: {
     path: 'src/config/ConfigParser.cpp',
     title: 'ConfigParser<span class="blue">.cpp</span>',
@@ -611,49 +819,61 @@ The critical contract: <strong>Mehdi stores ALL header keys in lowercase.</stron
       { who:'🔧 Youssef reads routes', role:'for routing', class:'yellow' }
     ],
     code: [
-      { n:1,  t:'<span class="pp">#include</span> <span class="str">"ConfigParser.hpp"</span>', ex:'Include our own header which transitively includes WebservContracts.hpp → const.hpp → all system headers and struct definitions.' },
-      { n:2,  t:'', ex:null },
-      { n:3,  t:'<span class="ty">std::vector</span>&lt;<span class="ty">ServerConfig</span>&gt; <span class="ty">ConfigParser</span>::<span class="fn">parse</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; path)', ex:'The public API. Takes the path to the .conf file. Returns a vector — one ServerConfig per server{} block in the file. If the file cannot be opened, throw std::runtime_error.' },
-      { n:4,  t:'{', ex:null },
-      { n:5,  t:'    <span class="ty">std::vector</span>&lt;<span class="ty">ServerConfig</span>&gt; configs;', ex:'Accumulator. We push_back() one ServerConfig for each server{} block we find.' },
-      { n:6,  t:'    <span class="cmt">/* TODO Mehdi:</span>', ex:'Everything below is what you need to implement.' },
-      { n:7,  t:'    <span class="cmt"> * open file → tokenize → detect server{} blocks</span>', ex:'Step 1: std::ifstream file(path). Check file.is_open(). Step 2: Read line by line with std::getline. Strip comments (everything after #).' },
-      { n:8,  t:'    <span class="cmt"> * → detect location{} blocks inside server{}</span>', ex:'Step 3: Track brace depth. When you see "{" on the same line as "server": depth becomes 1. When you see "location /path {": depth becomes 2.' },
-      { n:9,  t:'    <span class="cmt"> * → fill structs → validate → sort → return */</span>', ex:'Step 4: After each server{} block is complete, call validateConfig() and sort locations. Step 5: Return configs.' },
-      { n:10, t:'    <span class="op">(</span><span class="kw">void</span><span class="op">)</span>path;', ex:'C++98 trick to suppress "unused variable" warning. When you implement parse(), remove this line.' },
-      { n:11, t:'    <span class="kw">return</span> configs;', ex:'Returns the empty vector for now. After you implement: returns filled ServerConfig vector.' },
-      { n:12, t:'}', ex:null },
-      { n:13, t:'', ex:null },
-      { n:14, t:'<span class="cmt">/* ─── WHAT YOU NEED TO IMPLEMENT ───────────────────────── */</span>', ex:'Pseudocode of the full implementation below:' },
-      { n:15, t:'<span class="cmt">// 1. open and iterate the file</span>', ex:'Use std::ifstream. Read with std::getline(file, line). Trim whitespace from each line.' },
-      { n:16, t:'<span class="cmt">// std::ifstream file(path);</span>', ex:'If file.is_open() returns false, throw std::runtime_error("Cannot open: " + path).' },
-      { n:17, t:'<span class="cmt">// std::string line; int depth = 0;</span>', ex:'depth=0: outside all blocks. depth=1: inside server{}. depth=2: inside location{}.' },
-      { n:18, t:'<span class="cmt">// while (std::getline(file, line)) { ... }</span>', ex:'Main parsing loop. Process one line at a time.' },
-      { n:19, t:'', ex:null },
-      { n:20, t:'<span class="cmt">// 2. detect "{" and "}" to track depth</span>', ex:'Simple approach: count { and } per line. For robustness, handle "server {" on same line or separate lines.' },
-      { n:21, t:'<span class="cmt">// if (line finds "server" and depth==0) { depth=1; configs.push_back(ServerConfig()); }</span>', ex:'When you find a server block opening, push a new ServerConfig to accumulate into. Use configs.back() to fill it.' },
-      { n:22, t:'<span class="cmt">// if (line finds "location" and depth==1) { depth=2; locs.push_back(LocationBlock()); }</span>', ex:'Extract the prefix from the location line: "location /cgi-bin/ {" → prefix="/cgi-bin/".' },
-      { n:23, t:'', ex:null },
-      { n:24, t:'<span class="cmt">// 3. parse directives by depth</span>', ex:'At depth=1: parse server-level directives. At depth=2: parse location-level directives.' },
-      { n:25, t:'<span class="cmt">// if (depth==1 && starts_with(line,"listen")) parseListenDirective(...);</span>', ex:'listen 8080; → server.port = 8080. Also handle "listen 127.0.0.1:8080;" form.' },
-      { n:26, t:'<span class="cmt">// if (depth==1 && starts_with(line,"server_name")) parseServerName(...);</span>', ex:'server_name example.com; → server.server_name = "example.com".' },
-      { n:27, t:'<span class="cmt">// if (depth==1 && starts_with(line,"client_max_body_size")) parseBodySize(...);</span>', ex:'"10m" → 10*1024*1024. "500k" → 500*1024. Bare number = bytes. Invalid suffix → exit(1).' },
-      { n:28, t:'<span class="cmt">// if (depth==1 && starts_with(line,"error_page")) parseErrorPage(...);</span>', ex:'"error_page 404 /errors/404.html;" → server.error_pages[404] = "/errors/404.html".' },
-      { n:29, t:'', ex:null },
-      { n:30, t:'<span class="cmt">// 4. after each server block: sort locations</span>', ex:'CRITICAL. After collecting all location blocks for a server, sort them:' },
-      { n:31, t:'<span class="cmt">// std::sort(server.locations.begin(), server.locations.end(), LocationSorter());</span>', ex:'LocationSorter is already defined in WebservContracts.hpp. This one line ensures "/cgi-bin/" (9) comes before "/" (1).' },
-      { n:32, t:'', ex:null },
-      { n:33, t:'<span class="cmt">// 5. validate: no duplicate port+server_name pairs</span>', ex:'Check all configs for duplicates. If configs[i].port == configs[j].port AND server_name matches: stderr + exit(1).' },
+      { n:1,  t:'<span class="cmt">/** @file ConfigParser.cpp @author Mehdi */</span>', ex:null },
+      { n:2,  t:'<span class="pp">#include</span> <span class="str">"ConfigParser.hpp"</span>', ex:'Include our own header which transitively includes WebservContracts.hpp → const.hpp → all system headers and struct definitions.' },
+      { n:3,  t:'', ex:null },
+      { n:4,  t:'<span class="ty">std::vector</span>&lt;<span class="ty">ServerConfig</span>&gt; <span class="ty">ConfigParser</span>::<span class="fn">parse</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; path)', ex:'The public API. Takes the path to the .conf file. Returns a vector — one ServerConfig per server{} block in the file. If the file cannot be opened, throw std::runtime_error.' },
+      { n:5,  t:'{', ex:null },
+      { n:6,  t:'    <span class="ty">std::vector</span>&lt;<span class="ty">ServerConfig</span>&gt; configs;', ex:'Accumulator. We push_back() one ServerConfig for each server{} block we find.' },
+      { n:7,  t:'    <span class="cmt">/* TODO Mehdi — implement below: */</span>', ex:'Everything below is what you need to implement.' },
+      { n:8,  t:'    <span class="cmt">/* STEP 1: Open the file</span>', ex:'std::ifstream file(path); if (!file.is_open()) throw std::runtime_error("Cannot open: " + path);' },
+      { n:9,  t:'     <span class="cmt">* ifstream file(path);</span>', ex:null },
+      { n:10, t:'     <span class="cmt">* if (!file.is_open()) throw std::runtime_error(path); */</span>', ex:null },
+      { n:11, t:'', ex:null },
+      { n:12, t:'    <span class="cmt">/* STEP 2: Line-by-line with depth counter</span>', ex:'depth=0: looking for server{}. depth=1: inside server. depth=2: inside location.' },
+      { n:13, t:'     <span class="cmt">* string line; int depth = 0;</span>', ex:null },
+      { n:14, t:'     <span class="cmt">* while (getline(file, line)) {</span>', ex:null },
+      { n:15, t:'     <span class="cmt">*   trim(line); strip # comments;</span>', ex:'After trim, find first # and erase from there to end. Removes inline comments.' },
+      { n:16, t:'     <span class="cmt">*   if (line.empty()) continue;</span>', ex:null },
+      { n:17, t:'     <span class="cmt">*   if (line has "server" and depth==0) {</span>', ex:'Look for token "server". When { found on same or next line: depth++ and push_back a new ServerConfig.' },
+      { n:18, t:'     <span class="cmt">*     depth++; configs.push_back(ServerConfig()); }</span>', ex:null },
+      { n:19, t:'     <span class="cmt">*   if (line == "}") { depth--; if depth becomes 0: sort & validate }</span>', ex:'When closing brace brings depth from 1 to 0: sort this server\'s locations with LocationSorter.' },
+      { n:20, t:'     <span class="cmt">* } */</span>', ex:null },
+      { n:21, t:'', ex:null },
+      { n:22, t:'    <span class="cmt">/* STEP 3: depth==1 directives</span>', ex:'Server-level directives. Parse by keyword.' },
+      { n:23, t:'     <span class="cmt">* listen 8080;          → configs.back().port = 8080</span>', ex:'stoi98(value) after stripping "listen " and ";".' },
+      { n:24, t:'     <span class="cmt">* server_name site.l;   → configs.back().server_name = "site.l"</span>', ex:null },
+      { n:25, t:'     <span class="cmt">* client_max_body_size 10m; → parseBodySize("10m") → 10485760</span>', ex:'10m = 10*1024*1024. 1k = 1024. Bare number = bytes.' },
+      { n:26, t:'     <span class="cmt">* error_page 404 /path; → error_pages[404] = "/path"</span>', ex:'stoi98 for the code, rest of string for the path.' },
+      { n:27, t:'     <span class="cmt">* location /path/ {     → depth=2, push LocationBlock */</span>', ex:'Extract /path/ from "location /path/ {". depth becomes 2. Parse location lines.' },
+      { n:28, t:'', ex:null },
+      { n:29, t:'    <span class="cmt">/* STEP 4: depth==2 location directives</span>', ex:'Location-level directives.' },
+      { n:30, t:'     <span class="cmt">* root ./www;           → loc.root = "./www"</span>', ex:null },
+      { n:31, t:'     <span class="cmt">* methods GET POST;     → loc.methods = ["GET","POST"]</span>', ex:'Split by space after removing "methods " prefix.' },
+      { n:32, t:'     <span class="cmt">* autoindex on;         → loc.autoindex = true</span>', ex:null },
+      { n:33, t:'     <span class="cmt">* upload_store ./uploads; → loc.upload_store = "./uploads"</span>', ex:null },
+      { n:34, t:'     <span class="cmt">* cgi_ext .php;         → loc.cgi_ext = ".php"</span>', ex:null },
+      { n:35, t:'     <span class="cmt">* cgi_binary /usr/bin/php-cgi; → loc.cgi_binary = "/usr/bin/php-cgi"</span>', ex:null },
+      { n:36, t:'     <span class="cmt">* return 301 /new/;     → loc.redirect_code=301, loc.redirect_url="/new/" */</span>', ex:null },
+      { n:37, t:'', ex:null },
+      { n:38, t:'    <span class="cmt">/* STEP 5: After each server block, sort & validate */</span>', ex:'CRITICAL. After all locations collected:' },
+      { n:39, t:'    <span class="cmt">// std::sort(server.locations.begin(), server.locations.end(), LocationSorter());</span>', ex:'LocationSorter is already defined in WebservContracts.hpp. "/cgi-bin/" (9 chars) comes before "/" (1 char).' },
+      { n:40, t:'    <span class="cmt">// validateConfigs(configs); // before return</span>', ex:'Check all configs for duplicate port+server_name. If found: stderr + exit(1).' },
+      { n:41, t:'', ex:null },
+      { n:42, t:'    <span class="op">(</span><span class="kw">void</span><span class="op">)</span>path; <span class="cmt">// remove when implemented</span>', ex:'C++98 trick to suppress "unused variable" warning. When you implement parse(), remove this line.' },
+      { n:43, t:'    <span class="kw">return</span> configs;', ex:'Returns the filled ServerConfig vector. If the file was invalid, we already called exit(1) so we never reach here with bad data.' },
+      { n:44, t:'}', ex:null },
     ]
   },
 
+  // ── HttpParser.hpp ─────────────────────────────────────────────────────────
   parserHpp: {
     path: 'src/parser/HttpParser.hpp',
     title: 'HttpParser<span class="blue">.hpp</span>',
     tags: [{ t:'⚙️ Mehdi', c:'blue' },{ t:'Week 2–4', c:'blue' },{ t:'SAT APR 26', c:'orange' }],
     abstract: `The HTTP Parser is your most technically complex module. It takes <strong>raw TCP bytes</strong> from Ayman's recv() buffer and transforms them into a structured <code>HttpRequest</code> object.<br><br>
 <strong>Key challenge: partial buffers.</strong> Ayman may call your parse() with just 5 bytes of a 5000-byte request. Your parser must handle this gracefully: if the full request isn't there yet, just return without setting is_complete. Ayman will call again with more bytes.<br><br>
-<strong>Security role:</strong> Your parser is the server's first line of defense. You enforce max_body_size, validate Content-Length, reject malformed requests with error_code=400. Think of yourself as building a Web Application Firewall.`,
+<strong>Security role:</strong> Your parser is the server's first line of defense. You enforce max_body_size, validate Content-Length, reject malformed requests with error_code=400.`,
     connections: [
       { who:'🛡️ Ayman', role:'calls parse() with recv() bytes', class:'teal' },
       { who:'→', class:'arrow' },
@@ -662,23 +882,60 @@ The critical contract: <strong>Mehdi stores ALL header keys in lowercase.</stron
       { who:'🔧 Youssef', role:'reads method/uri/headers', class:'yellow' }
     ],
     code: [
-      { n:1,  t:'<span class="kw">class</span> <span class="ty">HttpParser</span> {', ex:'Pure utility class. No member state — all data passed as parameters. Stateless parsing means you can call it safely from multiple contexts.' },
-      { n:2,  t:'<span class="kw">public</span>:', ex:null },
-      { n:3,  t:'    <span class="kw">void</span> <span class="fn">parse</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; raw_buffer,', ex:'THE MAIN API. Ayman calls this after every recv() that adds bytes to ClientData.recv_buffer.' },
-      { n:4,  t:'               <span class="ty">size_t</span> max_body_size,', ex:'Read from ServerConfig.max_body_size. If Content-Length header > max_body_size: set request.error_code = 413, return immediately. DO NOT read the body first.' },
-      { n:5,  t:'               <span class="ty">HttpRequest</span>&amp; request);', ex:'Output: you fill this struct. When fully parsed, set request.is_complete = true. On error, set request.error_code and return.' },
-      { n:6,  t:'', ex:null },
-      { n:7,  t:'<span class="kw">private</span>:', ex:'Helper methods — called internally by parse().' },
-      { n:8,  t:'    <span class="kw">void</span> <span class="fn">parseRequestLine</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; line, <span class="ty">HttpRequest</span>&amp; req);', ex:'Parses the first line: "GET /path?query HTTP/1.1". Extracts method, uri (without ?), query_string (after ?), version. On malformed: set req.error_code=400.' },
-      { n:9,  t:'    <span class="kw">void</span> <span class="fn">parseHeaders</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; raw, <span class="ty">HttpRequest</span>&amp; req);', ex:'Parses all header lines. For each "Key: Value\\r\\n" pair: toLowerStr(key) → req.headers[lowercase_key] = value. Trim whitespace from both key and value.' },
-      { n:10, t:'    <span class="kw">void</span> <span class="fn">parseBody</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; buf, <span class="ty">size_t</span> hdr_end,', ex:'Called after headers are parsed. Decides: is this chunked (Transfer-Encoding: chunked)? or Content-Length? Or no body (GET/DELETE)?' },
-      { n:11, t:'                 <span class="ty">size_t</span> max_body_size, <span class="ty">HttpRequest</span>&amp; req);', ex:'hdr_end = position of \\r\\n\\r\\n in raw_buffer. Everything after hdr_end+4 is the body.' },
-      { n:12, t:'    <span class="kw">void</span> <span class="fn">unchunkBody</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; chunked, <span class="ty">std::string</span>&amp; out);', ex:'De-chunker. Input: the raw chunked body string. Output: decoded plain bytes in "out". Algorithm: read hex size → read that many bytes → skip \\r\\n → repeat until size==0.' },
-      { n:13, t:'    <span class="ty">std::string</span> <span class="fn">toLowerStr</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; s);', ex:'Converts a string to all lowercase. Use std::transform with ::tolower. CRITICAL for the header key contract — Youssef\'s CGI depends on lowercase keys.' },
-      { n:14, t:'};', ex:'End of HttpParser class.' },
+      { n:1,  t:'<span class="pp">#ifndef</span> <span class="def">HTTP_PARSER_HPP</span>', ex:'Header guard.' },
+      { n:2,  t:'<span class="pp">#define</span> <span class="def">HTTP_PARSER_HPP</span>', ex:null },
+      { n:3,  t:'<span class="cmt">/**</span>', ex:null },
+      { n:4,  t:' <span class="cmt">* @file HttpParser.hpp</span>', ex:null },
+      { n:5,  t:' <span class="cmt">* @brief HTTP/1.1 request parser — state machine implementation.</span>', ex:null },
+      { n:6,  t:' <span class="cmt">* @author Mehdi</span>', ex:null },
+      { n:7,  t:' <span class="cmt">* @note Week 2-4 | Merge deadline: Saturday Apr 26</span>', ex:null },
+      { n:8,  t:' <span class="cmt">*</span>', ex:null },
+      { n:9,  t:' <span class="cmt">* @par Transfer-Encoding: chunked</span>', ex:'The 42 tester sends chunked bodies. You MUST decode them.' },
+      { n:10, t:' <span class="cmt">* Format: HEX_SIZE\\r\\nDATA\\r\\n...0\\r\\n\\r\\n</span>', ex:'Each chunk: hex size line, that many bytes of data, trailing CRLF. Final chunk: 0\\r\\n\\r\\n.' },
+      { n:11, t:' <span class="cmt">* You do NOT need to SEND chunked — use Content-Length.</span>', ex:'You only need to RECEIVE and DECODE chunked. Your responses use Content-Length always.' },
+      { n:12, t:' <span class="cmt">*</span>', ex:null },
+      { n:13, t:' <span class="cmt">* @par Lowercase Header Contract</span>', ex:'The most critical API constraint in the whole project.' },
+      { n:14, t:' <span class="cmt">* ALL header keys stored lowercase: "content-type" NOT "Content-Type"</span>', ex:'Youssef\'s CGI envp builder and virtual host matcher rely on this. Store "Content-Type" in wrong case → CGI CONTENT_TYPE env var missing.' },
+      { n:15, t:' <span class="cmt">*/</span>', ex:null },
+      { n:16, t:'<span class="pp">#include</span> <span class="str">"../../include/WebservContracts.hpp"</span>', ex:'Same pull-everything include. Gets HttpRequest struct definition.' },
+      { n:17, t:'', ex:null },
+      { n:18, t:'<span class="kw">class</span> <span class="ty">HttpParser</span> {', ex:'Stateless class. All state is passed as parameters. No member variables needed — parse() modifies the HttpRequest in place.' },
+      { n:19, t:'<span class="kw">public</span>:', ex:null },
+      { n:20, t:'    <span class="cmt">/**</span>', ex:null },
+      { n:21, t:'     <span class="cmt">* @brief Parse raw TCP bytes into an HttpRequest object.</span>', ex:null },
+      { n:22, t:'     <span class="cmt">* @param raw_buffer Raw bytes from Ayman\'s recv() — may be partial</span>', ex:'May arrive in fragments. If \\r\\n\\r\\n not yet in buffer: return silently.' },
+      { n:23, t:'     <span class="cmt">* @param max_body_size From ServerConfig — enforces 413</span>', ex:'Mehdi reads configs[request.server_idx].max_body_size. Compare to Content-Length BEFORE reading body.' },
+      { n:24, t:'     <span class="cmt">* @param request Output struct to fill. Sets is_complete=true when done.</span>', ex:'Pass by reference. Mehdi directly fills method, uri, headers, body, is_complete, error_code.' },
+      { n:25, t:'     <span class="cmt">* @note If buffer doesn\'t contain full CRLFCRLF yet: return without error.</span>', ex:'CRITICAL: do NOT set error_code. is_complete stays false. Ayman will call parse() again after the next recv() adds more bytes.' },
+      { n:26, t:'     <span class="cmt">* @note If body > max_body_size: set error_code=413, return immediately.</span>', ex:'Do NOT read the body first — check Content-Length header DURING header parsing.' },
+      { n:27, t:'     <span class="cmt">* @note POST with no Content-Length AND no Transfer-Encoding: error_code=411</span>', ex:'RFC 9110 rule. POST must have either Content-Length or Transfer-Encoding: chunked.' },
+      { n:28, t:'     <span class="cmt">*/</span>', ex:null },
+      { n:29, t:'    <span class="kw">void</span> <span class="fn">parse</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; raw_buffer,', ex:'THE MAIN API. Ayman calls this after every recv() that adds bytes to ClientData.recv_buffer.' },
+      { n:30, t:'               <span class="ty">size_t</span> max_body_size,', ex:'Read from ServerConfig.max_body_size via configs[request.server_idx].' },
+      { n:31, t:'               <span class="ty">HttpRequest</span>&amp; request);', ex:'Output: you fill this struct. When fully parsed, set request.is_complete = true. On error, set request.error_code and return.' },
+      { n:32, t:'', ex:null },
+      { n:33, t:'<span class="kw">private</span>:', ex:'Helper methods — called internally by parse().' },
+      { n:34, t:'    <span class="kw">void</span> <span class="fn">parseRequestLine</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; line, <span class="ty">HttpRequest</span>&amp; req);', ex:'Parses the first line: "GET /path?query HTTP/1.1". Extracts method, uri (without ?), query_string (after ?), version. On malformed: set req.error_code=400.' },
+      { n:35, t:'    <span class="kw">void</span> <span class="fn">parseHeaders</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; raw, <span class="ty">HttpRequest</span>&amp; req);', ex:'Parses all header lines. For each "Key: Value\\r\\n" pair: toLowerStr(key) → req.headers[lowercase_key] = trim(value).' },
+      { n:36, t:'    <span class="kw">void</span> <span class="fn">parseBody</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; buf, <span class="ty">size_t</span> hdr_end,', ex:'Called after headers are parsed. Decides: is this chunked (Transfer-Encoding: chunked)? or Content-Length? Or no body (GET/DELETE)?' },
+      { n:37, t:'                 <span class="ty">size_t</span> max_body_size, <span class="ty">HttpRequest</span>&amp; req);', ex:'hdr_end = position of \\r\\n\\r\\n in raw_buffer. Everything after hdr_end+4 is the body.' },
+      { n:38, t:'    <span class="cmt">/**</span>', ex:null },
+      { n:39, t:'     <span class="cmt">* @brief Decode a chunked body into plain bytes.</span>', ex:'The 42 tester sends chunked POST bodies. Without this, POST tests fail.' },
+      { n:40, t:'     <span class="cmt">* Algorithm:</span>', ex:null },
+      { n:41, t:'     <span class="cmt">*   while true:</span>', ex:null },
+      { n:42, t:'     <span class="cmt">*     read until \\r\\n → hex size string → convert with hex2size()</span>', ex:null },
+      { n:43, t:'     <span class="cmt">*     if size == 0: done</span>', ex:'Terminal chunk — end of body.' },
+      { n:44, t:'     <span class="cmt">*     read exactly size bytes → append to out</span>', ex:null },
+      { n:45, t:'     <span class="cmt">*     skip \\r\\n after data</span>', ex:'Every chunk\'s data is followed by \\r\\n before the next size line.' },
+      { n:46, t:'     <span class="cmt">*/</span>', ex:null },
+      { n:47, t:'    <span class="kw">void</span>        <span class="fn">unchunkBody</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; chunked, <span class="ty">std::string</span>&amp; out);', ex:'in = raw chunked body. out = decoded plain bytes. Call: unchunkBody(raw_body, request.body).' },
+      { n:48, t:'    <span class="ty">std::string</span> <span class="fn">toLowerStr</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; s);', ex:'Converts a string to all lowercase. Wraps the toLower() helper from utils.hpp. Used in parseHeaders() for every key.' },
+      { n:49, t:'};', ex:'End of HttpParser class.' },
+      { n:50, t:'<span class="pp">#endif</span>', ex:null },
     ]
   },
 
+  // ── HttpParser.cpp ─────────────────────────────────────────────────────────
   parserCpp: {
     path: 'src/parser/HttpParser.cpp',
     title: 'HttpParser<span class="blue">.cpp</span>',
@@ -691,51 +948,55 @@ The critical contract: <strong>Mehdi stores ALL header keys in lowercase.</stron
       { who:'⚙️ Mehdi', role:'fills HttpRequest', class:'blue' }
     ],
     code: [
-      { n:1,  t:'<span class="kw">void</span> <span class="ty">HttpParser</span>::<span class="fn">parse</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; raw_buffer,', ex:'Entry point. raw_buffer = everything Ayman has recv()\'d so far for this client.' },
-      { n:2,  t:'                     <span class="ty">size_t</span> max_body_size, <span class="ty">HttpRequest</span>&amp; request)', ex:'max_body_size comes from ServerConfig. request is filled in place.' },
-      { n:3,  t:'{', ex:null },
-      { n:4,  t:'    <span class="op">(</span><span class="kw">void</span><span class="op">)</span>raw_buffer; <span class="op">(</span><span class="kw">void</span><span class="op">)</span>max_body_size; <span class="op">(</span><span class="kw">void</span><span class="op">)</span>request;', ex:'Suppress warnings on unimplemented stub. Remove these when you implement.' },
-      { n:5,  t:'    <span class="cmt">/* TODO Mehdi — full algorithm: */</span>', ex:'Implementation guide follows:' },
-      { n:6,  t:'', ex:null },
-      { n:7,  t:'    <span class="cmt">// STEP 1: Find the header/body boundary</span>', ex:'The boundary between headers and body is always exactly \\r\\n\\r\\n (4 bytes). Find it:' },
-      { n:8,  t:'    <span class="cmt">// size_t hdr_end = raw_buffer.find("\\r\\n\\r\\n");</span>', ex:'std::string::find() returns std::string::npos if not found. That means the request is still incomplete.' },
-      { n:9,  t:'    <span class="cmt">// if (hdr_end == std::string::npos) return; // wait for more bytes</span>', ex:'CRITICAL: return without error. is_complete stays false. Ayman will call again after the next recv() adds more bytes.' },
-      { n:10, t:'', ex:null },
-      { n:11, t:'    <span class="cmt">// STEP 2: Parse request line (first line before first \\r\\n)</span>', ex:'The request line is from byte 0 to the first \\r\\n.' },
-      { n:12, t:'    <span class="cmt">// size_t rl_end = raw_buffer.find("\\r\\n");</span>', ex:'The first \\r\\n marks the end of the request line.' },
-      { n:13, t:'    <span class="cmt">// parseRequestLine(raw_buffer.substr(0, rl_end), request);</span>', ex:'Extract and pass just the request line string to the helper.' },
-      { n:14, t:'    <span class="cmt">// if (request.error_code != 0) return; // malformed request line</span>', ex:'parseRequestLine sets error_code=400 if malformed. Early return avoids processing a broken request further.' },
-      { n:15, t:'', ex:null },
-      { n:16, t:'    <span class="cmt">// STEP 3: Parse headers (between request line and boundary)</span>', ex:'Everything between the request line and \\r\\n\\r\\n is headers.' },
-      { n:17, t:'    <span class="cmt">// std::string hdr_section = raw_buffer.substr(rl_end+2, hdr_end-rl_end-2);</span>', ex:'+2 skips the \\r\\n after the request line. This gives you just the header lines.' },
-      { n:18, t:'    <span class="cmt">// parseHeaders(hdr_section, request);</span>', ex:'Splits by \\r\\n, then splits each line at first ":" → key/value pair. Key goes through toLowerStr() before storing.' },
-      { n:19, t:'', ex:null },
-      { n:20, t:'    <span class="cmt">// STEP 4: Check body size limit BEFORE reading body</span>', ex:'This is a security check. Read Content-Length header, compare to max_body_size:' },
-      { n:21, t:'    <span class="cmt">// if (request.headers.count("content-length")) {</span>', ex:'std::map::count() returns 1 if key exists, 0 if not. Safer than [].find() on a const map.' },
-      { n:22, t:'    <span class="cmt">//     size_t cl = std::strtoul(headers["content-length"].c_str(), NULL, 10);</span>', ex:'strtoul is C++98 safe. Do NOT use std::stoi (it\'s C++11). Note: C++98 bans lambdas, initializer lists, auto — stick to C++98.' },
-      { n:23, t:'    <span class="cmt">//     if (cl > max_body_size) { request.error_code=413; return; }</span>', ex:'413 Content Too Large. Return WITHOUT reading the body. The check happens at HEADER PARSE TIME.' },
-      { n:24, t:'    <span class="cmt">// }</span>', ex:null },
-      { n:25, t:'', ex:null },
-      { n:26, t:'    <span class="cmt">// STEP 5: POST with no Content-Length AND no Transfer-Encoding → 411</span>', ex:'RFC 9110 rule: POST must have either Content-Length or Transfer-Encoding chunked. If neither: error 411 Length Required.' },
-      { n:27, t:'    <span class="cmt">// if (request.method=="POST" && !headers.count("content-length")</span>', ex:'Check both headers are missing.' },
-      { n:28, t:'    <span class="cmt">//     && !headers.count("transfer-encoding"))</span>', ex:'If neither header exists for a POST → error 411.' },
-      { n:29, t:'    <span class="cmt">//     { request.error_code=411; return; }</span>', ex:'Set 411, return. Ayman will build and send the error response.' },
-      { n:30, t:'', ex:null },
-      { n:31, t:'    <span class="cmt">// STEP 6: Parse body</span>', ex:'Now safe to read the body.' },
-      { n:32, t:'    <span class="cmt">// parseBody(raw_buffer, hdr_end, max_body_size, request);</span>', ex:'parseBody handles both chunked and Content-Length cases.' },
+      { n:1,  t:'<span class="cmt">/** @file HttpParser.cpp @author Mehdi */</span>', ex:null },
+      { n:2,  t:'<span class="pp">#include</span> <span class="str">"HttpParser.hpp"</span>', ex:'Include own header which pulls in WebservContracts.hpp → everything.' },
+      { n:3,  t:'', ex:null },
+      { n:4,  t:'<span class="kw">void</span> <span class="ty">HttpParser</span>::<span class="fn">parse</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; raw_buffer,', ex:'Entry point. raw_buffer = everything Ayman has recv()\'d so far for this client.' },
+      { n:5,  t:'                     <span class="ty">size_t</span> max_body_size, <span class="ty">HttpRequest</span>&amp; request)', ex:'max_body_size comes from ServerConfig. request is filled in place.' },
+      { n:6,  t:'{', ex:null },
+      { n:7,  t:'    <span class="op">(</span><span class="kw">void</span><span class="op">)</span>raw_buffer; <span class="op">(</span><span class="kw">void</span><span class="op">)</span>max_body_size; <span class="op">(</span><span class="kw">void</span><span class="op">)</span>request;', ex:'Suppress warnings on unimplemented stub. Remove these when you implement.' },
+      { n:8,  t:'    <span class="cmt">/* TODO Mehdi — full algorithm: */</span>', ex:'Implementation guide follows.' },
+      { n:9,  t:'', ex:null },
+      { n:10, t:'    <span class="cmt">// STEP 1: Find the header/body boundary</span>', ex:'The boundary between headers and body is always exactly \\r\\n\\r\\n (4 bytes).' },
+      { n:11, t:'    <span class="cmt">// size_t hdr_end = raw_buffer.find("\\r\\n\\r\\n");</span>', ex:'std::string::find() returns std::string::npos if not found. That means the request is still incomplete.' },
+      { n:12, t:'    <span class="cmt">// if (hdr_end == std::string::npos) return;</span>', ex:'CRITICAL: return without error. is_complete stays false. Ayman will call again after the next recv().' },
+      { n:13, t:'', ex:null },
+      { n:14, t:'    <span class="cmt">// STEP 2: Parse request line (first line)</span>', ex:'The request line is from byte 0 to the first \\r\\n.' },
+      { n:15, t:'    <span class="cmt">// size_t rl_end = raw_buffer.find("\\r\\n");</span>', ex:'The first \\r\\n marks the end of the request line.' },
+      { n:16, t:'    <span class="cmt">// parseRequestLine(raw_buffer.substr(0, rl_end), request);</span>', ex:'Extract and pass just the request line string to the helper.' },
+      { n:17, t:'    <span class="cmt">// if (request.error_code != 0) return;</span>', ex:'parseRequestLine sets error_code=400 if malformed. Early return avoids processing a broken request further.' },
+      { n:18, t:'', ex:null },
+      { n:19, t:'    <span class="cmt">// STEP 3: Parse headers (between request line and boundary)</span>', ex:'Everything between the request line and \\r\\n\\r\\n is headers.' },
+      { n:20, t:'    <span class="cmt">// std::string hdr_section = raw_buffer.substr(rl_end+2, hdr_end-rl_end-2);</span>', ex:'+2 skips the \\r\\n after the request line. This gives you just the header lines.' },
+      { n:21, t:'    <span class="cmt">// parseHeaders(hdr_section, request);</span>', ex:'Splits by \\r\\n, then splits each line at first ":" → key/value. Key goes through toLowerStr() before storing.' },
+      { n:22, t:'', ex:null },
+      { n:23, t:'    <span class="cmt">// STEP 4: 413 check BEFORE reading body</span>', ex:'Security check. Read Content-Length header, compare to max_body_size:' },
+      { n:24, t:'    <span class="cmt">// if (request.headers.count("content-length")) {</span>', ex:'std::map::count() returns 1 if key exists, 0 if not. Safer than [] on a const map.' },
+      { n:25, t:'    <span class="cmt">//     size_t cl = stoul98(headers["content-length"]);</span>', ex:'stoul98 from utils.hpp. C++98 safe. Do NOT use std::stoul (C++11).' },
+      { n:26, t:'    <span class="cmt">//     if (cl > max_body_size) { request.error_code=413; return; }</span>', ex:'413 Content Too Large. Return WITHOUT reading the body. The check happens at HEADER PARSE TIME.' },
+      { n:27, t:'    <span class="cmt">// }</span>', ex:null },
+      { n:28, t:'', ex:null },
+      { n:29, t:'    <span class="cmt">// STEP 5: 411 check for POST</span>', ex:'RFC 9110 rule: POST must have either Content-Length or Transfer-Encoding chunked.' },
+      { n:30, t:'    <span class="cmt">// if (request.method=="POST" && !headers.count("content-length")</span>', ex:'Check both headers are missing.' },
+      { n:31, t:'    <span class="cmt">//     && !headers.count("transfer-encoding"))</span>', ex:'If neither header exists for a POST → error 411.' },
+      { n:32, t:'    <span class="cmt">//     { request.error_code=411; return; }</span>', ex:'Set 411, return. Ayman will build and send the error response.' },
       { n:33, t:'', ex:null },
-      { n:34, t:'    <span class="cmt">// STEP 7: Mark complete</span>', ex:'ALL parsing succeeded. Signal Ayman to proceed to routing.' },
-      { n:35, t:'    <span class="cmt">// request.is_complete = true;</span>', ex:'This is the flag Ayman\'s state machine waits for. After this, Ayman transitions ClientState to WRITING_RESPONSE (via Youssef\'s router).' },
-      { n:36, t:'}', ex:null },
+      { n:34, t:'    <span class="cmt">// STEP 6: Parse body (handles both chunked and Content-Length)</span>', ex:'Now safe to read the body.' },
+      { n:35, t:'    <span class="cmt">// parseBody(raw_buffer, hdr_end, max_body_size, request);</span>', ex:'parseBody handles both chunked and Content-Length cases. Sets request.body.' },
+      { n:36, t:'', ex:null },
+      { n:37, t:'    <span class="cmt">// STEP 7: Mark complete</span>', ex:'ALL parsing succeeded. Signal Ayman to proceed to routing.' },
+      { n:38, t:'    <span class="cmt">// request.is_complete = true;</span>', ex:'This is the flag Ayman\'s state machine waits for. After this, Ayman transitions ClientState to WRITING_RESPONSE (via Youssef\'s router).' },
+      { n:39, t:'}', ex:null },
     ]
   },
 
+  // ── Server.hpp ─────────────────────────────────────────────────────────────
   serverHpp: {
     path: 'src/server/Server.hpp',
     title: 'Server<span class="teal">.hpp</span>',
     tags: [{ t:'🛡️ Ayman', c:'teal' },{ t:'Week 2–4', c:'teal' },{ t:'⚡ Depends on ConfigParser', c:'orange' }],
     abstract: `Ayman's event loop engine. Uses <strong>epoll</strong> (Linux I/O multiplexing) to handle hundreds of clients simultaneously in a single thread without ever blocking.<br><br>
-<strong>Why epoll?</strong> The alternative — creating a thread per client — would be unscalable and forbidden by the subject. epoll is the kernel telling you "HERE are the exact FDs with data ready now." No polling every FD manually.<br><br>
+<strong>Why epoll?</strong> The alternative — creating a thread per client — would be unscalable and forbidden by the subject. epoll is the kernel telling you "HERE are the exact FDs with data ready now."<br><br>
 <strong>What Mehdi needs to understand:</strong> After your parse() sets <code>is_complete=true</code>, Ayman transitions the ClientState and Youssef's Router runs. Your parser is the gatekeeper to the entire routing phase.`,
     connections: [
       { who:'🛡️ Ayman', role:'owns this class entirely', class:'teal' },
@@ -743,130 +1004,89 @@ The critical contract: <strong>Mehdi stores ALL header keys in lowercase.</stron
       { who:'⚙️ Mehdi', role:'parse() called by readClient()', class:'blue' }
     ],
     code: [
-      { n:1,  t:'<span class="cmt">/* @par Grade 0 Rules — ANY violation = instant 0 */</span>', ex:'These are absolute. Even one violation ends the evaluation immediately.', urgent:true },
-      { n:2,  t:'<span class="cmt">// 1. Exactly ONE epoll_wait() in entire codebase</span>', ex:'grep -rn "epoll_wait|poll|select|kqueue" src/ | wc -l → must output exactly 1. Two epoll_waits = grade 0.' },
-      { n:3,  t:'<span class="cmt">// 2. ONE recv() AND ONE send() per client per epoll_wait()</span>', ex:'After epoll fires EPOLLIN, call recv() exactly once. Never loop reading. Go back to epoll_wait.' },
-      { n:4,  t:'<span class="cmt">// 3. NEVER check errno after recv/send/read/write</span>', ex:'If (n < 0 && errno == EAGAIN) → GRADE 0. Correct: if (n == 0) close. if (n < 0) close.' },
-      { n:5,  t:'<span class="cmt">// 4. Check BOTH 0 AND -1 after every recv/send</span>', ex:'0 = client disconnected cleanly. -1 = error. Both must call closeClient(fd). Checking only one = minus points.' },
-      { n:6,  t:'<span class="cmt">// 5. fcntl(O_NONBLOCK) IMMEDIATELY after every accept()</span>', ex:'Without this, one slow client calling recv() would block the entire server. This is why non-blocking matters.' },
-      { n:7,  t:'', ex:null },
-      { n:8,  t:'<span class="kw">class</span> <span class="ty">Server</span> {', ex:'The top-level server class. One instance runs the whole server for the lifetime of the program.' },
-      { n:9,  t:'<span class="kw">private</span>:', ex:null },
-      { n:10, t:'    <span class="kw">int</span>                          _epfd;', ex:'The epoll instance FD. Created by epoll_create1(0) once. This is the "hub" that monitors all client FDs.' },
-      { n:11, t:'    <span class="ty">std::vector</span>&lt;<span class="ty">ServerConfig</span>&gt;   _configs;', ex:'All parsed server configs from Mehdi\'s ConfigParser. Ayman reads ports to bind. Also stored here so readClient() can pass the right config to the parser.' },
-      { n:12, t:'    <span class="ty">std::vector</span>&lt;<span class="kw">int</span>&gt;            _listen_fds;', ex:'One listening FD per server{} block. Each FD is bound to a different port. When epoll fires on a listen_fd, acceptClient() is called.' },
-      { n:13, t:'    <span class="ty">std::map</span>&lt;<span class="kw">int</span>,<span class="ty">ClientData</span>&gt;   _clients;', ex:'Maps client_fd → ClientData. Every accepted connection gets a ClientData entry. When closeClient() is called, the entry is erased.' },
-      { n:14, t:'', ex:null },
-      { n:15, t:'    <span class="kw">void</span> <span class="fn">setupSockets</span>();', ex:'Called once at startup. For each ServerConfig: socket() → setsockopt(SO_REUSEADDR) → bind() → listen() → epoll_ctl(EPOLLIN). Fills _listen_fds.' },
-      { n:16, t:'    <span class="kw">void</span> <span class="fn">epollLoop</span>();', ex:'The infinite event loop. Calls epoll_wait() → iterates ready events → dispatches to accept/read/write/close. Calls checkCgiTimeouts() on every iteration.' },
-      { n:17, t:'    <span class="kw">void</span> <span class="fn">acceptClient</span>(<span class="kw">int</span> lfd, <span class="kw">int</span> sidx);', ex:'Called when epoll fires on a listen_fd. accept() → fcntl(O_NONBLOCK) → epoll_ctl(EPOLLIN) → _clients[fd] = ClientData(). Sets server_idx.' },
-      { n:18, t:'    <span class="kw">void</span> <span class="fn">readClient</span>(<span class="kw">int</span> fd);', ex:'Called when EPOLLIN fires on a client_fd. recv() → append to recv_buffer → call Mehdi\'s HttpParser::parse() → if is_complete: dispatch to Youssef\'s Router.' },
-      { n:19, t:'    <span class="kw">void</span> <span class="fn">writeClient</span>(<span class="kw">int</span> fd);', ex:'Called when EPOLLOUT fires. send() the send_buffer with bytes_sent offset. If partial: track offset and wait for next EPOLLOUT.' },
-      { n:20, t:'    <span class="kw">void</span> <span class="fn">closeClient</span>(<span class="kw">int</span> fd);', ex:'Closes the socket FD, removes from epoll, erases from _clients. Called on recv()=0, recv()<0, or EPOLLERR/EPOLLHUP.' },
-      { n:21, t:'    <span class="kw">void</span> <span class="fn">checkCgiTimeouts</span>();', ex:'Sweeps all _clients. For each with cgi_pid != 0: waitpid(WNOHANG) to reap finished children. If time(NULL)-cgi_start > 5s: kill(pid, SIGTERM) + respond 504.' },
-    ]
-  },
-
-  mainCpp: {
-    path: 'main.cpp',
-    title: 'main<span class="purple">.cpp</span>',
-    tags: [{ t:'All Modules', c:'purple' },{ t:'Entry Point', c:'green' },{ t:'Uncomment As Modules Complete', c:'orange' }],
-    abstract: `The server entry point. Current state: <strong>stub</strong> — just parses argc/argv and prints a banner. Both ConfigParser and Server are commented out waiting for their respective modules to complete.<br><br>
-<strong>Startup sequence:</strong> Phase 0 (Mehdi's ConfigParser) → Phase 1 (Ayman's Server.run()). ConfigParser must merge first (Apr 12) before main.cpp can be wired.`,
-    connections: [
-      { who:'⚙️ Mehdi', role:'ConfigParser.parse() called here', class:'blue' },
-      { who:'→', class:'arrow' },
-      { who:'🛡️ Ayman', role:'Server.run() called here', class:'teal' }
-    ],
-    code: [
-      { n:1,  t:'<span class="pp">#include</span> <span class="str">"include/WebservContracts.hpp"</span>', ex:'Pulls in all structs, system headers, and macros. Everything the main needs.' },
-      { n:2,  t:'<span class="cmt">/* TODO: uncomment as modules complete</span>', ex:'These two includes are commented until ConfigParser and Server are ready to compile without errors.' },
-      { n:3,  t:'<span class="cmt">#include "src/config/ConfigParser.hpp"</span>', ex:'Uncomment Saturday Apr 12 when Mehdi\'s ConfigParser is merged into main.' },
-      { n:4,  t:'<span class="cmt">#include "src/server/Server.hpp" */</span>', ex:'Uncomment Friday Apr 25 when Ayman\'s Server is merged.' },
-      { n:5,  t:'', ex:null },
-      { n:6,  t:'<span class="kw">int</span> <span class="fn">main</span>(<span class="kw">int</span> argc, <span class="kw">char</span> **argv)', ex:'Standard C++ entry point. argc = argument count, argv = argument values. argv[0] = "./webserv", argv[1] = the config path.' },
-      { n:7,  t:'{', ex:null },
-      { n:8,  t:'    <span class="ty">std::string</span> config_path = <span class="str">"config/eval_default.conf"</span>;', ex:'Default config file path if none provided. The eval machine uses this exact path. Never hardcode a home directory path.' },
-      { n:9,  t:'    <span class="kw">if</span> (argc == <span class="num">2</span>) config_path = argv[<span class="num">1</span>];', ex:'If the user runs "./webserv myconfig.conf", use that instead.' },
-      { n:10, t:'    <span class="kw">else if</span> (argc > <span class="num">2</span>) { <span class="ty">std::cerr</span> &lt;&lt; <span class="str">"Usage:..."</span>; <span class="kw">return</span> <span class="num">1</span>; }', ex:'More than 2 args is invalid. Print usage to stderr, return 1 (non-zero = error).' },
-      { n:11, t:'', ex:null },
-      { n:12, t:'    <span class="fn">signal</span>(<span class="def">SIGPIPE</span>, <span class="def">SIG_IGN</span>);', ex:'MANDATORY first line. Without this: if a client disconnects and you send() to their dead socket, SIGPIPE kills your entire server. SIG_IGN = ignore the signal, send() just returns -1 instead.' },
-      { n:13, t:'', ex:null },
-      { n:14, t:'    <span class="cmt">/* Phase 0: ConfigParser (Mehdi) — uncomment Week 2 Sat Apr 12</span>', ex:'When Mehdi\'s ConfigParser is ready, remove this comment block:' },
-      { n:15, t:'    <span class="cmt"> * ConfigParser parser;</span>', ex:'Create a parser instance. No state — just a namespace for the parse() method.' },
-      { n:16, t:'    <span class="cmt"> * std::vector&lt;ServerConfig&gt; configs = parser.parse(config_path);</span>', ex:'Run the parser. Returns a vector of ServerConfig. If the file is invalid, parse() will throw or exit(1).' },
-      { n:17, t:'    <span class="cmt"> * if (configs.empty()) { cerr &lt;&lt; "Error"; return 1; } */</span>', ex:'Guard against empty config. An empty vector means no server was defined — abort.' },
+      { n:1,  t:'<span class="pp">#ifndef</span> <span class="def">SERVER_HPP</span>', ex:'Header guard.' },
+      { n:2,  t:'<span class="pp">#define</span> <span class="def">SERVER_HPP</span>', ex:null },
+      { n:3,  t:'<span class="cmt">/**</span>', ex:null },
+      { n:4,  t:' <span class="cmt">* @par Grade 0 Rules — ANY violation = instant 0</span>', ex:'These are absolute. Even one violation ends the evaluation immediately.' },
+      { n:5,  t:' <span class="cmt">* 1. Exactly ONE epoll_wait() in entire codebase</span>', ex:'grep -rn "epoll_wait|poll|select|kqueue" src/ | wc -l → must output exactly 1. Two epoll_waits = grade 0.' },
+      { n:6,  t:' <span class="cmt">* 2. ONE recv() AND ONE send() per client per epoll_wait()</span>', ex:'After epoll fires EPOLLIN, call recv() exactly once. Never loop reading. Go back to epoll_wait.' },
+      { n:7,  t:' <span class="cmt">* 3. NEVER check errno after recv/send/read/write</span>', ex:'if (n < 0 && errno == EAGAIN) → GRADE 0. Correct: if (n == 0) close. if (n < 0) close.' },
+      { n:8,  t:' <span class="cmt">* 4. Check BOTH 0 AND -1 after every recv/send</span>', ex:'0 = client disconnected cleanly. -1 = error. Both must call closeClient(fd).' },
+      { n:9,  t:' <span class="cmt">* 5. fcntl(O_NONBLOCK) IMMEDIATELY after every accept()</span>', ex:'Without this, one slow client calling recv() would block the entire server.' },
+      { n:10, t:' <span class="cmt">*/</span>', ex:null },
+      { n:11, t:'<span class="pp">#include</span> <span class="str">"../../include/WebservContracts.hpp"</span>', ex:null },
+      { n:12, t:'', ex:null },
+      { n:13, t:'<span class="kw">class</span> <span class="ty">Server</span> {', ex:'The top-level server class. One instance runs the whole server for the lifetime of the program.' },
+      { n:14, t:'<span class="kw">public</span>:', ex:null },
+      { n:15, t:'    <span class="fn">Server</span>(<span class="kw">const</span> <span class="ty">std::vector</span>&lt;<span class="ty">ServerConfig</span>&gt;&amp; configs);', ex:'Constructor. Takes the vector from Mehdi\'s ConfigParser. Calls setupSockets() internally.' },
+      { n:16, t:'    ~<span class="fn">Server</span>();', ex:'Destructor. Closes epoll fd and all listening sockets.' },
+      { n:17, t:'    <span class="kw">void</span> <span class="fn">run</span>();', ex:'Called from main.cpp. Enters the infinite epoll_wait() loop. Calls setupSockets() then epollLoop().' },
       { n:18, t:'', ex:null },
-      { n:19, t:'    <span class="cmt">/* Phase 1: Server / epoll loop (Ayman) — uncomment Week 2 Sat</span>', ex:'When Ayman\'s Server is ready:' },
-      { n:20, t:'    <span class="cmt"> * Server server(configs);</span>', ex:'Construct the Server with the parsed configs. Constructor stores them for later use.' },
-      { n:21, t:'    <span class="cmt"> * server.run(); */</span>', ex:'Blocking call. Enters the infinite epoll_wait() loop. The server runs until SIGINT (Ctrl+C) or a fatal error.' },
+      { n:19, t:'    <span class="kw">std::string</span> <span class="fn">generate_autoindex</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; dir_path,', ex:'Produces an HTML directory listing page. Called by Youssef\'s router when autoindex=true.' },
+      { n:20, t:'                                   <span class="kw">const</span> <span class="ty">std::string</span>&amp; uri);', ex:'uri is used for the <a href> links in the listing. dir_path is the filesystem path to read.' },
+      { n:21, t:'', ex:null },
+      { n:22, t:'<span class="kw">private</span>:', ex:null },
+      { n:23, t:'    <span class="kw">int</span>                           _epfd;', ex:'The epoll instance FD. Created by epoll_create1(0) once. This is the "hub" that monitors all client FDs.' },
+      { n:24, t:'    <span class="ty">std::vector</span>&lt;<span class="ty">ServerConfig</span>&gt;   _configs;', ex:'All parsed server configs from Mehdi\'s ConfigParser. Ayman reads ports to bind. Also stored here so readClient() can pass the right config to the parser.' },
+      { n:25, t:'    <span class="ty">std::vector</span>&lt;<span class="kw">int</span>&gt;            _listen_fds;', ex:'One listening FD per server{} block. Each FD is bound to a different port.' },
+      { n:26, t:'    <span class="ty">std::map</span>&lt;<span class="kw">int</span>,<span class="ty">ClientData</span>&gt;   _clients;', ex:'Maps client_fd → ClientData. Every accepted connection gets a ClientData entry.' },
+      { n:27, t:'', ex:null },
+      { n:28, t:'    <span class="kw">void</span> <span class="fn">setupSockets</span>();', ex:'Called once at startup. For each ServerConfig: socket() → setsockopt(SO_REUSEADDR) → bind() → listen() → epoll_ctl(EPOLLIN). Fills _listen_fds.' },
+      { n:29, t:'    <span class="kw">void</span> <span class="fn">epollLoop</span>();', ex:'The infinite event loop. Calls epoll_wait() → iterates ready events → dispatches to accept/read/write/close.' },
+      { n:30, t:'    <span class="kw">void</span> <span class="fn">acceptClient</span>(<span class="kw">int</span> lfd, <span class="kw">int</span> sidx);', ex:'Called when epoll fires on a listen_fd. accept() → fcntl(O_NONBLOCK) → epoll_ctl(EPOLLIN) → _clients[fd] = ClientData().' },
+      { n:31, t:'    <span class="kw">void</span> <span class="fn">readClient</span>(<span class="kw">int</span> fd);', ex:'Called when EPOLLIN fires on a client_fd. recv() → append to recv_buffer → call Mehdi\'s HttpParser::parse() → if is_complete: dispatch to Youssef\'s Router.' },
+      { n:32, t:'    <span class="kw">void</span> <span class="fn">writeClient</span>(<span class="kw">int</span> fd);', ex:'Called when EPOLLOUT fires. send() the send_buffer with bytes_sent offset. If partial: track offset and wait for next EPOLLOUT.' },
+      { n:33, t:'    <span class="kw">void</span> <span class="fn">closeClient</span>(<span class="kw">int</span> fd);', ex:'Closes the socket FD, removes from epoll, erases from _clients. Called on recv()=0, recv()<0, or EPOLLERR/EPOLLHUP.' },
+      { n:34, t:'    <span class="kw">void</span> <span class="fn">checkCgiTimeouts</span>();', ex:'Sweeps all _clients. For each with cgi_pid != 0: waitpid(WNOHANG) to reap finished children. If time(NULL)-cgi_start > 5s: kill(pid, SIGTERM) + respond 504.' },
+      { n:35, t:'};', ex:null },
+      { n:36, t:'<span class="pp">#endif</span>', ex:null },
     ]
   },
 
-  evalConf: {
-    path: 'config/eval_default.conf',
-    title: 'eval_default<span class="purple">.conf</span>',
-    tags: [{ t:'All Modules', c:'purple' },{ t:'Eval Config', c:'green' },{ t:'Linux Paths Only', c:'orange' }],
-    abstract: `The configuration file used at evaluation. Every feature the evaluator tests must work with this exact file.<br><br>
-<strong>Critical rule:</strong> CGI binary paths must be <strong>Linux paths</strong> (<code>/usr/bin/php-cgi</code>). If you hardcode a Homebrew Mac path (<code>/opt/homebrew/...</code>), every CGI request returns 502 on the evaluator's machine — they clone your repo and use your config as-is.`,
-    connections: [
-      { who:'⚙️ Mehdi', role:'ConfigParser reads this file', class:'blue' }
-    ],
+  // ── Server.cpp (stub) ──────────────────────────────────────────────────────
+  serverCpp: {
+    path: 'src/server/Server.cpp',
+    title: 'Server<span class="teal">.cpp</span>',
+    tags: [{ t:'🛡️ Ayman', c:'teal' },{ t:'Week 2-4', c:'teal' }],
+    abstract: `Ayman's implementation. Currently a stub with the constructor and destructor. The full implementation includes: setupSockets() which calls bind() for each port from ConfigParser, and epollLoop() which is the non-blocking I/O heart.<br><br>
+<strong>Mehdi's integration point:</strong> In <code>readClient()</code>, Ayman calls <code>_parser.parse(cd.recv_buffer, _configs[cd.server_idx].max_body_size, cd.request)</code> — then checks <code>cd.request.is_complete</code> and <code>cd.request.error_code</code>.`,
+    connections: [{ who:'🛡️ Ayman', role:'implements', class:'teal' }],
     code: [
-      { n:1,  t:'<span class="kw">server</span> {', ex:'Opening brace of server block. Your ConfigParser increments depth to 1 when it sees this.' },
-      { n:2,  t:'    <span class="fn">listen</span>       <span class="num">8080</span>;', ex:'Port 8080. Mehdi parses this → ServerConfig.port = 8080. Ayman binds a socket to this port.' },
-      { n:3,  t:'    <span class="fn">host</span>         <span class="str">0.0.0.0</span>;', ex:'"0.0.0.0" = listen on all network interfaces. "127.0.0.1" = localhost only. Use 0.0.0.0 for eval so curl from any interface works.' },
-      { n:4,  t:'    <span class="fn">server_name</span>  <span class="str">site1.local</span>;', ex:'Virtual host name. When a browser sends Host: site1.local, Ayman matches it to this ServerConfig.' },
-      { n:5,  t:'    <span class="fn">error_page</span>   <span class="num">404</span> <span class="str">./www/errors/404.html</span>;', ex:'Custom 404 page. If Youssef cannot find a file, instead of a plain "404 Not Found", he serves this HTML file. Mehdi stores this in error_pages[404].' },
-      { n:6,  t:'    <span class="fn">client_max_body_size</span> <span class="num">10m</span>;', ex:'"10m" = 10 megabytes = 10*1024*1024 = 10,485,760 bytes. Your parseBodySize() must handle M, K, and bare-number suffixes. Invalid suffix → exit(1).' },
-      { n:7,  t:'', ex:null },
-      { n:8,  t:'    <span class="kw">location</span> / {', ex:'Default location block. Matches any URI not matched by a more specific block. Your LocationSorter puts "/" last (length=1).' },
-      { n:9,  t:'        <span class="fn">root</span>       <span class="str">./www/site1</span>;', ex:'Filesystem root for this location. URI "/index.html" maps to "./www/site1/index.html" on disk.' },
-      { n:10, t:'        <span class="fn">index</span>      <span class="str">index.html</span>;', ex:'When URI is "/" (a directory), try serving "{root}/index.html". If not found and autoindex: on → call generate_autoindex().' },
-      { n:11, t:'        <span class="fn">methods</span>    <span class="str">GET HEAD</span>;', ex:'Only GET and HEAD allowed here. A POST to "/" → 405 Method Not Allowed + Allow: GET, HEAD header.' },
-      { n:12, t:'        <span class="fn">autoindex</span>  <span class="str">off</span>;', ex:'No directory listing. If "/" is a directory with no index.html → 403 or 404. Set to "on" to enable Ayman\'s generate_autoindex().' },
-      { n:13, t:'    }', ex:'End of location block. Depth goes back to 1.' },
-      { n:14, t:'', ex:null },
-      { n:15, t:'    <span class="kw">location</span> /upload/ {', ex:'Upload location. Matched only for URIs starting with /upload/. Longer prefix than "/" so LocationSorter puts this first.' },
-      { n:16, t:'        <span class="fn">methods</span>    <span class="str">GET POST DELETE</span>;', ex:'Allow all three methods for uploads: GET to retrieve, POST to upload, DELETE to remove.' },
-      { n:17, t:'        <span class="fn">upload_store</span> <span class="str">./www/upload</span>;', ex:'Where POST bodies get saved to disk. Youssef\'s POST executor writes to upload_store/filename.' },
-      { n:18, t:'        <span class="fn">autoindex</span>  <span class="str">on</span>;', ex:'Show directory listing for /upload/ — the eval sheet tests this to verify the file was actually uploaded.' },
-      { n:19, t:'    }', ex:null },
+      { n:1,  t:'<span class="cmt">/** @file Server.cpp @author Ayman */</span>', ex:null },
+      { n:2,  t:'<span class="pp">#include</span> <span class="str">"Server.hpp"</span>', ex:null },
+      { n:3,  t:'', ex:null },
+      { n:4,  t:'<span class="fn">Server</span>::<span class="fn">Server</span>(<span class="kw">const</span> <span class="ty">std::vector</span>&lt;<span class="ty">ServerConfig</span>&gt;&amp; configs)', ex:'Constructor stores Mehdi\'s parsed configs. Calls setupSockets() to bind all ports.' },
+      { n:5,  t:'    : _epfd(<span class="op">-</span><span class="num">1</span>)', ex:'_epfd initialized to -1 (invalid). Will be set to valid FD by epoll_create1().' },
+      { n:6,  t:'    , _configs(configs)', ex:'Deep copy of the vector. Ayman owns this data for the server lifetime.' },
+      { n:7,  t:'{', ex:null },
+      { n:8,  t:'    <span class="cmt">/* TODO Ayman: setupSockets(); */</span>', ex:'For each _configs[i]: socket() → setsockopt(SO_REUSEADDR) → bind(port) → listen(BACKLOG) → epoll_ctl(EPOLLIN).' },
+      { n:9,  t:'}', ex:null },
+      { n:10, t:'', ex:null },
+      { n:11, t:'<span class="fn">Server</span>::~<span class="fn">Server</span>()', ex:'Destructor cleans up all FDs.' },
+      { n:12, t:'{', ex:null },
+      { n:13, t:'    <span class="cmt">/* TODO Ayman: close(_epfd); close all listen_fds; */</span>', ex:'close() every FD in _listen_fds. close() _epfd. System reclaims all socket resources.' },
+      { n:14, t:'}', ex:null },
+      { n:15, t:'', ex:null },
+      { n:16, t:'<span class="kw">void</span> <span class="fn">Server</span>::<span class="fn">run</span>()', ex:'Called from main.cpp: server.run(); Blocking — enters epoll loop and never returns normally.' },
+      { n:17, t:'{', ex:null },
+      { n:18, t:'    <span class="cmt">/* TODO Ayman: epollLoop(); */</span>', ex:'epollLoop() calls epoll_wait() in an infinite loop. Returns only on fatal error.' },
+      { n:19, t:'}', ex:null },
       { n:20, t:'', ex:null },
-      { n:21, t:'    <span class="kw">location</span> /cgi-bin/ {', ex:'CGI handler location. Any file ending in .py or .php triggers fork/execve.' },
-      { n:22, t:'        <span class="fn">root</span>       <span class="str">./cgi-bin</span>;', ex:'Filesystem directory containing CGI scripts.' },
-      { n:23, t:'        <span class="fn">methods</span>    <span class="str">GET POST</span>;', ex:'CGI accepts GET (with QUERY_STRING) and POST (with body via stdin pipe).' },
-      { n:24, t:'        <span class="fn">cgi_ext</span>    <span class="str">.py</span>;', ex:'File extension that triggers CGI. ".py" → use python3 interpreter.' },
-      { n:25, t:'        <span class="fn">cgi_binary</span> <span class="str">/usr/bin/python3</span>;', ex:'MUST be this exact Linux path. The evaluator runs on Ubuntu. "/opt/homebrew/bin/python3" = 502 on their machine.' },
-      { n:26, t:'    }', ex:null },
-      { n:27, t:'}', ex:'End of server block. Depth back to 0. LocationSorter runs here in ConfigParser.' },
+      { n:21, t:'<span class="cmt">/* readClient() — where Mehdi\'s parse() is called:</span>', ex:'Integration point: after recv() appends to recv_buffer, Ayman calls parse().' },
+      { n:22, t:' <span class="cmt">* void Server::readClient(int fd) {</span>', ex:null },
+      { n:23, t:' <span class="cmt">*   char buf[BUFFER_SIZE];</span>', ex:'4096-byte stack buffer for recv().' },
+      { n:24, t:' <span class="cmt">*   int n = recv(fd, buf, BUFFER_SIZE, 0);</span>', ex:'One recv() per epoll_wait() — Grade 0 rule.' },
+      { n:25, t:' <span class="cmt">*   if (n <= 0) { closeClient(fd); return; }</span>', ex:'0 = peer closed connection. -1 = error. Both = close.' },
+      { n:26, t:' <span class="cmt">*   cd.recv_buffer.append(buf, n);</span>', ex:'Accumulate bytes. Multiple recv() calls may be needed to get the full request.' },
+      { n:27, t:' <span class="cmt">*   _parser.parse(cd.recv_buffer, cfg.max_body_size, cd.request);</span>', ex:'THIS IS WHERE MEHDI\'S CODE RUNS. Every recv() triggers a parse attempt.' },
+      { n:28, t:' <span class="cmt">*   if (cd.request.error_code != 0) { /* send error */ return; }</span>', ex:'Mehdi set 400/411/413. Ayman skips routing and sends error response directly.' },
+      { n:29, t:' <span class="cmt">*   if (cd.request.is_complete) { /* route to Youssef */ }</span>', ex:'Mehdi set is_complete=true. Ayman calls Router::route(cd.request, cfg).' },
+      { n:30, t:' <span class="cmt">* }</span>', ex:null },
+      { n:31, t:' <span class="cmt">*/</span>', ex:null },
     ]
   },
 
-  const: {
-    path: 'include/const.hpp',
-    title: 'const<span class="purple">.hpp</span>',
-    tags: [{ t:'All Modules', c:'purple' },{ t:'System Headers', c:'green' },{ t:'C++98 Only', c:'orange' }],
-    abstract: `The central header that every other header includes. Three categories: <strong>System headers</strong> (Linux-specific — no kqueue/epoll for cross-platform), <strong>C++ STL includes</strong>, and <strong>project-wide macros</strong> (HTTP status codes, buffer sizes, terminal colors).<br><br>
-Note the <code>#define</code> aliases replacing <code>std::</code> prefixes. This is a style choice — use <code>vector</code> instead of <code>std::vector</code> throughout the project. Consistent with existing code style.`,
-    connections: [
-      { who:'⚙️ Mehdi', role:'reads STATUS_* macros, BUFFER_SIZE', class:'blue' }
-    ],
-    code: [
-      { n:1,  t:'<span class="cmt">// System Headers — Linux only (Ubuntu 22/24)</span>', ex:'Only POSIX-compatible headers here. sys/epoll.h is Linux-only but the project MUST run on Linux. No sys/event.h — that is kqueue (macOS only).' },
-      { n:2,  t:'<span class="pp">#include</span> <span class="str">&lt;sys/epoll.h&gt;</span>  <span class="cmt">// LINUX ONLY — needed for epoll</span>', ex:'Linux I/O multiplexing. NOT available on macOS. Since you develop on Linux, this is fine. The evaluation machine is Ubuntu.' },
-      { n:3,  t:'<span class="pp">#include</span> <span class="str">&lt;sys/socket.h&gt;</span> <span class="cmt">// socket, bind, listen, accept</span>', ex:'Core socket syscalls. POSIX — works on Linux and macOS.' },
-      { n:4,  t:'<span class="pp">#include</span> <span class="str">&lt;fcntl.h&gt;</span>      <span class="cmt">// fcntl(O_NONBLOCK)</span>', ex:'File control operations. fcntl(fd, F_SETFL, O_NONBLOCK) is mandatory after every accept().' },
-      { n:5,  t:'', ex:null },
-      { n:6,  t:'<span class="pp">#define</span> <span class="def">BUFFER_SIZE</span>       <span class="num">4096</span>', ex:'Standard recv() buffer size. 4KB per recv() call. Never read more than this in one call.' },
-      { n:7,  t:'<span class="pp">#define</span> <span class="def">CGI_TIMEOUT_SEC</span>   <span class="num">5</span>', ex:'If a CGI script takes more than 5 seconds: kill it and respond 504 Gateway Timeout.' },
-      { n:8,  t:'<span class="pp">#define</span> <span class="def">STATUS_413</span>        <span class="str">"413 Content Too Large"</span>', ex:'Mehdi sets error_code=413 when Content-Length > max_body_size. Ayman/Youssef uses this macro in the response line.' },
-      { n:9,  t:'<span class="pp">#define</span> <span class="def">STATUS_411</span>        <span class="str">"411 Length Required"</span>', ex:'POST with no Content-Length and no Transfer-Encoding. Mehdi sets error_code=411.' },
-      { n:10, t:'<span class="pp">#define</span> <span class="def">CRLF2</span>             <span class="str">"\\r\\n\\r\\n"</span>', ex:'The header/body boundary marker. Your HttpParser uses raw_buffer.find(CRLF2) as the first step.' },
-      { n:11, t:'<span class="pp">#define</span> <span class="def">vector</span>            <span class="ty">std::vector</span>', ex:'Style alias. Lets you write "vector&lt;string&gt;" instead of "std::vector&lt;std::string&gt;". All code in this project uses these aliases.' },
-    ]
-  },
-
+  // ── Router.hpp ─────────────────────────────────────────────────────────────
   routerHpp: {
     path: 'src/router/Router.hpp',
     title: 'Router<span class="yellow">.hpp</span>',
@@ -879,20 +1099,162 @@ Note the <code>#define</code> aliases replacing <code>std::</code> prefixes. Thi
       { who:'🔧 Youssef', role:'Router produces RouterDirective', class:'yellow' }
     ],
     code: [
-      { n:1,  t:'<span class="cmt">// INPUT:  HttpRequest  ← Mehdi fills this</span>', ex:'The Router reads method, uri, headers["host"], headers["cookie"], server_idx, query_string — all from your parser output.' },
-      { n:2,  t:'<span class="cmt">// OUTPUT: RouterDirective ← Youssef produces this</span>', ex:'The directive tells the executor: serve file at this path, or upload to this dir, or run this CGI binary, or redirect, or error.' },
-      { n:3,  t:'', ex:null },
-      { n:4,  t:'<span class="cmt">// Phase 3 routing algorithm:</span>', ex:'Step by step:' },
-      { n:5,  t:'<span class="cmt">// 1. Virtual host selection via Host header</span>', ex:'headers["host"] (your lowercase key) → match server_name → pick ServerConfig. This is WHY lowercase matters: if you stored "Host", Youssef\'s lookup fails silently.' },
-      { n:6,  t:'<span class="cmt">// 2. Longest-prefix location match</span>', ex:'Linear scan of server.locations (sorted longest-first by Mehdi\'s sort). First match wins. URL="/cgi-bin/foo.py" → matches "/cgi-bin/" not "/".' },
-      { n:7,  t:'<span class="cmt">// 3. Method check → 405 if not in location.methods</span>', ex:'Your HttpRequest.method ("GET") must be in location.methods (["GET","POST"]). Case-sensitive comparison. You parse method as uppercase — Youssef stores methods as uppercase in config.' },
-      { n:8,  t:'<span class="cmt">// 4. Path traversal sanitization via realpath()</span>', ex:'If URI contains /../ patterns: realpath() resolves the absolute path. If result doesn\'t start with location.root → 403 Forbidden (path escape attempt).' },
-      { n:9,  t:'<span class="cmt">// 5. URL decode %XX sequences</span>', ex:'"%20" → space. "%2E%2E%2F" → "../". Must decode before realpath() and stat() calls for correct file lookup.' },
-      { n:10, t:'<span class="cmt">// 6. stat() the resolved path → decide: file / directory / CGI</span>', ex:'stat() returns file type. S_ISREG: regular file. S_ISDIR: directory (check index, autoindex). Then check cgi_ext match.' },
+      { n:1,  t:'<span class="pp">#ifndef</span> <span class="def">ROUTER_HPP</span>', ex:'Header guard.' },
+      { n:2,  t:'<span class="pp">#define</span> <span class="def">ROUTER_HPP</span>', ex:null },
+      { n:3,  t:'<span class="cmt">/**</span>', ex:null },
+      { n:4,  t:' <span class="cmt">* @par Algorithm: Longest-Prefix Match</span>', ex:'Locations are pre-sorted longest-prefix first by ConfigParser. matchLocation() does a linear scan — first match wins.' },
+      { n:5,  t:' <span class="cmt">* matchLocation() does a linear scan — first match wins.</span>', ex:'O(n) where n = number of location blocks (always tiny, < 20). Sorting in ConfigParser makes this trivially safe.' },
+      { n:6,  t:' <span class="cmt">*</span>', ex:null },
+      { n:7,  t:' <span class="cmt">* @par Algorithm: URL Percent-Decode</span>', ex:'"%20" → space. "%2E%2E%2F" → "../". Must decode BEFORE path traversal check.' },
+      { n:8,  t:' <span class="cmt">* "/my%20file.txt" → "/my file.txt"</span>', ex:null },
+      { n:9,  t:' <span class="cmt">*</span>', ex:null },
+      { n:10, t:' <span class="cmt">* @par CGI envp Builder</span>', ex:'The envp transformation: "content-type" → "HTTP_CONTENT_TYPE=text/html".' },
+      { n:11, t:' <span class="cmt">* "content-type" → "HTTP_CONTENT_TYPE=text/html"</span>', ex:'Step 1: uppercase all. Step 2: replace - with _. Step 3: prepend HTTP_. This is WHY header keys must be lowercase.' },
+      { n:12, t:' <span class="cmt">*/</span>', ex:null },
+      { n:13, t:'<span class="pp">#include</span> <span class="str">"../../include/WebservContracts.hpp"</span>', ex:null },
+      { n:14, t:'', ex:null },
+      { n:15, t:'<span class="kw">class</span> <span class="ty">Router</span> {', ex:'Youssef\'s routing engine. Reads HttpRequest + ServerConfig, produces RouterDirective.' },
+      { n:16, t:'<span class="kw">public</span>:', ex:null },
+      { n:17, t:'    <span class="ty">RouterDirective</span> <span class="fn">route</span>(<span class="kw">const</span> <span class="ty">HttpRequest</span>&amp; req,', ex:'THE PUBLIC API. Takes Mehdi\'s filled HttpRequest. is_complete must be true before calling this.' },
+      { n:18, t:'                          <span class="kw">const</span> <span class="ty">ServerConfig</span>&amp; config);', ex:'The ServerConfig for this connection (selected by server_idx). Contains error_pages, locations, max_body_size.' },
+      { n:19, t:'', ex:null },
+      { n:20, t:'<span class="kw">private</span>:', ex:'Private routing helpers.' },
+      { n:21, t:'    <span class="kw">const</span> <span class="ty">LocationBlock</span>* <span class="fn">matchLocation</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; uri,', ex:'Linear scan of locs[] (sorted longest-first by Mehdi\'s ConfigParser). Returns pointer to first match. Never nullptr for well-formed config (must have "/" location).' },
+      { n:22, t:'                                       <span class="kw">const</span> <span class="ty">std::vector</span>&lt;<span class="ty">LocationBlock</span>&gt;&amp; locs);', ex:'Uses req.uri (Mehdi\'s field). "/cgi-bin/foo.py" → matches "/cgi-bin/" block.' },
+      { n:23, t:'    <span class="kw">bool</span>        <span class="fn">checkMethod</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; method,', ex:'Returns true if method is in allowed vector. Case-sensitive: "GET" vs location method "GET". Mehdi stores uppercase method — Youssef stores uppercase in config too.' },
+      { n:24, t:'                             <span class="kw">const</span> <span class="ty">std::vector</span>&lt;<span class="ty">std::string</span>&gt;&amp; allowed);', ex:null },
+      { n:25, t:'    <span class="ty">std::string</span> <span class="fn">urlDecode</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; uri);', ex:'Decodes %XX sequences. Called before stat() and realpath(). "/my%20file" → "/my file". Must handle %2E%2E%2F = "../" (traversal attempt).' },
+      { n:26, t:'    <span class="kw">bool</span>        <span class="fn">hasPathTraversal</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; path);', ex:'After realpath(): checks if result starts with location.root. If not: directory traversal attack → 403 Forbidden.' },
+      { n:27, t:'    <span class="ty">std::string</span> <span class="fn">resolvePath</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; root,', ex:'Combines root + uri - prefix into a filesystem path. "/var/www" + "/index.html" - "/" = "/var/www/index.html".' },
+      { n:28, t:'                             <span class="kw">const</span> <span class="ty">std::string</span>&amp; uri,', ex:null },
+      { n:29, t:'                             <span class="kw">const</span> <span class="ty">std::string</span>&amp; prefix);', ex:null },
+      { n:30, t:'};', ex:null },
+      { n:31, t:'<span class="pp">#endif</span>', ex:null },
     ]
   },
 
-  // Concept pages
+  // ── main.cpp ───────────────────────────────────────────────────────────────
+  mainCpp: {
+    path: 'main.cpp',
+    title: 'main<span class="purple">.cpp</span>',
+    tags: [{ t:'All Modules', c:'purple' },{ t:'Entry Point', c:'green' },{ t:'Uncomment As Modules Complete', c:'orange' }],
+    abstract: `The server entry point. Current state: <strong>stub</strong> — just parses argc/argv and prints a banner. Both ConfigParser and Server are commented out waiting for their respective modules to complete.<br><br>
+<strong>Startup sequence:</strong> Phase 0 (Mehdi's ConfigParser) → Phase 1 (Ayman's Server.run()). ConfigParser must merge first (Apr 12) before main.cpp can be wired.`,
+    connections: [
+      { who:'⚙️ Mehdi', role:'ConfigParser.parse() called here', class:'blue' },
+      { who:'→', class:'arrow' },
+      { who:'🛡️ Ayman', role:'Server.run() called here', class:'teal' }
+    ],
+    code: [
+      { n:1,  t:'<span class="cmt">/**</span>', ex:null },
+      { n:2,  t:' <span class="cmt">* @file main.cpp — Webserv Entry Point</span>', ex:null },
+      { n:3,  t:' <span class="cmt">* Startup: Phase 0: Parse config → Phase 1: Start epoll loop</span>', ex:null },
+      { n:4,  t:' <span class="cmt">* @note SIGPIPE must be ignored at startup</span>', ex:'Without signal(SIGPIPE, SIG_IGN): sending to a disconnected client KILLS THE ENTIRE SERVER.' },
+      { n:5,  t:' <span class="cmt">*/</span>', ex:null },
+      { n:6,  t:'<span class="pp">#include</span> <span class="str">"include/WebservContracts.hpp"</span>', ex:'Pulls in all structs, system headers, and macros. Everything the main needs.' },
+      { n:7,  t:'', ex:null },
+      { n:8,  t:'<span class="cmt">/* TODO: uncomment as modules complete</span>', ex:'These two includes are commented until ConfigParser and Server are ready to compile without errors.' },
+      { n:9,  t:'<span class="cmt">#include "src/config/ConfigParser.hpp"</span>', ex:'Uncomment Saturday Apr 12 when Mehdi\'s ConfigParser is merged into main.' },
+      { n:10, t:'<span class="cmt">#include "src/server/Server.hpp" */</span>', ex:'Uncomment Friday Apr 25 when Ayman\'s Server is merged.' },
+      { n:11, t:'', ex:null },
+      { n:12, t:'<span class="kw">int</span> <span class="fn">main</span>(<span class="kw">int</span> argc, <span class="kw">char</span> **argv)', ex:'Standard C++ entry point. argc = argument count, argv = argument values. argv[0] = "./webserv", argv[1] = the config path.' },
+      { n:13, t:'{', ex:null },
+      { n:14, t:'    <span class="ty">std::string</span> config_path = <span class="str">"config/eval_default.conf"</span>;', ex:'Default config file path if none provided. The eval machine uses this exact path. Never hardcode a home directory path.' },
+      { n:15, t:'    <span class="kw">if</span> (argc == <span class="num">2</span>) config_path = argv[<span class="num">1</span>];', ex:'If the user runs "./webserv myconfig.conf", use that instead.' },
+      { n:16, t:'    <span class="kw">else if</span> (argc &gt; <span class="num">2</span>) { <span class="ty">std::cerr</span> &lt;&lt; <span class="str">RED</span> &lt;&lt; <span class="str">"Usage:..."</span>; <span class="kw">return</span> <span class="num">1</span>; }', ex:'More than 2 args is invalid. Print usage to stderr, return 1 (non-zero = error).' },
+      { n:17, t:'', ex:null },
+      { n:18, t:'    <span class="fn">signal</span>(<span class="def">SIGPIPE</span>, <span class="def">SIG_IGN</span>);', ex:'MANDATORY first line. Without this: if a client disconnects and you send() to their dead socket, SIGPIPE kills your entire server. SIG_IGN = ignore the signal, send() just returns -1 instead.' },
+      { n:19, t:'', ex:null },
+      { n:20, t:'    <span class="ty">std::cout</span> &lt;&lt; <span class="def">BOLD_GREEN</span> &lt;&lt; <span class="str">"[WEBSERV] "</span> &lt;&lt; <span class="def">SERVER_BANNER</span>', ex:'Prints: [WEBSERV] webserv/1.0 — config/eval_default.conf (in green).' },
+      { n:21, t:'              &lt;&lt; <span class="str">" — "</span> &lt;&lt; config_path &lt;&lt; <span class="def">RESET_COLOR</span> &lt;&lt; <span class="ty">std::endl</span>;', ex:null },
+      { n:22, t:'', ex:null },
+      { n:23, t:'    <span class="cmt">/* Phase 0: ConfigParser (Mehdi) — uncomment Sat Apr 12</span>', ex:'When Mehdi\'s ConfigParser is ready, remove this comment block:' },
+      { n:24, t:'     <span class="cmt">* ConfigParser parser;</span>', ex:'Create a parser instance. No state — just a namespace for the parse() method.' },
+      { n:25, t:'     <span class="cmt">* std::vector&lt;ServerConfig&gt; configs = parser.parse(config_path);</span>', ex:'Run the parser. Returns a vector of ServerConfig. If the file is invalid, parse() will throw or exit(1).' },
+      { n:26, t:'     <span class="cmt">* if (configs.empty()) { cerr &lt;&lt; "Error"; return 1; } */</span>', ex:'Guard against empty config. An empty vector means no server was defined — abort.' },
+      { n:27, t:'', ex:null },
+      { n:28, t:'    <span class="cmt">/* Phase 1: Server / epoll loop (Ayman) — uncomment Week 2 Sat</span>', ex:'When Ayman\'s Server is ready:' },
+      { n:29, t:'     <span class="cmt">* Server server(configs);</span>', ex:'Construct the Server with the parsed configs. Constructor stores them for later use.' },
+      { n:30, t:'     <span class="cmt">* server.run(); */</span>', ex:'Blocking call. Enters the infinite epoll_wait() loop. The server runs until SIGINT (Ctrl+C) or a fatal error.' },
+      { n:31, t:'', ex:null },
+      { n:32, t:'    <span class="ty">std::cout</span> &lt;&lt; <span class="def">BOLD_YELLOW</span> &lt;&lt; <span class="str">"[WEBSERV] Stub main — modules not yet wired"</span>', ex:'Stub message. Remove when both modules are uncommented.' },
+      { n:33, t:'              &lt;&lt; <span class="def">RESET_COLOR</span> &lt;&lt; <span class="ty">std::endl</span>;', ex:null },
+      { n:34, t:'    <span class="kw">return</span> <span class="num">0</span>;', ex:null },
+      { n:35, t:'}', ex:null },
+    ]
+  },
+
+  // ── eval_default.conf ──────────────────────────────────────────────────────
+  evalConf: {
+    path: 'config/eval_default.conf',
+    title: 'eval_default<span class="purple">.conf</span>',
+    tags: [{ t:'All Modules', c:'purple' },{ t:'Eval Config', c:'green' },{ t:'Linux Paths Only', c:'orange' }],
+    abstract: `The configuration file used at evaluation. Every feature the evaluator tests must work with this exact file.<br><br>
+<strong>Critical rule:</strong> CGI binary paths must be <strong>Linux paths</strong> (<code>/usr/bin/php-cgi</code>). If you hardcode a Homebrew Mac path (<code>/opt/homebrew/...</code>), every CGI request returns 502 on the evaluator's machine — they clone your repo and use your config as-is.<br><br>
+<strong>This is what Mehdi's ConfigParser must parse.</strong> Open the <a href="config_explainer.html" style="color:var(--teal)">Config Explainer →</a> to see each directive mapped to its struct field.`,
+    connections: [
+      { who:'⚙️ Mehdi', role:'ConfigParser reads this file', class:'blue' }
+    ],
+    code: [
+      { n:1,  t:'<span class="cmt"># eval_default.conf — Linux paths ONLY</span>', ex:'Comments start with #. Your parser strips everything from # to end of line before processing.' },
+      { n:2,  t:'', ex:null },
+      { n:3,  t:'<span class="kw">server</span> {', ex:'Opening brace of server block. Your ConfigParser increments depth to 1 when it sees this.' },
+      { n:4,  t:'    <span class="fn">listen</span>              <span class="num">8080</span>;', ex:'Port 8080. Mehdi parses this → ServerConfig.port = 8080. Ayman binds a socket to this port.' },
+      { n:5,  t:'    <span class="fn">server_name</span>         <span class="str">site1.local localhost</span>;', ex:'Two names. Your parser should store the first as server_name = "site1.local". Ayman uses Host header matching against this.' },
+      { n:6,  t:'    <span class="fn">client_max_body_size</span> <span class="str">10m</span>;', ex:'"10m" = 10 megabytes = 10*1024*1024 = 10,485,760 bytes. Your parseBodySize() must handle M/m, K/k, and bare-number suffixes. Invalid suffix → exit(1).' },
+      { n:7,  t:'    <span class="fn">root</span>                <span class="str">./www/site1</span>;', ex:'Filesystem root for this server. URI "/index.html" maps to "./www/site1/index.html" on disk.' },
+      { n:8,  t:'    <span class="fn">index</span>               <span class="str">index.html</span>;', ex:'Default file served when the request URI is a directory. Appended to root.' },
+      { n:9,  t:'', ex:null },
+      { n:10, t:'    <span class="fn">error_page</span> <span class="num">400</span>      <span class="str">./www/errors/400.html</span>;', ex:'Custom 400 page. Stored as error_pages[400] = "./www/errors/400.html". Youssef uses this instead of a bare text response.' },
+      { n:11, t:'    <span class="fn">error_page</span> <span class="num">404</span>      <span class="str">./www/errors/404.html</span>;', ex:'Custom 404 page. Stored as error_pages[404] = "./www/errors/404.html".' },
+      { n:12, t:'    <span class="fn">error_page</span> <span class="num">413</span>      <span class="str">./www/errors/413.html</span>;', ex:'Custom 413 page. Mehdi triggers this with error_code=413.' },
+      { n:13, t:'    <span class="fn">error_page</span> <span class="num">500</span>      <span class="str">./www/errors/500.html</span>;', ex:'Internal server error page.' },
+      { n:14, t:'', ex:null },
+      { n:15, t:'    <span class="kw">location</span> / {', ex:'Default location block. Matches any URI not matched by a more specific block. LocationSorter puts "/" last (length=1).' },
+      { n:16, t:'        <span class="fn">methods</span>         <span class="str">GET</span>;', ex:'Only GET allowed here. A POST to "/" → 405 Method Not Allowed.' },
+      { n:17, t:'        <span class="fn">autoindex</span>       <span class="str">off</span>;', ex:'No directory listing. autoindex=false in LocationBlock. If "/" is a directory: serve index.html or 403.' },
+      { n:18, t:'        <span class="fn">index</span>           <span class="str">index.html</span>;', ex:'Location-level index override. loc.index = "index.html".' },
+      { n:19, t:'    }', ex:'End of location block. Depth goes back to 1.' },
+      { n:20, t:'', ex:null },
+      { n:21, t:'    <span class="kw">location</span> /browse/ {', ex:'Auto-index location. prefix="/browse/". Longer than "/" so LocationSorter places it before "/".' },
+      { n:22, t:'        <span class="fn">methods</span>         <span class="str">GET</span>;', ex:null },
+      { n:23, t:'        <span class="fn">autoindex</span>       <span class="str">on</span>;', ex:'autoindex=true. GET /browse/ → generate_autoindex() is called → HTML directory listing.' },
+      { n:24, t:'    }', ex:null },
+      { n:25, t:'', ex:null },
+      { n:26, t:'    <span class="kw">location</span> /upload/ {', ex:'Upload location. prefix="/upload/". Methods include POST and DELETE.' },
+      { n:27, t:'        <span class="fn">methods</span>         <span class="str">POST DELETE</span>;', ex:'Allow POST (upload) and DELETE (remove). Methods stored as loc.methods = ["POST", "DELETE"].' },
+      { n:28, t:'        <span class="fn">upload_store</span>    <span class="str">./www/upload</span>;', ex:'Where POST bodies get saved to disk. loc.upload_store = "./www/upload". Youssef\'s POST executor writes here.' },
+      { n:29, t:'    }', ex:null },
+      { n:30, t:'', ex:null },
+      { n:31, t:'    <span class="kw">location</span> /cgi-bin/ {', ex:'PHP CGI handler. Any .php file in ./cgi-bin triggers fork/execve with /usr/bin/php-cgi.' },
+      { n:32, t:'        <span class="fn">methods</span>         <span class="str">GET POST</span>;', ex:'CGI accepts GET (with QUERY_STRING) and POST (with body via stdin pipe).' },
+      { n:33, t:'        <span class="fn">root</span>            <span class="str">./cgi-bin</span>;', ex:'Filesystem directory containing CGI scripts.' },
+      { n:34, t:'        <span class="fn">cgi_ext</span>         <span class="str">.php</span>;', ex:'File extension that triggers CGI. loc.cgi_ext = ".php".' },
+      { n:35, t:'        <span class="fn">cgi_binary</span>      <span class="str">/usr/bin/php-cgi</span>;', ex:'MUST be this exact Linux path. loc.cgi_binary = "/usr/bin/php-cgi". Wrong path = 502 on evaluator machine.' },
+      { n:36, t:'    }', ex:null },
+      { n:37, t:'', ex:null },
+      { n:38, t:'    <span class="kw">location</span> /cgi-bin/py/ {', ex:'Python CGI handler. Longer prefix "/cgi-bin/py/" overrides "/cgi-bin/" for .py files.' },
+      { n:39, t:'        <span class="fn">methods</span>         <span class="str">GET POST</span>;', ex:null },
+      { n:40, t:'        <span class="fn">root</span>            <span class="str">./cgi-bin</span>;', ex:null },
+      { n:41, t:'        <span class="fn">cgi_ext</span>         <span class="str">.py</span>;', ex:null },
+      { n:42, t:'        <span class="fn">cgi_binary</span>      <span class="str">/usr/bin/python3</span>;', ex:'Use Python 3 interpreter. Linux path only.' },
+      { n:43, t:'    }', ex:null },
+      { n:44, t:'', ex:null },
+      { n:45, t:'    <span class="kw">location</span> /old/ {', ex:'Redirect example. Any request to /old/ gets a 301 redirect to /.' },
+      { n:46, t:'        <span class="fn">return</span> <span class="num">301</span>      /;', ex:'loc.redirect_code = 301, loc.redirect_url = "/". Youssef\'s router returns REDIRECT directive. Ayman sends "Location: /" header.' },
+      { n:47, t:'    }', ex:null },
+      { n:48, t:'}', ex:'End of first server block. Depth back to 0. LocationSorter runs here in ConfigParser.' },
+      { n:49, t:'', ex:null },
+      { n:50, t:'<span class="kw">server</span> {', ex:'Second server block. Different port = different socket. Same machine can serve multiple sites.' },
+      { n:51, t:'    <span class="fn">listen</span>              <span class="num">8081</span>;', ex:'Port 8081. Second ServerConfig. Ayman binds a second socket.' },
+      { n:52, t:'    <span class="fn">server_name</span>         <span class="str">site2.local</span>;', ex:'Different virtual host name. Ayman matches Host: site2.local to this ServerConfig.' },
+      { n:53, t:'    <span class="fn">client_max_body_size</span> <span class="str">1m</span>;', ex:'"1m" = 1048576 bytes. This server has a much smaller body limit than site1.' },
+      { n:54, t:'    <span class="kw">location</span> / { <span class="fn">methods</span> <span class="str">GET</span>; <span class="fn">autoindex</span> <span class="str">on</span>; }', ex:'One-liner location block. Your parser must handle inline syntax too, not just multi-line.' },
+      { n:55, t:'}', ex:'End of second server block. After this, validateConfigs() checks for duplicate ports.' },
+    ]
+  },
+
+  // ── Concept: HTTP Format ───────────────────────────────────────────────────
   httpformat: {
     path: '📖 Key Concept',
     title: 'HTTP Request <span class="blue">Format</span>',
@@ -907,29 +1269,28 @@ Note the <code>#define</code> aliases replacing <code>std::</code> prefixes. Thi
       { n:4,  t:'<span class="cmt">Content-Length: 5\\r\\n</span>', ex:'Number of body bytes. Stored as: headers["content-length"] = "5". You compare this to max_body_size for 413 check.' },
       { n:5,  t:'<span class="cmt">Transfer-Encoding: chunked\\r\\n</span>', ex:'If present: body is chunked. OVERRIDES Content-Length per RFC 7230. You must de-chunk the body with unchunkBody().' },
       { n:6,  t:'<span class="cmt">\\r\\n</span>', ex:'THE HEADER/BODY BOUNDARY. Double CRLF. Your parser: raw_buffer.find("\\r\\n\\r\\n"). Everything before = headers. Everything after = body.' },
-      { n:7,  t:'<span class="cmt">hello</span>', ex:'THE BODY. Only present for POST/PUT. For GET and DELETE: body is empty, there\'s nothing after \\r\\n\\r\\n.' },
+      { n:7,  t:'<span class="cmt">hello</span>', ex:'THE BODY. Only present for POST/PUT. For GET and DELETE: body is empty.' },
       { n:8,  t:'', ex:null },
       { n:9,  t:'<span class="cmt">// Parsing the request line:</span>', ex:'Three parts separated by spaces:' },
       { n:10, t:'<span class="cmt">// "GET /search?q=hello HTTP/1.1"</span>', ex:'Token 0 = method. Token 1 = full URI (includes ?query). Token 2 = version.' },
-      { n:11, t:'<span class="cmt">// method = "GET"</span>', ex:'req.method = "GET". Always uppercase. If unknown method: set error_code=400 (or 501 Not Implemented).' },
+      { n:11, t:'<span class="cmt">// method = "GET"</span>', ex:'req.method = "GET". Always uppercase. If unknown method: set error_code=400.' },
       { n:12, t:'<span class="cmt">// uri = "/search"  (before the ?)</span>', ex:'req.uri = everything before the "?". This is what Youssef passes to stat() for file lookup.' },
       { n:13, t:'<span class="cmt">// query_string = "q=hello"  (after the ?)</span>', ex:'req.query_string = everything after the "?". Youssef puts this directly into CGI QUERY_STRING environment variable.' },
       { n:14, t:'<span class="cmt">// version = "HTTP/1.1"</span>', ex:'req.version = "HTTP/1.1". If "HTTP/1.0": Ayman defaults Connection to close (not keep-alive).' },
     ]
   },
 
+  // ── Concept: Chunked Encoding ──────────────────────────────────────────────
   chunked: {
     path: '📖 Key Concept',
     title: 'Chunked <span class="blue">Encoding</span>',
     tags: [{ t:'⚙️ Mehdi Must Implement', c:'blue' },{ t:'Mandatory for 42 Tester', c:'red' }],
     abstract: `The 42 ubuntu_tester explicitly sends chunked request bodies to test your parser. Without chunked decoding, the tester fails and you lose points.<br><br>
 <strong>Format:</strong> Each chunk has a hex size line, then that many data bytes, then \\r\\n. The final chunk has size 0. Your unchunkBody() must decode this into plain bytes.`,
-    connections: [
-      { who:'⚙️ Mehdi', role:'implements unchunkBody()', class:'blue' }
-    ],
+    connections: [{ who:'⚙️ Mehdi', role:'implements unchunkBody()', class:'blue' }],
     code: [
       { n:1,  t:'<span class="cmt">// What the wire looks like (Transfer-Encoding: chunked):</span>', ex:'After the \\r\\n\\r\\n boundary, the body looks like this:' },
-      { n:2,  t:'<span class="num">5</span><span class="cmt">\\r\\n</span>', ex:'CHUNK SIZE LINE: "5" in hex = 5 bytes. Read until \\r\\n to get the size string, convert with strtoul(s, NULL, 16).' },
+      { n:2,  t:'<span class="num">5</span><span class="cmt">\\r\\n</span>', ex:'CHUNK SIZE LINE: "5" in hex = 5 bytes. Read until \\r\\n to get the size string, convert with strtoul(s, NULL, 16) or hex2size() from utils.hpp.' },
       { n:3,  t:'<span class="str">Hello</span><span class="cmt">\\r\\n</span>', ex:'5 bytes of data: "Hello". Read exactly chunk_size bytes → append to output. Then skip the trailing \\r\\n.' },
       { n:4,  t:'<span class="num">1</span><span class="cmt">\\r\\n</span>', ex:'Next chunk: 1 byte.' },
       { n:5,  t:'<span class="str"> </span><span class="cmt">\\r\\n</span>', ex:'1 byte of data: " " (space). Append to output.' },
@@ -938,17 +1299,17 @@ Note the <code>#define</code> aliases replacing <code>std::</code> prefixes. Thi
       { n:8,  t:'<span class="num">0</span><span class="cmt">\\r\\n</span>', ex:'TERMINAL CHUNK: size=0. This signals the end of the body. Stop the loop.' },
       { n:9,  t:'<span class="cmt">\\r\\n</span>', ex:'Final trailing \\r\\n after the "0" chunk. Skip this too.' },
       { n:10, t:'', ex:null },
-      { n:11, t:'<span class="cmt">// Your unchunkBody() algorithm:</span>', ex:null },
+      { n:11, t:'<span class="cmt">// unchunkBody() full algorithm (from utils.hpp + your impl):</span>', ex:null },
       { n:12, t:'<span class="kw">void</span> <span class="ty">HttpParser</span>::<span class="fn">unchunkBody</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; in, <span class="ty">std::string</span>&amp; out)', ex:'in = raw chunked string. out = decoded plain bytes.' },
       { n:13, t:'{', ex:null },
       { n:14, t:'    <span class="ty">size_t</span> pos = <span class="num">0</span>;', ex:'Current position in the input string.' },
       { n:15, t:'    <span class="kw">while</span> (pos &lt; in.size()) {', ex:'Loop until we reach the end of the input.' },
       { n:16, t:'        <span class="ty">size_t</span> nl = in.find(<span class="str">"\\r\\n"</span>, pos);', ex:'Find the CRLF after the hex size number.' },
-      { n:17, t:'        <span class="kw">if</span> (nl == <span class="ty">std::string</span>::<span class="def">npos</span>) <span class="kw">break</span>;  <span class="cmt">// malformed</span>', ex:'No CRLF found = incomplete/malformed chunked body. Break and handle as error (set error_code=400).' },
+      { n:17, t:'        <span class="kw">if</span> (nl == <span class="ty">std::string</span>::<span class="def">npos</span>) <span class="kw">break</span>; <span class="cmt">// malformed</span>', ex:'No CRLF found = incomplete/malformed chunked body. Break.' },
       { n:18, t:'        <span class="ty">std::string</span> hex = in.substr(pos, nl - pos);', ex:'Extract the hex size string (e.g., "5", "1a", "ff").' },
-      { n:19, t:'        <span class="ty">size_t</span> chunk_size = <span class="fn">strtoul</span>(hex.c_str(), <span class="kw">NULL</span>, <span class="num">16</span>);', ex:'Convert hex string to integer. 16 = hex base. "1a" → 26. DO NOT use atoi() — atoi only handles decimal.' },
-      { n:20, t:'        <span class="kw">if</span> (chunk_size == <span class="num">0</span>) <span class="kw">break</span>; <span class="cmt">// terminal chunk</span>', ex:'Size 0 = end of body. Exit the loop. Decode is complete.' },
-      { n:21, t:'        pos = nl + <span class="num">2</span>;  <span class="cmt">// skip \\r\\n after size</span>', ex:'Move pos past the \\r\\n that follows the hex size line.' },
+      { n:19, t:'        <span class="ty">size_t</span> chunk_size = <span class="fn">hex2size</span>(hex); <span class="cmt">// from utils.hpp</span>', ex:'Convert hex string to integer. hex2size("1a") → 26. DO NOT use atoi() — atoi only handles decimal.' },
+      { n:20, t:'        <span class="kw">if</span> (chunk_size == <span class="num">0</span>) <span class="kw">break</span>; <span class="cmt">// terminal chunk</span>', ex:'Size 0 = end of body. Exit the loop.' },
+      { n:21, t:'        pos = nl + <span class="num">2</span>; <span class="cmt">// skip \\r\\n after size</span>', ex:'Move pos past the \\r\\n that follows the hex size line.' },
       { n:22, t:'        out += in.substr(pos, chunk_size);', ex:'Append exactly chunk_size bytes to the output string.' },
       { n:23, t:'        pos += chunk_size + <span class="num">2</span>; <span class="cmt">// skip data + \\r\\n</span>', ex:'Advance past the data bytes AND the trailing \\r\\n that follows every chunk\'s data.' },
       { n:24, t:'    }', ex:null },
@@ -956,26 +1317,27 @@ Note the <code>#define</code> aliases replacing <code>std::</code> prefixes. Thi
     ]
   },
 
+  // ── Concept: State Machine ─────────────────────────────────────────────────
   statemap: {
     path: '📖 Key Concept',
     title: 'State Machine <span class="blue">Flow</span>',
     tags: [{ t:'All Modules', c:'purple' },{ t:'How The 3 Modules Connect', c:'blue' }],
-    abstract: `The complete picture of how Mehdi's parser, Ayman's event loop, and Youssef's router work together. Every client connection goes through these states in order. Understanding this flow makes your integration decisions obvious.`,
+    abstract: `The complete picture of how Mehdi's parser, Ayman's event loop, and Youssef's router work together. Every client connection goes through these states in order.`,
     connections: [],
     code: [
       { n:1,  t:'<span class="cmt">// CLIENT CONNECTS</span>', ex:'Ayman\'s epoll fires EPOLLIN on the listening socket. accept() returns a new client_fd. fcntl(O_NONBLOCK) is called. ClientData is created with state=READING_HEADERS.' },
       { n:2,  t:'', ex:null },
       { n:3,  t:'<span class="cmt">// STATE 1: READING_HEADERS</span>', ex:'Ayman\'s readClient() calls recv() → appends to ClientData.recv_buffer. Calls Mehdi\'s parse() every time.' },
-      { n:4,  t:' <span class="fn">HttpParser</span>::<span class="fn">parse</span>(recv_buffer, max_body_size, request);', ex:'If \\r\\n\\r\\n not found yet: parse() returns without setting is_complete. Ayman goes back to epoll. Next recv() adds more bytes. Same cycle.' },
+      { n:4,  t:' <span class="fn">HttpParser</span>::<span class="fn">parse</span>(recv_buffer, max_body_size, request);', ex:'If \\r\\n\\r\\n not found yet: parse() returns without setting is_complete. Ayman goes back to epoll. Next recv() adds more bytes.' },
       { n:5,  t:' <span class="cmt">// is_complete? → NO → stay in READING_HEADERS</span>', ex:'Most common path for small requests. The 4KB recv() buffer usually gets the whole request in one call so is_complete becomes true immediately.' },
       { n:6,  t:' <span class="cmt">// is_complete? → YES → next state</span>', ex:'Headers are fully parsed. Method, URI, headers map all filled. Move forward.' },
       { n:7,  t:'', ex:null },
       { n:8,  t:'<span class="cmt">// STATE 2: READING_BODY (only if body exists)</span>', ex:'If GET or DELETE: skip this state (no body). If POST: read Content-Length bytes OR de-chunk the chunked body.' },
-      { n:9,  t:' <span class="cmt">// Transfer-Encoding: chunked → unchunkBody()</span>', ex:'Mehdi\'s unchunkBody() decodes the hex-framed chunks into plain bytes. When terminal chunk (size=0) found: body complete.' },
-      { n:10, t:' <span class="cmt">// Content-Length: N → read exactly N bytes</span>', ex:'Check recv_buffer.size() - hdr_end - 4 >= content_length. If yes: body complete. If no: wait for more recv() calls.' },
+      { n:9,  t:' <span class="cmt">// Transfer-Encoding: chunked → unchunkBody()</span>', ex:'Mehdi\'s unchunkBody() decodes the hex-framed chunks into plain bytes.' },
+      { n:10, t:' <span class="cmt">// Content-Length: N → read exactly N bytes</span>', ex:'Check recv_buffer.size() - hdr_end - 4 >= content_length. If yes: body complete.' },
       { n:11, t:'', ex:null },
       { n:12, t:'<span class="cmt">// ROUTING: Youssef\'s Router runs</span>', ex:'Ayman hands the HttpRequest to Youssef\'s Router. Router returns a RouterDirective (SERVE_STATIC, RUN_CGI, etc.).' },
-      { n:13, t:' <span class="ty">RouterDirective</span> d = Router::route(request, configs[request.server_idx]);', ex:'Router reads your lowercase headers["host"] for virtual hosting. If "host" key is uppercase or mixed-case: virtual hosting silently fails.' },
+      { n:13, t:' <span class="ty">RouterDirective</span> d = Router::route(request, configs[request.server_idx]);', ex:'Router reads your lowercase headers["host"] for virtual hosting. If "host" key is uppercase: virtual hosting silently fails.' },
       { n:14, t:'', ex:null },
       { n:15, t:'<span class="cmt">// STATE 3: EXECUTING_CGI (only for CGI requests)</span>', ex:'Youssef forks a child process. Pipe output FD added to epoll. Ayman monitors it with cgi_stdout_fd. checkCgiTimeouts() sweeps every iteration.' },
       { n:16, t:'', ex:null },
@@ -983,10 +1345,11 @@ Note the <code>#define</code> aliases replacing <code>std::</code> prefixes. Thi
       { n:18, t:'', ex:null },
       { n:19, t:'<span class="cmt">// STATE 5: DONE</span>', ex:'Response sent. Check Connection header (Mehdi stored it as headers["connection"]).' },
       { n:20, t:' <span class="cmt">// "connection: close" or HTTP/1.0 → close(fd), erase ClientData</span>', ex:'HTTP/1.0 defaults to close. HTTP/1.1 defaults to keep-alive.' },
-      { n:21, t:' <span class="cmt">// HTTP/1.1 keep-alive → reset state to READING_HEADERS</span>', ex:'ClientData is reset but fd stays open. Back to the top of the state machine. Same TCP connection, new request.' },
+      { n:21, t:' <span class="cmt">// HTTP/1.1 keep-alive → reset state to READING_HEADERS</span>', ex:'ClientData is reset but fd stays open. Back to the top of the state machine.' },
     ]
   },
 
+  // ── Concept: Iron Contract Guide ──────────────────────────────────────────
   contracts_guide: {
     path: '📖 Key Concept',
     title: 'Iron Contract <span class="purple">Guide</span>',
@@ -998,22 +1361,22 @@ Note the <code>#define</code> aliases replacing <code>std::</code> prefixes. Thi
       { n:2,  t:'<span class="cmt">// Mehdi stores:                   Youssef\'s CGI reads:</span>', ex:null },
       { n:3,  t:'headers[<span class="str">"content-type"</span>]      <span class="cmt">// → "HTTP_CONTENT_TYPE=text/html"</span>', ex:'CGI envp builder: toupper all chars, replace "-" with "_", prepend "HTTP_". "content-type" → "HTTP_CONTENT_TYPE".' },
       { n:4,  t:'headers[<span class="str">"content-length"</span>]    <span class="cmt">// → CONTENT_LENGTH (no HTTP_ prefix)</span>', ex:'Content-length and content-type are special CGI vars. They get CONTENT_LENGTH/CONTENT_TYPE without the HTTP_ prefix.' },
-      { n:5,  t:'headers[<span class="str">"cookie"</span>]           <span class="cmt">// → "HTTP_COOKIE=session_id=abc"</span>', ex:'Youssef reads headers["cookie"] for session validation. If you stored "Cookie": Youssef\'s session lookup fails → 401.' },
+      { n:5,  t:'headers[<span class="str">"cookie"</span>]           <span class="cmt">// → "HTTP_COOKIE=session_id=abc"</span>', ex:'Youssef reads headers["cookie"] for session validation.' },
       { n:6,  t:'headers[<span class="str">"host"</span>]             <span class="cmt">// → virtual host selection</span>', ex:'Youssef strips the port: "localhost:8080" → "localhost". Then matches against server_name in configs.' },
       { n:7,  t:'headers[<span class="str">"transfer-encoding"</span>] <span class="cmt">// → triggers unchunkBody()</span>', ex:'If headers["transfer-encoding"] == "chunked": call unchunkBody() on what\'s after \\r\\n\\r\\n.' },
       { n:8,  t:'', ex:null },
       { n:9,  t:'<span class="cmt">// ─── FIELD CONTRACT ────────────────────────────────────────────────</span>', ex:null },
       { n:10, t:'request.uri           <span class="cmt">// NO query string, NO fragment (#)</span>', ex:'"/search?q=foo#section" → uri="/search". Fragment is never sent to server (browser-only). Query string goes to query_string.' },
-      { n:11, t:'request.query_string  <span class="cmt">// JUST "q=foo" without the ?</span>', ex:'Youssef passes this directly as QUERY_STRING env var to CGI. "curl /cgi/test.py?name=alice" → QUERY_STRING=name=alice.' },
-      { n:12, t:'request.is_complete   <span class="cmt">// Ayman checks this after every parse()</span>', ex:'ONLY set to true when the ENTIRE request (including body) is ready. Ayman\'s state machine stalls until this is true.' },
+      { n:11, t:'request.query_string  <span class="cmt">// JUST "q=foo" without the ?</span>', ex:'Youssef passes this directly as QUERY_STRING env var to CGI.' },
+      { n:12, t:'request.is_complete   <span class="cmt">// Ayman checks this after every parse()</span>', ex:'ONLY set to true when the ENTIRE request (including body) is ready.' },
       { n:13, t:'request.error_code    <span class="cmt">// 0=ok, 400=bad, 411=no-length, 413=big</span>', ex:'Ayman checks this BEFORE routing. If non-zero: Ayman builds an error response immediately, skips Youssef.' },
-      { n:14, t:'request.server_idx    <span class="cmt">// Set by Ayman, READ by Mehdi</span>', ex:'Mehdi reads configs[request.server_idx].max_body_size for the 413 check. Don\'t set this yourself — Ayman sets it on accept().' },
+      { n:14, t:'request.server_idx    <span class="cmt">// Set by Ayman, READ by Mehdi</span>', ex:'Mehdi reads configs[request.server_idx].max_body_size for the 413 check.' },
       { n:15, t:'', ex:null },
       { n:16, t:'<span class="cmt">// ─── C++98 CONSTRAINTS ─────────────────────────────────────────────</span>', ex:'The Makefile uses -std=c++98. These features are BANNED:' },
-      { n:17, t:'<span class="cmt">// ❌ auto x = some_iterator;       → must write full type</span>', ex:'Write: std::map<string,string>::iterator it = headers.begin();' },
-      { n:18, t:'<span class="cmt">// ❌ std::stoi("42")               → C++11 only</span>', ex:'Use: std::strtoul(s.c_str(), NULL, 10). Or std::strtol for signed.' },
+      { n:17, t:'<span class="cmt">// ❌ auto x = some_iterator;       → must write full type</span>', ex:'Write: std::map&lt;string,string&gt;::iterator it = headers.begin();' },
+      { n:18, t:'<span class="cmt">// ❌ std::stoi("42")               → C++11 only</span>', ex:'Use: stoi98(s) from utils.hpp, or std::strtol(s.c_str(), NULL, 10).' },
       { n:19, t:'<span class="cmt">// ❌ [](int x){ return x; }        → lambdas are C++11</span>', ex:'Use functor structs (like LocationSorter) or free functions.' },
-      { n:20, t:'<span class="cmt">// ❌ {1, 2, 3} initializer lists   → C++11 only</span>', ex:'Initialize containers manually: vector<int> v; v.push_back(1);' },
+      { n:20, t:'<span class="cmt">// ❌ {1, 2, 3} initializer lists   → C++11 only</span>', ex:'Initialize containers manually: vector&lt;int&gt; v; v.push_back(1);' },
       { n:21, t:'<span class="cmt">// ✓  size_t i = 0; i < v.size()   → correct (no sign compare)</span>', ex:'Always use size_t for loop indices over containers. int < size_t is a -Wsign-compare warning that -Werror turns into an error.' },
     ]
   }
@@ -1021,13 +1384,13 @@ Note the <code>#define</code> aliases replacing <code>std::</code> prefixes. Thi
 
 // ── RENDER ENGINE ──────────────────────────────────────────────────────────────
 
-function showFile(key) {
+function showFile(key, el) {
   const f = FILES[key];
   if (!f) return;
 
   // Update active tree item
-  document.querySelectorAll('.tree-file').forEach(el => el.classList.remove('active'));
-  event.currentTarget.classList.add('active');
+  document.querySelectorAll('.tree-file').forEach(e => e.classList.remove('active'));
+  if (el) el.classList.add('active');
 
   const center = document.getElementById('center');
   center.innerHTML = '';
@@ -1047,7 +1410,7 @@ function showFile(key) {
   }
 
   // Code lines HTML
-  const linesHtml = f.code.map((line, idx) => {
+  const linesHtml = f.code.map(line => {
     const hasExplain = !!line.ex;
     return `
       <div class="code-line${line.urgent ? ' highlighted':''}" 
@@ -1108,9 +1471,6 @@ function toggleFolder(el) {
 function toggleCard(card) {
   card.classList.toggle('open');
 }
-
-// Auto-open first file
-// showFile('contracts');
 </script>
 </body>
 </html>
