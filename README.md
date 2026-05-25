@@ -1,2 +1,2 @@
-# Webserv
-A custom-built C++ 98 web server designed to handle non-blocking I/O multiplexing. Inspired by Nginx
+# Webserv — see docs/ for Doxygen and team README in TEAM_README.md
+

@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HttpParser — Flow</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0e0f11;--bg2:#161719;--bg3:#1e2024;
+  --border:#2a2d33;--border2:#363a42;
+  --text:#e8eaed;--text2:#9aa0ab;--text3:#5c6370;
+  --teal:#0d9e75;--teal-bg:#0a2e23;--teal-border:#0f6e52;
+  --purple:#7c6ff7;--purple-bg:#1a1740;--purple-border:#4a44b0;
+  --blue:#4a9eed;--blue-bg:#0d1f35;--blue-border:#1e5080;
+  --green:#4caf76;--green-bg:#0d2418;--green-border:#276642;
+  --yellow:#d9a832;--yellow-bg:#2a2010;--yellow-border:#7a5a10;
+  --coral:#e05c3a;--coral-bg:#2e1610;--coral-border:#8a3520;
+  --red:#e05c5c;--red-bg:#2e1010;--red-border:#8a2020;
+  --mono:'JetBrains Mono','Cascadia Code','Fira Code','Consolas',monospace;
+}
+body{background:var(--bg);font-family:var(--mono);color:var(--text);min-height:100vh;padding:48px 24px 80px}
+
+header{text-align:center;margin-bottom:52px}
+header .eyebrow{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--text3);margin-bottom:10px}
+header h1{font-size:26px;font-weight:600;color:var(--text);letter-spacing:-.5px}
+header h1 span{color:var(--teal)}
+header p{font-size:11px;color:var(--text3);margin-top:10px}
+
+.legend{display:flex;gap:20px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.legend-item{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text3)}
+.legend-dot{width:10px;height:10px;border-radius:3px;border:1px solid;flex-shrink:0}
+
+.graph{max-width:720px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:0}
+
+.node{
+  position:relative;border-radius:10px;padding:14px 22px;
+  cursor:pointer;transition:transform .15s,box-shadow .15s;
+  border:1px solid;text-align:center;width:100%;
+}
+.node:hover{transform:translateY(-2px);box-shadow:0 0 0 1px var(--border2)}
+.node-title{font-size:13px;font-weight:600;letter-spacing:.2px}
+.node-sub{font-size:11px;margin-top:4px;opacity:.7}
+
+.node.gray   {background:var(--bg2);   border-color:var(--border2); color:var(--text2)}
+.node.purple {background:var(--purple-bg); border-color:var(--purple-border); color:var(--purple)}
+.node.blue   {background:var(--blue-bg);   border-color:var(--blue-border);   color:var(--blue)}
+.node.yellow {background:var(--yellow-bg); border-color:var(--yellow-border); color:var(--yellow)}
+.node.green  {background:var(--green-bg);  border-color:var(--green-border);  color:var(--green)}
+.node.coral  {background:var(--coral-bg);  border-color:var(--coral-border);  color:var(--coral)}
+.node.teal   {background:var(--teal-bg);   border-color:var(--teal-border);   color:var(--teal);border-style:dashed}
+
+.node.gray .node-sub   {color:var(--text3)}
+.node.purple .node-sub {color:#a09af0}
+.node.blue .node-sub   {color:#6ab4f4}
+.node.yellow .node-sub {color:#c09030}
+.node.green .node-sub  {color:#3a9060}
+.node.coral .node-sub  {color:#c07060}
+.node.teal .node-sub   {color:#2ea882}
+
+.node.pill{border-radius:40px;padding:12px 32px}
+
+.arrow{width:1px;height:36px;background:var(--border2);position:relative;margin:0 auto}
+.arrow::after{
+  content:'';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);
+  width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;
+  border-top:7px solid var(--border2);
+}
+.arrow.short{height:20px}
+
+.section-label{
+  width:100%;font-size:10px;font-weight:600;letter-spacing:2px;
+  text-transform:uppercase;color:var(--text3);margin:8px 0 0;
+  display:flex;align-items:center;gap:10px
+}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+.branches{display:flex;width:100%;gap:12px;margin:0}
+.branch{flex:1;display:flex;flex-direction:column;align-items:center}
+.branch-label{font-size:10px;font-weight:700;padding:2px 10px;border-radius:20px;margin-bottom:4px;letter-spacing:.5px}
+.yes-lbl{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
+.no-lbl {background:var(--coral-bg);color:var(--coral);border:1px solid var(--coral-border)}
+.branch .node{width:100%}
+.branch .arrow{margin:0 auto}
+
+/* Check list inside a group */
+.group{width:100%;border:1px solid var(--border2);border-radius:14px;padding:20px;background:var(--bg2)}
+.group-label{font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.group-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+.check-list{list-style:none;display:flex;flex-direction:column;gap:8px}
+.check-list li{
+  display:flex;align-items:flex-start;gap:10px;font-size:12px;
+  padding:8px 12px;border-radius:7px;background:var(--bg3);
+  border:1px solid var(--border);color:var(--text2);line-height:1.6;
+  cursor:pointer;transition:.15s;
+}
+.check-list li:hover{border-color:var(--border2);transform:translateX(2px)}
+.check-list li .icon{flex-shrink:0;font-size:13px;margin-top:1px}
+.check-list li .err-badge{
+  margin-left:auto;flex-shrink:0;font-size:10px;font-weight:700;
+  padding:2px 8px;border-radius:5px;align-self:center;
+  background:var(--red-bg);color:var(--red);border:1px solid var(--red-border)
+}
+.check-list li strong{color:var(--text);font-weight:600}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.step{animation:fadeUp .35s ease both}
+.step:nth-child(1){animation-delay:.04s}.step:nth-child(2){animation-delay:.08s}
+.step:nth-child(3){animation-delay:.12s}.step:nth-child(4){animation-delay:.16s}
+.step:nth-child(5){animation-delay:.20s}.step:nth-child(6){animation-delay:.24s}
+.step:nth-child(7){animation-delay:.28s}.step:nth-child(8){animation-delay:.32s}
+.step:nth-child(9){animation-delay:.36s}.step:nth-child(10){animation-delay:.40s}
+.step:nth-child(11){animation-delay:.44s}.step:nth-child(12){animation-delay:.48s}
+.step:nth-child(13){animation-delay:.52s}.step:nth-child(14){animation-delay:.56s}
+.step:nth-child(15){animation-delay:.60s}.step:nth-child(16){animation-delay:.64s}
+.step:nth-child(17){animation-delay:.68s}.step:nth-child(18){animation-delay:.72s}
+.step:nth-child(n+19){animation-delay:.76s}
+
+.key-points{max-width:720px;margin:48px auto 0;border:1px solid var(--border);border-radius:12px;padding:24px 28px;background:var(--bg2)}
+.key-points h3{font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:16px}
+.key-points ul{list-style:none;display:flex;flex-direction:column;gap:10px}
+.key-points li{font-size:12px;color:var(--text2);display:flex;gap:10px;align-items:flex-start;line-height:1.6}
+.key-points li::before{content:'→';color:var(--teal);flex-shrink:0}
+.key-points code{font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;color:var(--teal)}
+
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:14px;padding:28px 32px;max-width:520px;width:90%;position:relative;max-height:80vh;overflow-y:auto}
+.modal h3{font-size:15px;font-weight:600;color:var(--text);margin-bottom:12px}
+.modal p,.modal li{font-size:12px;line-height:1.9;color:var(--text2)}
+.modal ul{padding-left:16px;margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.modal code{font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;color:var(--teal)}
+.modal strong{color:var(--text);font-weight:600}
+.modal-close{position:absolute;top:13px;right:16px;background:none;border:none;color:var(--text3);font-size:19px;cursor:pointer;font-family:var(--mono)}
+.modal-close:hover{color:var(--text)}
+
+.hint{text-align:center;font-size:10px;color:var(--text3);margin-bottom:32px;letter-spacing:.5px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Mehdi — 42 Webserv</div>
+  <h1>HttpParser <span>— Flow of Code</span></h1>
+  <p>Called by Ayman on every recv() event · click any node for a deeper explanation</p>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--bg2);border-color:var(--border2)"></div>Start / Entry</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--purple-bg);border-color:var(--purple-border)"></div>Function</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--blue-bg);border-color:var(--blue-border)"></div>Process step</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--yellow-bg);border-color:var(--yellow-border)"></div>Decision</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--coral-bg);border-color:var(--coral-border)"></div>Error response set</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--green-bg);border-color:var(--green-border)"></div>is_complete = true</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--teal-bg);border-color:var(--teal-border)"></div>Return — wait for data</div>
+  </div>
+</header>
+
+<p class="hint">↓ click any node or check-list item to expand</p>
+
+<div class="graph">
+
+  <!-- ENTRY -->
+  <div class="step" style="width:480px">
+    <div class="node gray pill" onclick="show('entry')">
+      <div class="node-title">Ayman gets new bytes from recv()</div>
+      <div class="node-sub">appends to recv_buffer → calls parse(buffer, max_body_size, request)</div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <!-- PARSE() SECTION -->
+  <div class="step section-label" style="width:720px">parse() — main entry point</div>
+  <div class="step arrow short"></div>
+
+  <div class="step" style="width:600px">
+    <div class="node yellow" onclick="show('find-crlf')">
+      <div class="node-title">◆ Is "\r\n\r\n" in the buffer?</div>
+      <div class="node-sub">marks end of HTTP header section — RFC 7230 §3</div>
+    </div>
+  </div>
+  <div class="step arrow short"></div>
+  <div class="step branches" style="width:600px">
+    <div class="branch">
+      <div class="branch-label no-lbl">NOT FOUND</div>
+      <div class="arrow short"></div>
+      <div class="node teal" onclick="show('wait-headers')">
+        <div class="node-title">Return — wait for more data</div>
+        <div class="node-sub">Ayman will call parse() again after next recv()</div>
+      </div>
+    </div>
+    <div class="branch">
+      <div class="branch-label yes-lbl">FOUND</div>
+      <div class="arrow short"></div>
+      <div class="node yellow" onclick="show('method-empty')">
+        <div class="node-title">◆ Is method field empty?</div>
+        <div class="node-sub">parse-once guard — headers already parsed on a previous recv()?</div>
+      </div>
+    </div>
+  </div>
+  <div class="step arrow short"></div>
+  <div class="step branches" style="width:600px">
+    <div class="branch">
+      <div class="branch-label yes-lbl">YES — first time</div>
+      <div class="arrow short"></div>
+      <div class="node purple" onclick="show('parse-reqline')">
+        <div class="node-title">parseRequestLine()</div>
+        <div class="node-sub">then parseHeaders()</div>
+      </div>
+    </div>
+    <div class="branch">
+      <div class="branch-label no-lbl">NO — already done</div>
+      <div class="arrow short"></div>
+      <div class="node blue">
+        <div class="node-title">Skip to body</div>
+        <div class="node-sub">headers already parsed in a previous call</div>
+      </div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <div class="step" style="width:600px">
+    <div class="node yellow" onclick="show('error-check')">
+      <div class="node-title">◆ Did parsing set an error code?</div>
+    </div>
+  </div>
+  <div class="step arrow short"></div>
+  <div class="step branches" style="width:600px">
+    <div class="branch">
+      <div class="branch-label yes-lbl">YES</div>
+      <div class="arrow short"></div>
+      <div class="node coral" onclick="show('error-return')">
+        <div class="node-title">Return immediately</div>
+        <div class="node-sub">error_code + is_complete already set · Ayman routes to error response</div>
+      </div>
+    </div>
+    <div class="branch">
+      <div class="branch-label no-lbl">NO</div>
+      <div class="arrow short"></div>
+      <div class="node purple" onclick="show('parsebody-call')">
+        <div class="node-title">parseBody()</div>
+      </div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <!-- PARSEREQUESTLINE SECTION -->
+  <div class="step section-label" style="width:720px">parseRequestLine() — validates the first line</div>
+  <div class="step arrow short"></div>
+
+  <div class="step" style="width:640px">
+    <div class="node blue" onclick="show('reqline-input')">
+      <div class="node-title">Input: first line of the request</div>
+      <div class="node-sub">e.g.  GET /upload/ HTTP/1.1</div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <div class="step" style="width:640px">
+    <div class="group">
+      <div class="group-label">8 checks in order — first failure returns immediately</div>
+      <ul class="check-list">
+        <li onclick="show('c1')"><span class="icon">🔍</span><span><strong>Line empty or only spaces?</strong> — a valid request line has 3 parts</span><span class="err-badge">400</span></li>
+        <li onclick="show('c2')"><span class="icon">🔍</span><span><strong>Contains a tab character?</strong> — RFC 7230 §3.1.1: only SP (space) allowed between tokens, not HTAB</span><span class="err-badge">400</span></li>
+        <li onclick="show('c3')"><span class="icon">🔍</span><span><strong>Not exactly 2 spaces?</strong> — leading space, trailing space, or double space all mean malformed</span><span class="err-badge">400</span></li>
+        <li onclick="show('c4')"><span class="icon">🔍</span><span><strong>More than 3 tokens?</strong> — a 4th word after method + URI + version is invalid</span><span class="err-badge">400</span></li>
+        <li onclick="show('c5')"><span class="icon">🔍</span><span><strong>Method is not GET, POST, or DELETE?</strong> — server does not implement other methods at all</span><span class="err-badge">501</span></li>
+        <li onclick="show('c6')"><span class="icon">🔍</span><span><strong>URI longer than 8192 characters?</strong> — RFC 7230 §3.1.1 — server MUST respond 414</span><span class="err-badge">414</span></li>
+        <li onclick="show('c7')"><span class="icon">🔍</span><span><strong>URI doesn't start with "/"?</strong> — RFC 7230 §5.3.1: origin-form requires leading slash</span><span class="err-badge">400</span></li>
+        <li onclick="show('c8')"><span class="icon">🔍</span><span><strong>Version is not "HTTP/1.1"?</strong> — we only support HTTP/1.1 (subject requirement)</span><span class="err-badge">505</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <div class="step" style="width:640px">
+    <div class="node blue" onclick="show('query-split')">
+      <div class="node-title">Split URI at "?" — separate path from query string</div>
+      <div class="node-sub">/search?q=hello → uri="/search"  query_string="q=hello"</div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+  <div class="step" style="width:640px">
+    <div class="node green" onclick="show('reqline-done')">
+      <div class="node-title">Store method, uri, version, query_string → done</div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <!-- PARSEHEADERS SECTION -->
+  <div class="step section-label" style="width:720px">parseHeaders() — reads all header lines</div>
+  <div class="step arrow short"></div>
+
+  <div class="step" style="width:640px">
+    <div class="node blue" onclick="show('headers-loop')">
+      <div class="node-title">Loop — read each line until empty line (end of headers)</div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <div class="step" style="width:640px">
+    <div class="group">
+      <div class="group-label">Per-line checks — first failure returns immediately</div>
+      <ul class="check-list">
+        <li onclick="show('h1')"><span class="icon">🔍</span><span><strong>Empty line?</strong> — this is the blank separator between headers and body — stop looping</span></li>
+        <li onclick="show('h2')"><span class="icon">🔍</span><span><strong>No colon ":" in the line?</strong> — every header must be "key: value"</span><span class="err-badge">400</span></li>
+        <li onclick="show('h3')"><span class="icon">🔍</span><span><strong>Space right before the colon?</strong> — "Content-Type : text" is invalid — request smuggling vector</span><span class="err-badge">400</span></li>
+        <li onclick="show('h4')"><span class="icon">🔍</span><span><strong>Key contains invalid characters?</strong> — RFC 7230 §3.2.6: only tchar set ( letters, digits, ! # $ % & ' * + - . ^ _ ` | ~ )</span><span class="err-badge">400</span></li>
+        <li onclick="show('h5')"><span class="icon">🔍</span><span><strong>Second "Host" header?</strong> — RFC 7230 §5.4: only one Host allowed per request</span><span class="err-badge">400</span></li>
+        <li onclick="show('h6')"><span class="icon">🔍</span><span><strong>Second "Content-Length" header?</strong> — duplicate = HTTP request smuggling attack</span><span class="err-badge">400</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <div class="step" style="width:640px">
+    <div class="node blue" onclick="show('headers-store')">
+      <div class="node-title">Convert key to lowercase · trim value · store headers["key"] = "value"</div>
+      <div class="node-sub">RFC 7230 §3.2 — header names are case-insensitive · we normalize once here</div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <div class="step" style="width:600px">
+    <div class="node yellow" onclick="show('host-check')">
+      <div class="node-title">◆ Is "host" missing from headers?</div>
+      <div class="node-sub">RFC 7230 §5.4 — mandatory in HTTP/1.1</div>
+    </div>
+  </div>
+  <div class="step arrow short"></div>
+  <div class="step branches" style="width:600px">
+    <div class="branch">
+      <div class="branch-label yes-lbl">MISSING</div>
+      <div class="arrow short"></div>
+      <div class="node coral" onclick="show('no-host')"><div class="node-title">400 Bad Request</div><div class="node-sub">Host is mandatory — no Host = no virtual hosting</div></div>
+    </div>
+    <div class="branch">
+      <div class="branch-label no-lbl">PRESENT</div>
+      <div class="arrow short"></div>
+      <div class="node green"><div class="node-title">parseHeaders() done</div><div class="node-sub">all headers stored</div></div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <!-- PARSEBODY SECTION -->
+  <div class="step section-label" style="width:720px">parseBody() — determines how to read the body</div>
+  <div class="step arrow short"></div>
+
+  <div class="step" style="width:600px">
+    <div class="node yellow" onclick="show('method-check')">
+      <div class="node-title">◆ Is method GET or DELETE?</div>
+    </div>
+  </div>
+  <div class="step arrow short"></div>
+  <div class="step branches" style="width:600px">
+    <div class="branch">
+      <div class="branch-label yes-lbl">YES</div>
+      <div class="arrow short"></div>
+      <div class="node green" onclick="show('get-done')"><div class="node-title">is_complete = true</div><div class="node-sub">GET and DELETE have no body — done immediately</div></div>
+    </div>
+    <div class="branch">
+      <div class="branch-label no-lbl">NO — POST</div>
+      <div class="arrow short"></div>
+      <div class="node yellow" onclick="show('te-check')">
+        <div class="node-title">◆ Has Transfer-Encoding: chunked?</div>
+      </div>
+    </div>
+  </div>
+  <div class="step arrow short"></div>
+  <div class="step branches" style="width:600px">
+    <div class="branch">
+      <div class="branch-label yes-lbl">YES — chunked</div>
+      <div class="arrow short"></div>
+      <div class="node yellow" onclick="show('terminator-check')">
+        <div class="node-title">◆ Last 5 bytes = "0\r\n\r\n"?</div>
+        <div class="node-sub">RFC last-chunk terminator</div>
+      </div>
+      <div class="arrow short"></div>
+      <div class="branches" style="width:100%">
+        <div class="branch">
+          <div class="branch-label no-lbl">NO</div>
+          <div class="arrow short"></div>
+          <div class="node teal" onclick="show('wait-chunks')"><div class="node-title">Return — wait</div><div class="node-sub">not all chunks received</div></div>
+        </div>
+        <div class="branch">
+          <div class="branch-label yes-lbl">YES</div>
+          <div class="arrow short"></div>
+          <div class="node purple" onclick="show('unchunk-call')"><div class="node-title">unchunkBody()</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="branch">
+      <div class="branch-label no-lbl">NO</div>
+      <div class="arrow short"></div>
+      <div class="node yellow" onclick="show('cl-check')">
+        <div class="node-title">◆ Has Content-Length?</div>
+      </div>
+      <div class="arrow short"></div>
+      <div class="branches" style="width:100%">
+        <div class="branch">
+          <div class="branch-label yes-lbl">YES</div>
+          <div class="arrow short"></div>
+          <div class="node blue" onclick="show('cl-path')"><div class="node-title">Content-Length path</div><div class="node-sub">↓ see below</div></div>
+        </div>
+        <div class="branch">
+          <div class="branch-label no-lbl">NEITHER</div>
+          <div class="arrow short"></div>
+          <div class="node coral" onclick="show('411')"><div class="node-title">411 Length Required</div><div class="node-sub">POST body has no defined framing</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <!-- CONTENT-LENGTH PATH -->
+  <div class="step section-label" style="width:720px">Content-Length path — inside parseBody()</div>
+  <div class="step arrow short"></div>
+
+  <div class="step" style="width:600px">
+    <div class="node yellow" onclick="show('cl-digits')">
+      <div class="node-title">◆ Content-Length value is digits only?</div>
+      <div class="node-sub">RFC 7230 §3.3.2 — Content-Length = 1*DIGIT</div>
+    </div>
+  </div>
+  <div class="step arrow short"></div>
+  <div class="step branches" style="width:600px">
+    <div class="branch">
+      <div class="branch-label no-lbl">NO</div>
+      <div class="arrow short"></div>
+      <div class="node coral"><div class="node-title">400 Bad Request</div><div class="node-sub">Content-Length must be a plain number</div></div>
+    </div>
+    <div class="branch">
+      <div class="branch-label yes-lbl">YES</div>
+      <div class="arrow short"></div>
+      <div class="node yellow" onclick="show('cl-size')">
+        <div class="node-title">◆ Value exceeds max_body_size?</div>
+      </div>
+    </div>
+  </div>
+  <div class="step arrow short"></div>
+  <div class="step branches" style="width:600px">
+    <div class="branch">
+      <div class="branch-label yes-lbl">YES</div>
+      <div class="arrow short"></div>
+      <div class="node coral"><div class="node-title">413 Content Too Large</div><div class="node-sub">exceeds client_max_body_size</div></div>
+    </div>
+    <div class="branch">
+      <div class="branch-label no-lbl">NO</div>
+      <div class="arrow short"></div>
+      <div class="node yellow" onclick="show('cl-enough')">
+        <div class="node-title">◆ Enough bytes received?</div>
+      </div>
+    </div>
+  </div>
+  <div class="step arrow short"></div>
+  <div class="step branches" style="width:600px">
+    <div class="branch">
+      <div class="branch-label no-lbl">NOT YET</div>
+      <div class="arrow short"></div>
+      <div class="node teal" onclick="show('wait-body')"><div class="node-title">Return — wait for more bytes</div></div>
+    </div>
+    <div class="branch">
+      <div class="branch-label yes-lbl">YES</div>
+      <div class="arrow short"></div>
+      <div class="node green" onclick="show('cl-done')"><div class="node-title">Copy body · is_complete = true</div></div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <!-- UNCHUNK SECTION -->
+  <div class="step section-label" style="width:720px">unchunkBody() — decode chunked transfer encoding</div>
+  <div class="step arrow short"></div>
+
+  <div class="step" style="width:640px">
+    <div class="node blue" onclick="show('unchunk-setup')">
+      <div class="node-title">Clear body · set pos = 0 · total_size = 0</div>
+      <div class="node-sub">we use append() in the loop — must start clean</div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <div class="step" style="width:640px">
+    <div class="node yellow" onclick="show('chunk-crlf')">
+      <div class="node-title">◆ Is "\r\n" present after current position?</div>
+      <div class="node-sub">each chunk starts with its size in hex, ending in \r\n</div>
+    </div>
+  </div>
+  <div class="step arrow short"></div>
+  <div class="step branches" style="width:640px">
+    <div class="branch">
+      <div class="branch-label no-lbl">NOT FOUND</div>
+      <div class="arrow short"></div>
+      <div class="node teal"><div class="node-title">Break — wait for more data</div><div class="node-sub">incomplete chunk size line</div></div>
+    </div>
+    <div class="branch">
+      <div class="branch-label yes-lbl">FOUND</div>
+      <div class="arrow short"></div>
+      <div class="node yellow" onclick="show('hex-valid')">
+        <div class="node-title">◆ Size line is valid hex?</div>
+        <div class="node-sub">0–9, a–f, A–F only · empty = invalid</div>
+      </div>
+    </div>
+  </div>
+  <div class="step arrow short"></div>
+  <div class="step branches" style="width:640px">
+    <div class="branch">
+      <div class="branch-label no-lbl">INVALID</div>
+      <div class="arrow short"></div>
+      <div class="node coral" onclick="show('bad-hex')"><div class="node-title">400 Bad Request</div><div class="node-sub">XZ, 5!, G, -5 → all fail</div></div>
+    </div>
+    <div class="branch">
+      <div class="branch-label yes-lbl">VALID</div>
+      <div class="arrow short"></div>
+      <div class="node yellow" onclick="show('last-chunk')">
+        <div class="node-title">◆ Chunk size is zero?</div>
+        <div class="node-sub">last-chunk terminator</div>
+      </div>
+    </div>
+  </div>
+  <div class="step arrow short"></div>
+  <div class="step branches" style="width:640px">
+    <div class="branch">
+      <div class="branch-label yes-lbl">YES — size 0</div>
+      <div class="arrow short"></div>
+      <div class="node green" onclick="show('chunk-done')"><div class="node-title">is_complete = true</div><div class="node-sub">body fully decoded · return</div></div>
+    </div>
+    <div class="branch">
+      <div class="branch-label no-lbl">NO — more chunks</div>
+      <div class="arrow short"></div>
+      <div class="node yellow" onclick="show('chunk-size-check')">
+        <div class="node-title">◆ total + this chunk > max_body_size?</div>
+      </div>
+    </div>
+  </div>
+  <div class="step arrow short"></div>
+  <div class="step branches" style="width:640px">
+    <div class="branch">
+      <div class="branch-label yes-lbl">YES</div>
+      <div class="arrow short"></div>
+      <div class="node coral"><div class="node-title">413 Content Too Large</div></div>
+    </div>
+    <div class="branch">
+      <div class="branch-label no-lbl">NO</div>
+      <div class="arrow short"></div>
+      <div class="node yellow" onclick="show('chunk-bytes')">
+        <div class="node-title">◆ Enough bytes for chunk data + trailing \r\n?</div>
+      </div>
+    </div>
+  </div>
+  <div class="step arrow short"></div>
+  <div class="step branches" style="width:640px">
+    <div class="branch">
+      <div class="branch-label no-lbl">NOT ENOUGH</div>
+      <div class="arrow short"></div>
+      <div class="node teal"><div class="node-title">Break — wait for more data</div></div>
+    </div>
+    <div class="branch">
+      <div class="branch-label yes-lbl">ENOUGH</div>
+      <div class="arrow short"></div>
+      <div class="node blue" onclick="show('chunk-append')">
+        <div class="node-title">Append chunk data · advance past data + \r\n · loop back</div>
+      </div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <!-- DONE -->
+  <div class="step" style="width:400px">
+    <div class="node gray pill" onclick="show('done')">
+      <div class="node-title">is_complete = true</div>
+      <div class="node-sub">Ayman calls dispatch() → Router → Executor → Response → send()</div>
+    </div>
+  </div>
+
+</div><!-- .graph -->
+
+<!-- Key points -->
+<div class="key-points">
+  <h3>Key points to know at eval</h3>
+  <ul>
+    <li>parse() is called on every recv() — not just once. The parse-once guard (<code>method.empty()</code>) prevents re-parsing headers when new body bytes arrive.</li>
+    <li>Setting <code>is_complete = true</code> alone is not enough — you must also set <code>error_code</code> if something failed. Ayman checks both.</li>
+    <li>405 vs 501: 405 = method known but not allowed for THIS resource. 501 = server doesn't implement this method at all. Unknown methods → 501.</li>
+    <li>The <code>buf.compare(buf.size()-5, 5, "0\r\n\r\n")</code> check is O(1) — not a scan. On a 100MB upload arriving in 25,000 recv() calls, O(N²) scanning would freeze the server.</li>
+    <li>Chunked body size check is cumulative: two 12-byte chunks = 24 bytes total. Even if each chunk is under the limit individually, the total can still exceed <code>max_body_size</code>.</li>
+    <li>The subject: <em>"For chunked requests, your server needs to un-chunk them, the CGI will expect EOF as the end of the body."</em> → unchunkBody() writes the decoded body to a temp file, CGI reads it and gets EOF when done.</li>
+  </ul>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="document.getElementById('modal').classList.remove('open')">✕</button>
+    <h3 id="modal-title"></h3>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+const D = {
+  entry: ['Ayman calls parse()', '<p>Ayman\'s epoll loop fires <code>EPOLLIN</code> on the client FD. He calls <code>recv(fd, buf, BUFFER_SIZE, 0)</code> and appends the result to <code>client.recv_buffer</code>. Then calls <code>HttpParser::parse(recv_buffer, cfg.max_body_size, client.request)</code>.</p><p style="margin-top:10px">parse() may be called many times for one request if TCP splits it across multiple segments — that\'s why it must be stateless and re-entrant.</p>'],
+  'find-crlf': ['Looking for \\r\\n\\r\\n', '<p>The four-byte sequence <code>\\r\\n\\r\\n</code> marks the end of HTTP headers. Until it appears in the buffer, headers are not complete — there\'s nothing to parse yet.</p><p style="margin-top:10px">RFC 7230 §3: <em>"The normal procedure for parsing an HTTP message is to read the start-line into a structure, read each header field into a hash table by field name until the empty line."</em></p><p style="margin-top:10px">The "empty line" = two consecutive CRLFs = <code>\\r\\n\\r\\n</code>.</p>'],
+  'wait-headers': ['Return — wait for more data', '<p>parse() returns without setting <code>is_complete</code>. Ayman\'s epoll loop goes back to waiting. When more bytes arrive, <code>recv()</code> fires again, they are appended to <code>recv_buffer</code>, and parse() is called again with the larger buffer.</p><p style="margin-top:10px">This is the non-blocking pattern — never block, always return and wait for the next event.</p>'],
+  'method-empty': ['Parse-once guard', '<p><code>request.method.empty()</code> is <code>true</code> only on the first call. After <code>parseRequestLine()</code> stores the method string, subsequent calls to parse() skip directly to <code>parseBody()</code>.</p><p style="margin-top:10px">Without this guard, headers would be re-parsed on every recv() event. For a 10MB POST body arriving in thousands of chunks, that would be O(N²) header parsing.</p>'],
+  'parse-reqline': ['parseRequestLine() + parseHeaders()', '<p>These two functions are called in sequence, only once per request.</p><p style="margin-top:10px"><code>parseRequestLine()</code> processes the first line (before the first <code>\\r\\n</code>).</p><p style="margin-top:10px"><code>parseHeaders()</code> processes all subsequent lines up to the empty line.</p><p style="margin-top:10px">If either sets <code>error_code</code>, parse() returns immediately from the next check.</p>'],
+  'error-check': ['Error code check', '<p>After header parsing, we check if <code>request.error_code != 0</code>. If so, <code>is_complete</code> is already true and <code>error_code</code> is already set — both were set together inside <code>setError()</code>.</p><p style="margin-top:10px">Ayman sees <code>is_complete = true</code> → calls <code>dispatch()</code> → dispatch sees <code>error_code != 0</code> → calls <code>buildError(error_code, cfg)</code> directly, bypassing the router.</p>'],
+  'error-return': ['Return with error set', '<p>Both <code>error_code</code> and <code>is_complete = true</code> were set by <code>setError()</code>. Ayman now sees the request as complete and routes it to an error response immediately.</p>'],
+  'parsebody-call': ['parseBody()', '<p>The third and final parsing stage. Determines which body framing mechanism to use based on the headers, then reads the body accordingly.</p><p style="margin-top:10px">Three possible paths: chunked Transfer-Encoding, Content-Length, or neither (→ 411).</p>'],
+  'reqline-input': ['Request line input', '<p>The request line is everything from the start of the buffer up to the first <code>\\r\\n</code>. For a typical browser request: <code>GET /upload/photo.jpg HTTP/1.1</code></p><p style="margin-top:10px">Three tokens separated by exactly one space each: method + request-target + HTTP-version.</p>'],
+  c1: ['Check 1 — empty or all-spaces', '<p>If <code>line.empty()</code> or <code>line.find_first_not_of(\' \')</code> returns <code>npos</code>, the entire line is whitespace. A valid request line must have method, URI, and version — all three are missing.</p><p style="margin-top:10px">→ 400 Bad Request</p>'],
+  c2: ['Check 2 — tab character', '<p>RFC 7230 §3.1.1: <code>request-line = method SP request-target SP HTTP-version CRLF</code></p><p style="margin-top:10px"><code>SP</code> is 0x20 (space). <code>HTAB</code> is 0x09 (tab). The grammar uses <code>SP</code> only. A tab in the request line is a protocol violation.</p><p style="margin-top:10px">→ 400 Bad Request</p>'],
+  c3: ['Check 3 — exactly 2 spaces', '<p>We count spaces and check for: <code>space_count != 2</code>, leading space (<code>line[0] == \' \'</code>), trailing space, or double space (<code>line.find("  ")</code>).</p><p style="margin-top:10px">All of these indicate extra tokens or missing tokens. Example: <code>GET  /path HTTP/1.1</code> (double space) = malformed.</p><p style="margin-top:10px">→ 400 Bad Request</p>'],
+  c4: ['Check 4 — too many tokens', '<p>After extracting method, URI, and version with <code>ss &gt;&gt; method &gt;&gt; full_uri &gt;&gt; version</code>, we try one more <code>ss &gt;&gt; extra</code>. If it succeeds, there\'s a 4th token — the request line is malformed.</p><p style="margin-top:10px">→ 400 Bad Request</p>'],
+  c5: ['Check 5 — method 501 vs 405', '<p>If method is not GET, POST, or DELETE → <strong>501 Not Implemented</strong> (not 405).</p><p style="margin-top:10px"><strong>501</strong> = "I don\'t support this method at all, for any resource."<br><strong>405</strong> = "I know this method, but it\'s not allowed for this specific resource."</p><p style="margin-top:10px">RFC 7231 §6.6.2: <em>"501 indicates the server does not support the functionality required to fulfill the request."</em></p>'],
+  c6: ['Check 6 — URI too long', '<p>If the URI exceeds 8192 bytes → 414 URI Too Long. 8192 is the industry standard (Apache and nginx both use it).</p><p style="margin-top:10px">RFC 7230 §3.1.1: <em>"A server that receives a request-target that is too long MUST respond with a 414 (URI Too Long) status code."</em></p>'],
+  c7: ['Check 7 — URI must start with "/"', '<p>RFC 7230 §5.3.1 — origin-form: <code>origin-form = absolute-path ["?" query]</code> where absolute-path begins with "/".</p><p style="margin-top:10px">We only support origin-form (standard browser requests). A URI without a leading "/" could be an absolute-form proxy request — we don\'t support proxy mode.</p>'],
+  c8: ['Check 8 — HTTP version', '<p>We only support HTTP/1.1. Anything else (HTTP/1.0, HTTP/2.0) → 505 HTTP Version Not Supported.</p><p style="margin-top:10px">RFC 7230 §2.6: <em>"A server can send a 505 (HTTP Version Not Supported) response if it wishes, for any reason, to refuse service of the client\'s major protocol version."</em></p><p style="margin-top:10px">HTTP/1.0 lacks the Host header — virtual hosting would be impossible.</p>'],
+  'query-split': ['Query string split', '<p>Find the first "?" in the URI. Everything before = path (stored in <code>req.uri</code>). Everything after = query string (stored in <code>req.query_string</code>).</p><p style="margin-top:10px">RFC 3986 §3.4: <em>"The query component is indicated by the first question mark (\'?\') character."</em></p><p style="margin-top:10px">RFC 3875 §4.1.7 (CGI): <em>"The QUERY_STRING variable contains a URL-encoded search or parameter string."</em> — Youssef uses <code>req.query_string</code> to build the <code>QUERY_STRING</code> environment variable for CGI scripts.</p>'],
+  'reqline-done': ['Request line done', '<p>All 8 checks passed. method, uri, version, and query_string are now stored in the request object. parseHeaders() is called next.</p>'],
+  'headers-loop': ['Headers loop', '<p>Loop through lines, splitting at each <code>\\r\\n</code>. Stop when an empty line is found (the blank separator). For each non-empty line, run the 6 checks.</p>'],
+  h1: ['Empty line = end of headers', '<p>The empty line <code>\\r\\n</code> that terminates the header section. When this line is seen, stop the loop and check for the mandatory Host header.</p>'],
+  h2: ['Missing colon', '<p>Every HTTP header line has the form <code>name: value</code>. A line without ":" is not a valid header. It could be a malformed multi-line value (obs-fold) or a corrupted request.</p><p style="margin-top:10px">→ 400 Bad Request</p>'],
+  h3: ['Space before colon', '<p>RFC 7230 §3.2.4: <em>"No whitespace is allowed between the header field-name and colon. A server MUST reject any received request message that contains whitespace between a header field-name and colon with a response code of 400."</em></p><p style="margin-top:10px"><strong>Security:</strong> In the past, differences in handling this whitespace led to request smuggling attacks where a proxy and server disagreed on header boundaries.</p>'],
+  h4: ['Invalid key characters', '<p>RFC 7230 §3.2.6 defines the <code>tchar</code> set — the only characters valid in a header field name: letters, digits, and <code>! # $ % & \' * + - . ^ _ ` | ~</code>.</p><p style="margin-top:10px">Any character outside this set (space, @, (, :) means the header name is invalid.</p>'],
+  h5: ['Duplicate Host', '<p>RFC 7230 §5.4: <em>"A server MUST respond with a 400 (Bad Request) status code to any request message that contains more than one Host header field."</em></p><p style="margin-top:10px">Two Host headers can be used in request smuggling attacks — a proxy and server disagree on which one to use.</p>'],
+  h6: ['Duplicate Content-Length', '<p>RFC 7230 §3.3.2: <em>"If a message is received that has multiple Content-Length header fields [...] the recipient MUST either reject the message as invalid."</em></p><p style="margin-top:10px"><strong>HTTP Request Smuggling:</strong> If the proxy reads the first Content-Length and the server reads the second, they disagree on where the request ends. A hidden second request can be smuggled in the gap between them.</p>'],
+  'headers-store': ['Store headers', '<p>All header keys are converted to lowercase using <code>toLowerStr()</code>. Values are trimmed of leading/trailing whitespace using <code>trim()</code>.</p><p style="margin-top:10px">Result: <code>req.headers["content-type"] = "text/html"</code>, never <code>"Content-Type"</code>.</p><p style="margin-top:10px">Team contract: Mehdi stores lowercase → Youssef reads lowercase → CGI envp reverses to <code>HTTP_CONTENT_TYPE</code>.</p>'],
+  'host-check': ['Host header check', '<p>After the header loop, we check if <code>req.headers.count("host") == 0</code>.</p><p style="margin-top:10px">RFC 7230 §5.4: <em>"A client MUST send a Host header field in all HTTP/1.1 request messages."</em></p><p style="margin-top:10px">Without Host, virtual hosting is impossible — Youssef\'s router can\'t select which ServerConfig handles this request.</p>'],
+  'no-host': ['400 — Missing Host', '<p>No Host header = we can\'t do virtual hosting. This is a hard requirement of HTTP/1.1. HTTP/1.0 didn\'t have Host — that\'s one of the key reasons HTTP/1.1 was created.</p>'],
+  'method-check': ['GET and DELETE have no body', '<p>RFC 7231 §4.3.1: <em>"A payload within a GET request message has no defined semantics."</em></p><p style="margin-top:10px">Same for DELETE. Mark <code>is_complete = true</code> immediately. No need to wait for body bytes that will never come.</p>'],
+  'get-done': ['is_complete = true for GET/DELETE', '<p>The request is fully parsed. Ayman\'s next epoll loop tick sees <code>is_complete = true</code> → calls <code>dispatch()</code> → Router handles the GET or DELETE operation.</p>'],
+  'te-check': ['Transfer-Encoding: chunked', '<p>RFC 7230 §3.3.3: <em>"If a message is received with both a Transfer-Encoding and a Content-Length header field, the Transfer-Encoding overrides the Content-Length."</em></p><p style="margin-top:10px">Chunked encoding is used when the body size is unknown in advance — e.g., streaming data, dynamically generated responses.</p>'],
+  'terminator-check': ['Last-5-bytes gate', '<p>Before calling unchunkBody(), check if the buffer already ends with the mandatory last-chunk terminator: <code>0\\r\\n\\r\\n</code>.</p><p style="margin-top:10px">RFC 7230 §4.1: the last chunk has a size of zero, followed by <code>\\r\\n</code>, an empty trailer, and <code>\\r\\n</code> — total 5 bytes at the very end.</p><p style="margin-top:10px">Using <code>buf.compare(buf.size()-5, 5, "0\\r\\n\\r\\n")</code> is O(1) — much better than <code>buf.find("0\\r\\n\\r\\n")</code> which would scan the entire buffer every recv() call.</p>'],
+  'wait-chunks': ['Return — wait for more chunks', '<p>The terminator hasn\'t arrived yet. More chunks are still coming. Return without setting is_complete. Ayman appends more bytes on the next recv() and calls parse() again.</p>'],
+  'unchunk-call': ['unchunkBody()', '<p>Decodes chunked encoding: each chunk is preceded by its size in hex (e.g. <code>5\\r\\n</code>) followed by the data and a trailing <code>\\r\\n</code>. The last chunk has size 0.</p>'],
+  'cl-check': ['Content-Length present?', '<p>If Content-Length is in headers, we know the exact body size in advance and can read exactly that many bytes.</p><p style="margin-top:10px">If neither Transfer-Encoding nor Content-Length is present → 411 Length Required. Without size information we don\'t know when the body ends.</p>'],
+  'cl-path': ['Content-Length path', '<p>Three sequential checks: digits only → size limit → enough bytes received.</p>'],
+  '411': ['411 Length Required', '<p>RFC 7230 §3.3.2: <em>"A server MAY respond with 411 (Length Required) if it refuses to accept a request without a defined message body length."</em></p><p style="margin-top:10px">A POST with no framing header has an unknown body length. We can\'t read to end-of-connection (that breaks keep-alive). We can\'t read forever. 411 is the correct rejection code.</p>'],
+  'cl-digits': ['Content-Length digits only', '<p>RFC 7230 §3.3.2: <code>Content-Length = 1*DIGIT</code> — decimal integer only.</p><p style="margin-top:10px"><code>isalldigits()</code> checks every character. Values like <code>"10abc"</code>, <code>"-5"</code>, or <code>"1e5"</code> all fail.</p><p style="margin-top:10px">Without this check, <code>strtoul("10abc")</code> would return 10 silently — we\'d read 10 bytes and miss the error.</p>'],
+  'cl-size': ['Body size limit', '<p>Compare the declared size against <code>max_body_size</code> from the config (<code>client_max_body_size</code> directive).</p><p style="margin-top:10px">This check happens BEFORE reading the body — we don\'t allocate memory for a body we\'re going to reject anyway.</p>'],
+  'cl-enough': ['Enough bytes received?', '<p><code>bytes_received = buf.length() - body_start</code>. If <code>bytes_received >= target_size</code>, all body bytes have arrived. Otherwise return and wait.</p><p style="margin-top:10px">TCP can deliver a 10MB POST body in thousands of separate recv() calls. The non-blocking pattern: never wait, always return and let epoll bring the next chunk.</p>'],
+  'wait-body': ['Return — wait for body bytes', '<p>The body isn\'t complete yet. Ayman appends more bytes on the next recv() call. parse() is called again with the larger buffer. The parse-once guard ensures headers aren\'t re-parsed.</p>'],
+  'cl-done': ['Body complete', '<p><code>req.body = buf.substr(body_start, target_size)</code> — copies exactly target_size bytes. <code>req.is_complete = true</code>. Ayman\'s next tick sees this and calls dispatch().</p>'],
+  'unchunk-setup': ['unchunkBody() setup', '<p><code>req.body.clear()</code> — must start empty because we use <code>req.body.append()</code> in the loop. If body had stale data from a previous partial call, append would corrupt it.</p><p style="margin-top:10px"><code>pos = 0</code> — position in the chunked buffer. <code>total_size = 0</code> — running byte count for the 413 check.</p>'],
+  'chunk-crlf': ['Find chunk size line', '<p>Each chunk starts with its size in hexadecimal followed by <code>\\r\\n</code>. Example: <code>5\\r\\n</code> means the next chunk has 5 bytes.</p><p style="margin-top:10px">RFC 7230 §4.1: <code>chunk = chunk-size CRLF chunk-data CRLF</code>. If no <code>\\r\\n</code> is found, the size line is incomplete — break and wait.</p>'],
+  'hex-valid': ['Hex validation', '<p>The size string must only contain <code>0-9</code>, <code>a-f</code>, <code>A-F</code>. Any other character → 400.</p><p style="margin-top:10px">RFC 7230 §4.1: <code>chunk-size = 1*HEXDIG</code>.</p><p style="margin-top:10px">Examples that fail: <code>"XZ"</code>, <code>"5!"</code>, <code>"G"</code> (G is beyond F in hex), <code>"-5"</code>.</p>'],
+  'bad-hex': ['400 — bad hex', '<p>The chunk size line contains non-hex characters. This means the chunked body is malformed — the client sent garbage. Reject with 400 immediately.</p>'],
+  'last-chunk': ['Last chunk = size 0', '<p>RFC 7230 §4.1: <code>last-chunk = 1*("0") CRLF</code></p><p style="margin-top:10px">A chunk with size zero is the signal that all data has been sent. This is the ONLY place where <code>is_complete = true</code> is set in chunked mode — it means full decoding succeeded without errors.</p><p style="margin-top:10px">Setting is_complete outside unchunkBody() (after the function returns) would also mark error paths as complete, which is wrong.</p>'],
+  'chunk-done': ['Chunked body complete', '<p><code>req.is_complete = true</code>. The assembled body is in <code>req.body</code>. Ayman\'s next epoll tick calls dispatch().</p><p style="margin-top:10px">For CGI: Youssef writes this body to a temp file (<code>/tmp/...</code>), which becomes the CGI script\'s stdin. The CGI reads it and gets EOF when the file ends.</p>'],
+  'chunk-size-check': ['Cumulative size check', '<p>Check <code>total_size + chunk_size > max_body_size</code> BEFORE appending. This prevents allocating memory that will be rejected.</p><p style="margin-top:10px">The check is cumulative: two 12-byte chunks = 24 bytes total. A max_body_size of 20 bytes would pass the first chunk individually, but the total must be checked.</p>'],
+  'chunk-bytes': ['Enough data for chunk + trailing \\r\\n?', '<p><code>data_start + chunk_size + 2</code> — the <code>+2</code> accounts for the trailing <code>\\r\\n</code> that follows each chunk\'s data.</p><p style="margin-top:10px">RFC 7230 §4.1: <code>chunk = chunk-size CRLF chunk-data CRLF</code> — the trailing CRLF is part of the chunk format, not a line terminator for the next chunk.</p>'],
+  'chunk-append': ['Append + advance', '<p><code>req.body.append(chunked.substr(data_start, chunk_size))</code> — appends exactly chunk_size bytes. <code>total_size += chunk_size</code>. <code>pos = data_start + chunk_size + 2</code> — advance past chunk data and trailing \\r\\n to the start of the next chunk\'s size line. Loop back.</p>'],
+  done: ['is_complete = true — request fully parsed', '<p>Ayman\'s epoll loop sees <code>client.request.is_complete == true</code> → calls <code>dispatch(client)</code>.</p><p style="margin-top:10px">dispatch() calls: Router::matchServerConfig() → Router::route() → the right Executor function → ResponseBuilder::assemble() → stores result in <code>client.send_buffer</code> → switches fd to EPOLLOUT.</p><p style="margin-top:10px">Next EPOLLOUT event → writeClient() → send() drains send_buffer → done.</p>'],
+};
+
+function show(key) {
+  if (!D[key]) return;
+  const [title, body] = D[key];
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = body;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(e) {
+  if (e.target.id === 'modal') document.getElementById('modal').classList.remove('open');
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.getElementById('modal').classList.remove('open');
+});
+</script>
+</body>
+</html>

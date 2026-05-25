@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>505 — HTTP Version Not Supported</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      background:#060608;color:#e2e8f0;
+      font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      min-height:100vh;overflow:hidden;position:relative;
+    }
+    body::before{
+      content:'';position:fixed;inset:0;
+      background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);
+      background-size:64px 64px;pointer-events:none;
+    }
+    body::after{
+      content:'';position:fixed;inset:0;
+      background:radial-gradient(ellipse 70% 50% at 50% 50%,transparent 30%,#060608 100%);
+      pointer-events:none;
+    }
+    .wrap{position:relative;z-index:1;text-align:center;padding:32px 24px;max-width:560px}
+    .category{
+      font-size:10px;letter-spacing:.2em;text-transform:uppercase;
+      color:rgba(255,255,255,.28);font-family:ui-monospace,'SF Mono','Courier New',monospace;
+      margin-bottom:32px;
+    }
+    .code{
+      font-size:clamp(88px,20vw,192px);font-weight:900;line-height:1;
+      letter-spacing:-.04em;color:#ef4444;
+      text-shadow:0 0 80px rgba(239,68,68,.45),0 0 160px rgba(239,68,68,.2);
+      animation:glow 4s ease-in-out infinite;
+      font-family:ui-monospace,'SF Mono','Courier New',monospace;
+      margin-bottom:28px;
+    }
+    @keyframes glow{
+      0%,100%{text-shadow:0 0 80px rgba(239,68,68,.45),0 0 160px rgba(239,68,68,.2)}
+      50%{text-shadow:0 0 130px rgba(239,68,68,.7),0 0 260px rgba(239,68,68,.4)}
+    }
+    .divider{width:40px;height:1px;background:rgba(255,255,255,.12);margin:0 auto 24px}
+    h1{font-size:clamp(18px,3vw,26px);font-weight:600;color:#f1f5f9;margin-bottom:14px;letter-spacing:-.02em}
+    .desc{color:rgba(255,255,255,.4);font-size:15px;line-height:1.7;max-width:380px;margin:0 auto 40px}
+    .actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+    .btn{
+      display:inline-flex;align-items:center;gap:6px;padding:9px 20px;border-radius:7px;
+      font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;text-decoration:none;font-family:inherit;
+    }
+    .btn-o{background:transparent;border:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.6)}
+    .btn-o:hover{border-color:rgba(255,255,255,.35);color:#fff;background:rgba(255,255,255,.05)}
+    .btn-f{background:#ef4444;border:1px solid #ef4444;color:#fff;font-weight:600}
+    .btn-f:hover{filter:brightness(1.12)}
+    .wm{
+      position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
+      font-size:9px;letter-spacing:.15em;text-transform:uppercase;
+      color:rgba(255,255,255,.12);font-family:ui-monospace,'SF Mono',monospace;white-space:nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="category">webserv / 1.0 &mdash; server error</p>
+    <div class="code">505</div>
+    <div class="divider"></div>
+    <h1>HTTP Version Not Supported</h1>
+    <p class="desc">The server only speaks HTTP/1.1. The protocol version declared in your request line is not supported.</p>
+    <div class="actions">
+      <a href="javascript:history.back()" class="btn btn-o">← Back</a>
+      <a href="/" class="btn btn-f">Home</a>
+    </div>
+  </div>
+  <span class="wm">HTTP/1.1 505 HTTP VERSION NOT SUPPORTED</span>
+</body>
+</html>

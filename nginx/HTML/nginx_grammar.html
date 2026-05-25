@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>nginx — The Grammar</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:#0e0f11; --bg2:#161719; --bg3:#1e2024;
+  --border:#2a2d33; --border2:#363a42;
+  --text:#e8eaed; --text2:#9aa0ab; --text3:#5c6370;
+  --teal:#0d9e75; --teal-bg:#0a2e23; --teal-border:#0f6e52;
+  --purple:#7c6ff7; --purple-bg:#1a1740; --purple-border:#4a44b0;
+  --green:#4caf76; --green-bg:#0d2418; --green-border:#276642;
+  --blue:#4a9eed; --blue-bg:#0d1f35; --blue-border:#1e5080;
+  --coral:#e05c3a; --coral-bg:#2e1610; --coral-border:#8a3520;
+  --yellow:#d9a832; --yellow-bg:#2a2010; --yellow-border:#7a5a10;
+  --mono:'JetBrains Mono',monospace; --sans:'DM Sans',sans-serif;
+}
+body {
+  background: var(--bg); font-family: var(--sans); color: var(--text);
+  min-height: 100vh; padding: 48px 24px 80px;
+}
+
+/* NAV */
+.topnav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 99;
+  background: rgba(14,15,17,0.92); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; height: 44px; padding: 0 20px;
+  font-family: var(--mono); gap: 12px;
+}
+.topnav a { color: var(--text3); font-size: 11px; text-decoration: none; transition: color 0.15s; }
+.topnav a:hover { color: var(--teal); }
+.topnav-sep { color: var(--border2); }
+.topnav-cur { color: var(--teal); font-size: 11px; }
+
+/* HEADER */
+header { text-align: center; margin: 56px auto 64px; }
+.eyebrow {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--text3); margin-bottom: 14px;
+}
+h1 {
+  font-family: var(--mono); font-size: 30px; font-weight: 700;
+  letter-spacing: -1px; margin-bottom: 12px; line-height: 1.15;
+}
+h1 span { color: var(--teal); }
+.sub {
+  font-family: var(--mono); font-size: 12px; color: var(--text3);
+  line-height: 1.9; max-width: 500px; margin: 0 auto;
+}
+
+/* DIAGRAM WRAPPER */
+.diagram-wrap {
+  max-width: 960px; margin: 0 auto 64px;
+  position: relative;
+}
+
+/* SVG connector layer */
+.connectors {
+  position: absolute; inset: 0; pointer-events: none;
+  width: 100%; height: 100%;
+}
+
+/* LAYOUT: 3 column grid for the diagram */
+.diagram {
+  display: grid;
+  grid-template-columns: 220px 1fr 220px;
+  grid-template-rows: auto auto auto;
+  gap: 24px;
+  align-items: start;
+}
+
+/* CODE BLOCK — centre column, rows 1-2 */
+.code-block {
+  grid-column: 2; grid-row: 1 / 3;
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: 12px; overflow: hidden;
+  font-family: var(--mono);
+}
+.code-titlebar {
+  background: var(--bg3); border-bottom: 1px solid var(--border);
+  padding: 8px 16px; display: flex; gap: 6px; align-items: center;
+}
+.dot { width: 10px; height: 10px; border-radius: 50%; }
+.dot.r { background: #ff5f57; }
+.dot.y { background: #febc2e; }
+.dot.g { background: #28c840; }
+.code-body { padding: 28px 32px; display: flex; flex-direction: column; gap: 20px; }
+.code-line {
+  display: flex; align-items: center; gap: 0; font-size: 22px;
+  white-space: nowrap; transition: background 0.2s; border-radius: 6px; padding: 4px 8px;
+}
+.code-line:hover { background: var(--bg3); }
+.kw-directive { color: var(--coral); }
+.kw-value     { color: var(--green);  }
+.kw-semi      { color: var(--text3);  }
+.kw-block     { color: var(--blue);   }
+.kw-comment   { color: var(--text3); font-size: 16px; font-style: italic; }
+
+/* ANNOTATION BOXES */
+.ann {
+  border-radius: 10px; padding: 20px 18px;
+  border: 1.5px dashed; font-family: var(--mono);
+  transition: border-color 0.2s, background 0.2s;
+}
+.ann-title {
+  font-size: 13px; font-weight: 700; margin-bottom: 10px;
+}
+.ann-body {
+  font-size: 11px; color: var(--text2); line-height: 1.8;
+}
+.ann-body strong { color: var(--text); font-weight: 700; }
+
+/* Directive box — left, row 1 */
+.ann-directive {
+  grid-column: 1; grid-row: 1;
+  border-color: var(--coral-border); background: var(--coral-bg);
+}
+.ann-directive .ann-title { color: var(--coral); }
+.ann-directive:hover { border-color: var(--coral); }
+
+/* Args box — right, row 1 */
+.ann-args {
+  grid-column: 3; grid-row: 1;
+  border-color: var(--green-border); background: var(--green-bg);
+}
+.ann-args .ann-title { color: var(--green); }
+.ann-args:hover { border-color: var(--green); }
+
+/* Blocks box — right, row 2 */
+.ann-blocks {
+  grid-column: 3; grid-row: 2;
+  border-color: var(--blue-border); background: var(--blue-bg);
+}
+.ann-blocks .ann-title { color: var(--blue); }
+.ann-blocks:hover { border-color: var(--blue); }
+
+/* Comment box — centre, row 3 */
+.ann-comment {
+  grid-column: 2; grid-row: 3;
+  border-color: var(--border2); background: var(--bg3);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.ann-comment .ann-title { color: var(--text2); }
+
+/* SUMMARY CARDS */
+.summary {
+  max-width: 960px; margin: 0 auto;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+}
+.sum-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 20px 18px;
+  font-family: var(--mono);
+  transition: border-color 0.16s, transform 0.16s;
+}
+.sum-card:hover { transform: translateY(-3px); }
+.sum-card.c { border-color: var(--coral-border); }
+.sum-card.g { border-color: var(--green-border); }
+.sum-card.b { border-color: var(--blue-border); }
+.sum-card.y { border-color: var(--border2); }
+.sum-icon { font-size: 22px; margin-bottom: 12px; }
+.sum-label {
+  font-size: 9px; font-weight: 700; letter-spacing: 2px;
+  text-transform: uppercase; margin-bottom: 6px;
+}
+.c .sum-label { color: var(--coral); }
+.g .sum-label { color: var(--green); }
+.b .sum-label { color: var(--blue); }
+.y .sum-label { color: var(--text2); }
+.sum-title { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+.sum-desc  { font-size: 10px; color: var(--text3); line-height: 1.7; }
+.sum-example {
+  margin-top: 10px; background: var(--bg3); border-radius: 6px;
+  padding: 8px 10px; font-size: 11px; color: var(--text2);
+}
+
+/* ── FLASH CARD ── */
+.ann, .sum-card { cursor: pointer; }
+.ann.selected { outline: 2px solid var(--text2); outline-offset: 3px; }
+.sum-card.selected { outline: 2px solid var(--text2); outline-offset: 3px; }
+
+.flash-overlay {
+  position: fixed; inset: 0; z-index: 150;
+  background: rgba(0,0,0,0); pointer-events: none;
+  transition: background 0.2s;
+}
+.flash-overlay.active { pointer-events: auto; background: rgba(0,0,0,0.6); }
+.flash-card {
+  position: fixed; top: 50%; left: 50%;
+  transform: translate(-50%, -50%) scale(0.92);
+  width: 460px; max-width: 92vw; max-height: 80vh;
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: 16px; z-index: 160;
+  display: flex; flex-direction: column;
+  opacity: 0; pointer-events: none;
+  transition: transform 0.22s cubic-bezier(0.4,0,0.2,1), opacity 0.22s;
+  overflow: hidden;
+}
+.flash-card.open { transform: translate(-50%, -50%) scale(1); opacity: 1; pointer-events: auto; }
+.fc-header {
+  background: var(--bg3); border-bottom: 1px solid var(--border);
+  padding: 16px 20px; display: flex; align-items: flex-start; gap: 12px; flex-shrink: 0;
+}
+.fc-icon { font-size: 22px; flex-shrink: 0; margin-top: 2px; }
+.fc-titles { flex: 1; }
+.fc-name { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.fc-path { font-family: var(--mono); font-size: 10px; color: var(--text3); }
+.fc-close {
+  background: none; border: 1px solid var(--border); color: var(--text3);
+  width: 28px; height: 28px; border-radius: 6px; cursor: pointer; font-size: 14px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  transition: background 0.15s, color 0.15s;
+}
+.fc-close:hover { background: var(--bg); color: var(--text); }
+.fc-body { padding: 22px 20px; overflow-y: auto; flex: 1; }
+.fc-section { margin-bottom: 20px; }
+.fc-section-title {
+  font-family: var(--mono); font-size: 9px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase; color: var(--text3); margin-bottom: 8px;
+}
+.fc-text { font-family: var(--mono); font-size: 11px; color: var(--text2); line-height: 1.85; }
+.fc-text code { color: var(--text); background: var(--bg3); padding: 1px 6px; border-radius: 3px; font-size: 10px; }
+.fc-text strong { color: var(--text); }
+.fc-tag {
+  display: inline-block; font-family: var(--mono); font-size: 9px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase; padding: 3px 9px;
+  border-radius: 4px; border: 1px solid; margin-bottom: 14px;
+}
+.tag-coral  { color: var(--coral);  background: var(--coral-bg);  border-color: var(--coral-border); }
+.tag-green  { color: var(--green);  background: var(--green-bg);  border-color: var(--green-border); }
+.tag-blue   { color: var(--blue);   background: var(--blue-bg);   border-color: var(--blue-border); }
+.tag-gray   { color: var(--text2);  background: var(--bg3);        border-color: var(--border2); }
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <a href="index.html">← nginx hub</a>
+  <span class="topnav-sep">/</span>
+  <span class="topnav-cur">01 — grammar</span>
+</nav>
+
+<header>
+  <div class="eyebrow">nginx — 01 / grammar</div>
+  <h1>The <span>Grammar</span> of NGINX</h1>
+  <p class="sub">Every nginx config is built from four elements. Learn to read any nginx config file by recognising these four shapes.</p>
+</header>
+
+<!-- MAIN DIAGRAM -->
+<div class="diagram-wrap">
+  <div class="diagram">
+
+    <!-- LEFT: Directive annotation -->
+    <div class="ann ann-directive" onclick="openCard('directive',this)">
+      <div class="ann-title">Directives</div>
+      <div class="ann-body">
+        NGINX configuration options.<br><br>
+        The <strong>command</strong> itself.<br><br>
+        Must always end with a <strong>semicolon (;)</strong>.<br><br>
+        Without the semicolon, NGINX fails to load.
+      </div>
+    </div>
+
+    <!-- CENTRE: Code block -->
+    <div class="code-block">
+      <div class="code-titlebar">
+        <div class="dot r"></div>
+        <div class="dot y"></div>
+        <div class="dot g"></div>
+      </div>
+      <div class="code-body">
+        <div class="code-line">
+          <span class="kw-directive">worker_processes</span>&nbsp;<span class="kw-value">1</span><span class="kw-semi">;</span>
+        </div>
+        <div class="code-line">
+          <span class="kw-block">http</span>&nbsp;<span class="kw-semi">{</span>
+        </div>
+        <div class="code-line" style="padding-left:40px;">
+          <span class="kw-comment"># This is a comment</span>
+        </div>
+        <div class="code-line" style="padding-left:40px; font-size:18px;">
+          <span class="kw-directive">listen</span>&nbsp;<span class="kw-value">8080</span><span class="kw-semi">;</span>
+        </div>
+        <div class="code-line">
+          <span class="kw-semi">}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT TOP: Arguments annotation -->
+    <div class="ann ann-args" onclick="openCard('args',this)">
+      <div class="ann-title">Arguments / Values</div>
+      <div class="ann-body">
+        The specific <strong>settings or parameters</strong> applied to the directive.<br><br>
+        Comes after the directive name, before the semicolon.<br><br>
+        Example: <strong>1</strong> in <code>worker_processes 1;</code>
+      </div>
+    </div>
+
+    <!-- RIGHT BOTTOM: Blocks annotation -->
+    <div class="ann ann-blocks" onclick="openCard('blocks',this)">
+      <div class="ann-title">Blocks / Contexts</div>
+      <div class="ann-body">
+        Groupings of directives enclosed in <strong>curly braces { }</strong>.<br><br>
+        They define <strong>scopes</strong> and inherit rules from their parent.<br><br>
+        Example: <code>http { }</code>, <code>server { }</code>, <code>location { }</code>
+      </div>
+    </div>
+
+    <!-- BOTTOM CENTRE: Comment annotation -->
+    <div class="ann ann-comment" onclick="openCard('comment',this)">
+      <div class="ann-title">Comments</div>
+      <div class="ann-body">
+        <span style="font-family:var(--mono); color: var(--text2);"># This is a comment</span><br><br>
+        NGINX <strong>ignores</strong> any line starting with a hash <strong>#</strong>. Use them to document your config — they have no effect at runtime.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- SUMMARY CARDS -->
+<div class="summary">
+  <div class="sum-card c" onclick="openCard('directive',this)">
+    <div class="sum-icon">⚙️</div>
+    <div class="sum-label">01</div>
+    <div class="sum-title">Directive</div>
+    <div class="sum-desc">The instruction. A single command that configures one behaviour.</div>
+    <div class="sum-example">worker_processes<span style="color:var(--text3);">  1;</span></div>
+  </div>
+  <div class="sum-card g" onclick="openCard('args',this)">
+    <div class="sum-icon">🔢</div>
+    <div class="sum-label">02</div>
+    <div class="sum-title">Argument</div>
+    <div class="sum-desc">The value passed to the directive. Can be a number, string, or path.</div>
+    <div class="sum-example"><span style="color:var(--text3);">listen</span>  <span style="color:var(--green);">8080</span><span style="color:var(--text3);">;</span></div>
+  </div>
+  <div class="sum-card b" onclick="openCard('blocks',this)">
+    <div class="sum-icon">📦</div>
+    <div class="sum-label">03</div>
+    <div class="sum-title">Block / Context</div>
+    <div class="sum-desc">A group of directives inside { }. Creates a scope that child blocks inherit.</div>
+    <div class="sum-example"><span style="color:var(--blue);">http</span> <span style="color:var(--text3);">{ ... }</span></div>
+  </div>
+  <div class="sum-card y" onclick="openCard('comment',this)">
+    <div class="sum-icon">💬</div>
+    <div class="sum-label">04</div>
+    <div class="sum-title">Comment</div>
+    <div class="sum-desc">Starts with #. Ignored completely by nginx at parse time.</div>
+    <div class="sum-example"><span style="color:var(--text3);"># ignored line</span></div>
+  </div>
+</div>
+
+<!-- FLASH CARD -->
+<div class="flash-overlay" id="overlay" onclick="closeCard(event)"></div>
+<div class="flash-card" id="flashCard">
+  <div class="fc-header">
+    <div class="fc-icon" id="fcIcon">⚙️</div>
+    <div class="fc-titles">
+      <div class="fc-name" id="fcName">—</div>
+      <div class="fc-path" id="fcPath">—</div>
+    </div>
+    <button class="fc-close" onclick="closeCardBtn()">✕</button>
+  </div>
+  <div class="fc-body" id="fcBody"></div>
+</div>
+
+<script>
+const CARDS = {
+  directive: {
+    icon: '⚙️', name: 'Directive', path: 'the command itself',
+    tag: 'directive', tagColor: 'tag-coral',
+    sections: [
+      { title: 'what it is', text: 'A <strong>directive</strong> is a single configuration instruction. It tells nginx to do one specific thing — listen on a port, set a root directory, turn on gzip, etc.' },
+      { title: 'syntax rule', text: 'Every standalone directive <strong>must end with a semicolon <code>;</code></strong>. If you forget it, nginx refuses to start:<br><code>nginx: [emerg] unexpected "}" in /etc/nginx/nginx.conf</code>' },
+      { title: 'examples', text: '<code>worker_processes 1;</code><br><code>listen 8080;</code><br><code>server_name localhost;</code><br><code>root /var/www/html;</code><br><code>index index.html;</code>' },
+      { title: 'vs a block', text: 'A directive that takes a <code>{ }</code> block instead of a semicolon is called a <strong>block directive</strong> or context. Example: <code>server { }</code> is a block directive, <code>listen 80;</code> is a simple directive.' }
+    ]
+  },
+  args: {
+    icon: '🔢', name: 'Arguments / Values', path: 'parameters applied to the directive',
+    tag: 'argument', tagColor: 'tag-green',
+    sections: [
+      { title: 'what it is', text: 'The <strong>value</strong> passed to a directive. It comes after the directive name and before the semicolon.' },
+      { title: 'types of values', text: '<code>worker_processes <strong>1</strong>;</code> — number<br><code>listen <strong>8080</strong>;</code> — port number<br><code>server_name <strong>localhost</strong>;</code> — string<br><code>root <strong>/var/www/html</strong>;</code> — path<br><code>client_max_body_size <strong>10m</strong>;</code> — size with unit' },
+      { title: 'multiple arguments', text: 'Some directives take more than one argument:<br><code>error_page <strong>404 /404.html</strong>;</code><br><code>access_log <strong>/var/log/nginx/access.log combined</strong>;</code>' },
+      { title: 'units', text: 'Size: <code>k</code> or <code>K</code> = kilobytes, <code>m</code> or <code>M</code> = megabytes<br>Time: <code>s</code> = seconds, <code>m</code> = minutes, <code>h</code> = hours, <code>d</code> = days' }
+    ]
+  },
+  blocks: {
+    icon: '📦', name: 'Blocks / Contexts', path: 'scope groupings with { }',
+    tag: 'block', tagColor: 'tag-blue',
+    sections: [
+      { title: 'what it is', text: 'A <strong>block directive</strong> (also called a context) groups related directives inside curly braces <code>{ }</code>. It defines a scope.' },
+      { title: 'inheritance', text: 'Directives inside a block apply to everything within that scope. Child blocks inherit settings from parent blocks unless they override them.<br><br>Example: <code>root</code> set in <code>server { }</code> applies to all <code>location { }</code> blocks inside it unless a location sets its own <code>root</code>.' },
+      { title: 'the four main contexts', text: '<code>main { }</code> — global (implicit, no braces)<br><code>http { }</code> — all web traffic<br><code>server { }</code> — one virtual host<br><code>location { }</code> — one URL pattern' },
+      { title: 'note', text: 'Block directives do <strong>not</strong> end with a semicolon. The closing <code>}</code> is the terminator.' }
+    ]
+  },
+  comment: {
+    icon: '💬', name: 'Comments', path: 'lines ignored by nginx',
+    tag: 'comment', tagColor: 'tag-gray',
+    sections: [
+      { title: 'what it is', text: 'Any line starting with <code>#</code> is a comment. nginx completely ignores it at parse time — it has zero effect on server behaviour.' },
+      { title: 'syntax', text: '<code># This entire line is a comment</code><br><code>listen 8080; # inline comment also works</code>' },
+      { title: 'use cases', text: '— Document why a setting was chosen<br>— Temporarily disable a directive without deleting it<br>— Leave notes for teammates<br>— Mark sections in long config files' },
+      { title: 'no multi-line comments', text: 'nginx has <strong>no block comment syntax</strong> like <code>/* ... */</code>. Every line you want to comment out needs its own <code>#</code>.' }
+    ]
+  }
+};
+
+let currentEl = null;
+
+function openCard(id, el) {
+  const data = CARDS[id];
+  if (!data) return;
+  if (currentEl && currentEl !== el) currentEl.classList.remove('selected');
+  el.classList.add('selected');
+  currentEl = el;
+
+  document.getElementById('fcIcon').textContent = data.icon;
+  document.getElementById('fcName').textContent = data.name;
+  document.getElementById('fcPath').textContent = data.path;
+
+  let html = `<span class="fc-tag ${data.tagColor}">${data.tag}</span>`;
+  data.sections.forEach(s => {
+    html += `<div class="fc-section"><div class="fc-section-title">${s.title}</div><div class="fc-text">${s.text}</div></div>`;
+  });
+  document.getElementById('fcBody').innerHTML = html;
+  document.getElementById('flashCard').classList.add('open');
+  document.getElementById('overlay').classList.add('active');
+}
+
+function closeCard(e) { if (e.target === document.getElementById('overlay')) closeCardBtn(); }
+function closeCardBtn() {
+  document.getElementById('flashCard').classList.remove('open');
+  document.getElementById('overlay').classList.remove('active');
+  if (currentEl) { currentEl.classList.remove('selected'); currentEl = null; }
+}
+</script>
+</body>
+</html>

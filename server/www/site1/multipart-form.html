@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Multipart Upload — Webserv</title>
+  <style>
+    :root{
+      --bg:#080a0f;--bg2:#0e1117;--border:#1e2530;
+      --text:#c9d1d9;--text2:#8b949e;--text3:#484f58;
+      --blue:#58a6ff;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{
+      background:var(--bg);color:var(--text);
+      font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+      min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+    }
+    body::before{
+      content:'';position:fixed;inset:0;
+      background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);
+      background-size:40px 40px;opacity:.35;pointer-events:none;
+    }
+    .shell{position:relative;z-index:1;width:100%;max-width:420px}
+    .nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+    .nav a{font-size:12px;color:var(--text2);text-decoration:none;transition:color .12s}
+    .nav a:hover{color:var(--text)}
+    .nav-title{font-size:11px;font-family:ui-monospace,monospace;color:var(--text3)}
+    .card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+    .card-head{padding:18px 20px 14px;border-bottom:1px solid var(--border)}
+    .card-head h1{font-size:14px;font-weight:600;color:#fff;letter-spacing:-.02em;margin-bottom:3px}
+    .card-head p{font-size:11px;color:var(--text3)}
+    .card-body{padding:20px}
+    label{display:block;font-size:11px;color:var(--text2);margin-bottom:6px;letter-spacing:.02em}
+    input[type="file"]{
+      display:block;width:100%;
+      background:var(--bg);border:1px solid var(--border);border-radius:8px;
+      padding:10px 12px;font-size:12px;color:var(--text);
+      font-family:ui-monospace,monospace;cursor:pointer;
+      transition:border-color .15s;
+    }
+    input[type="file"]:hover{border-color:#30363d}
+    input[type="file"]:focus{outline:none;border-color:var(--blue)}
+    input[type="file"]::file-selector-button{
+      background:var(--bg);color:var(--blue);border:1px solid var(--border);
+      border-radius:5px;padding:4px 10px;font-size:11px;cursor:pointer;margin-right:10px;
+    }
+    .btn{
+      display:block;width:100%;margin-top:14px;padding:10px;
+      font-family:inherit;font-size:12px;font-weight:600;
+      background:var(--blue);color:#000;border:none;border-radius:8px;cursor:pointer;
+      transition:background .15s;
+    }
+    .btn:hover{background:#79c0ff}
+    .hint{margin-top:14px;font-size:10px;color:var(--text3);line-height:1.7}
+    .hint code{color:var(--blue);font-family:ui-monospace,monospace}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="nav">
+      <a href="/">← Dashboard</a>
+      <span class="nav-title">multipart-form</span>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h1>Multipart Upload</h1>
+        <p>Submits via PHP CGI &mdash; tests multipart/form-data parsing</p>
+      </div>
+      <div class="card-body">
+        <form action="/cgi-bin/multipart.php" method="POST" enctype="multipart/form-data">
+          <label>Choose file</label>
+          <input type="file" name="file" required>
+          <button type="submit" class="btn">Upload via PHP CGI</button>
+        </form>
+        <p class="hint">
+          POST to <code>/cgi-bin/multipart.php</code> with <code>Content-Type: multipart/form-data</code>.
+          PHP reads <code>$_FILES</code>; the server passes the raw body unchanged.
+        </p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

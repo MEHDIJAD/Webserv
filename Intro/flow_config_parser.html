@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ConfigParser — Flow</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0e0f11;--bg2:#161719;--bg3:#1e2024;
+  --border:#2a2d33;--border2:#363a42;
+  --text:#e8eaed;--text2:#9aa0ab;--text3:#5c6370;
+  --teal:#0d9e75;--teal-bg:#0a2e23;--teal-border:#0f6e52;
+  --purple:#7c6ff7;--purple-bg:#1a1740;--purple-border:#4a44b0;
+  --blue:#4a9eed;--blue-bg:#0d1f35;--blue-border:#1e5080;
+  --green:#4caf76;--green-bg:#0d2418;--green-border:#276642;
+  --yellow:#d9a832;--yellow-bg:#2a2010;--yellow-border:#7a5a10;
+  --coral:#e05c3a;--coral-bg:#2e1610;--coral-border:#8a3520;
+  --red:#e05c5c;--red-bg:#2e1010;--red-border:#8a2020;
+  --mono:'JetBrains Mono','Cascadia Code','Fira Code','Consolas',monospace;
+}
+body{background:var(--bg);font-family:var(--mono);color:var(--text);min-height:100vh;padding:48px 24px 80px}
+
+header{text-align:center;margin-bottom:52px}
+header .eyebrow{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--text3);margin-bottom:10px}
+header h1{font-size:26px;font-weight:600;color:var(--text);letter-spacing:-.5px}
+header h1 span{color:var(--purple)}
+header p{font-size:11px;color:var(--text3);margin-top:10px}
+
+/* Legend */
+.legend{display:flex;gap:20px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.legend-item{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text3)}
+.legend-dot{width:10px;height:10px;border-radius:3px;border:1px solid;flex-shrink:0}
+
+/* Graph */
+.graph{max-width:720px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:0}
+
+/* Node */
+.node{
+  position:relative;border-radius:10px;padding:14px 22px;
+  cursor:pointer;transition:transform .15s ease,box-shadow .15s ease;
+  border:1px solid;text-align:center;width:100%;
+}
+.node:hover{transform:translateY(-2px);box-shadow:0 0 0 1px var(--border2)}
+.node-title{font-size:13px;font-weight:600;letter-spacing:.2px}
+.node-sub{font-size:11px;margin-top:4px;opacity:.7}
+
+/* Colors */
+.node.gray   {background:var(--bg2);   border-color:var(--border2); color:var(--text2)}
+.node.purple {background:var(--purple-bg); border-color:var(--purple-border); color:var(--purple)}
+.node.blue   {background:var(--blue-bg);   border-color:var(--blue-border);   color:var(--blue)}
+.node.yellow {background:var(--yellow-bg); border-color:var(--yellow-border); color:var(--yellow)}
+.node.green  {background:var(--green-bg);  border-color:var(--green-border);  color:var(--green)}
+.node.coral  {background:var(--coral-bg);  border-color:var(--coral-border);  color:var(--coral)}
+.node.teal   {background:var(--teal-bg);   border-color:var(--teal-border);   color:var(--teal);border-style:dashed}
+
+.node.gray .node-sub   {color:var(--text3)}
+.node.purple .node-sub {color:#a09af0}
+.node.blue .node-sub   {color:#6ab4f4}
+.node.yellow .node-sub {color:#c09030}
+.node.green .node-sub  {color:#3a9060}
+.node.coral .node-sub  {color:#c07060}
+.node.teal .node-sub   {color:#2ea882}
+
+/* Pill */
+.node.pill{border-radius:40px;padding:12px 32px}
+
+/* Arrow */
+.arrow{width:1px;height:36px;background:var(--border2);position:relative;margin:0 auto}
+.arrow::after{
+  content:'';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);
+  width:0;height:0;
+  border-left:5px solid transparent;border-right:5px solid transparent;
+  border-top:7px solid var(--border2);
+}
+.arrow.short{height:20px}
+
+/* Arrow label */
+.arrow-label{font-size:10px;color:var(--text3);text-align:center;margin:-2px 0;letter-spacing:.5px}
+
+/* Group */
+.group{
+  width:100%;border:1px solid var(--border2);border-radius:14px;
+  padding:20px;background:var(--bg2);position:relative;margin:0
+}
+.group-label{
+  font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;
+  color:var(--text3);margin-bottom:16px;display:flex;align-items:center;gap:8px
+}
+.group-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* Section label */
+.section-label{
+  width:100%;font-size:10px;font-weight:600;letter-spacing:2px;
+  text-transform:uppercase;color:var(--text3);margin:8px 0 0;
+  display:flex;align-items:center;gap:10px
+}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* Branch */
+.branches{display:flex;width:100%;gap:12px;margin:0}
+.branch{flex:1;display:flex;flex-direction:column;align-items:center}
+.branch-label{
+  font-size:10px;font-weight:700;padding:2px 10px;
+  border-radius:20px;margin-bottom:4px;letter-spacing:.5px
+}
+.yes-lbl{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
+.no-lbl {background:var(--coral-bg);color:var(--coral);border:1px solid var(--coral-border)}
+.branch .node{width:100%}
+.branch .arrow{margin:0 auto}
+
+/* Directive grid inside group */
+.dir-grid{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.dir-row{display:flex;align-items:flex-start;gap:10px}
+.dir-tag{
+  background:var(--bg3);border:1px solid var(--border2);
+  border-radius:5px;padding:3px 10px;font-size:10px;font-weight:600;
+  color:var(--blue);white-space:nowrap;min-width:140px;text-align:center;flex-shrink:0
+}
+.dir-desc{font-size:11px;color:var(--text2);padding:3px 6px;line-height:1.6}
+.dir-err{
+  font-size:10px;font-weight:700;padding:2px 8px;background:var(--red-bg);
+  color:var(--red);border-radius:4px;border:1px solid var(--red-border);
+  white-space:nowrap;align-self:center;flex-shrink:0
+}
+
+/* Animations */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.step{animation:fadeUp .35s ease both}
+.step:nth-child(1){animation-delay:.04s}.step:nth-child(2){animation-delay:.08s}
+.step:nth-child(3){animation-delay:.12s}.step:nth-child(4){animation-delay:.16s}
+.step:nth-child(5){animation-delay:.20s}.step:nth-child(6){animation-delay:.24s}
+.step:nth-child(7){animation-delay:.28s}.step:nth-child(8){animation-delay:.32s}
+.step:nth-child(9){animation-delay:.36s}.step:nth-child(10){animation-delay:.40s}
+.step:nth-child(11){animation-delay:.44s}.step:nth-child(12){animation-delay:.48s}
+.step:nth-child(13){animation-delay:.52s}.step:nth-child(14){animation-delay:.56s}
+.step:nth-child(15){animation-delay:.60s}.step:nth-child(16){animation-delay:.64s}
+.step:nth-child(17){animation-delay:.68s}.step:nth-child(18){animation-delay:.72s}
+.step:nth-child(19){animation-delay:.76s}.step:nth-child(20){animation-delay:.80s}
+.step:nth-child(n+21){animation-delay:.84s}
+
+/* Key points footer */
+.key-points{
+  max-width:720px;margin:48px auto 0;border:1px solid var(--border);
+  border-radius:12px;padding:24px 28px;background:var(--bg2)
+}
+.key-points h3{
+  font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;
+  color:var(--text3);margin-bottom:16px
+}
+.key-points ul{list-style:none;display:flex;flex-direction:column;gap:10px}
+.key-points li{font-size:12px;color:var(--text2);display:flex;gap:10px;align-items:flex-start;line-height:1.6}
+.key-points li::before{content:'→';color:var(--teal);flex-shrink:0}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:14px;padding:28px 32px;max-width:520px;width:90%;position:relative;max-height:80vh;overflow-y:auto}
+.modal h3{font-size:15px;font-weight:600;color:var(--text);margin-bottom:12px}
+.modal p,.modal li{font-size:12px;line-height:1.9;color:var(--text2)}
+.modal ul{padding-left:16px;margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.modal code{font-size:11px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;color:var(--teal)}
+.modal strong{color:var(--text);font-weight:600}
+.modal-close{position:absolute;top:13px;right:16px;background:none;border:none;color:var(--text3);font-size:19px;cursor:pointer;font-family:var(--mono)}
+.modal-close:hover{color:var(--text)}
+
+.hint{text-align:center;font-size:10px;color:var(--text3);margin-bottom:32px;letter-spacing:.5px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Mehdi — 42 Webserv</div>
+  <h1>ConfigParser <span>— Flow of Code</span></h1>
+  <p>Runs once at startup · click any node for a deeper explanation</p>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--bg2);border-color:var(--border2)"></div>Start / End</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--purple-bg);border-color:var(--purple-border)"></div>Function</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--blue-bg);border-color:var(--blue-border)"></div>Process step</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--yellow-bg);border-color:var(--yellow-border)"></div>Decision</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--coral-bg);border-color:var(--coral-border)"></div>Fatal error → exit</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--green-bg);border-color:var(--green-border)"></div>Success / done</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--teal-bg);border-color:var(--teal-border)"></div>Return / wait</div>
+  </div>
+</header>
+
+<p class="hint">↓ click any node to expand</p>
+
+<div class="graph">
+
+  <!-- START -->
+  <div class="step" style="width:300px">
+    <div class="node gray pill" onclick="show('start')">
+      <div class="node-title">main() starts</div>
+      <div class="node-sub">receives config file path as argument</div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <!-- PARSE CALL -->
+  <div class="step" style="width:480px">
+    <div class="node purple" onclick="show('parse')">
+      <div class="node-title">ConfigParser::parse(path)</div>
+      <div class="node-sub">returns vector&lt;ServerConfig&gt; — called once, never again</div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <!-- TOKENIZE SECTION -->
+  <div class="step section-label" style="width:720px">tokenize()</div>
+  <div class="step arrow short"></div>
+
+  <div class="step" style="width:560px">
+    <div class="node blue" onclick="show('tokenize')">
+      <div class="node-title">Open config file · read line by line</div>
+      <div class="node-sub">strip # comments · pad { } ; with spaces · split by whitespace → flat token list</div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <div class="step" style="width:560px">
+    <div class="node yellow" onclick="show('file-open')">
+      <div class="node-title">◆ File opened successfully?</div>
+    </div>
+  </div>
+  <div class="step arrow short"></div>
+  <div class="step branches" style="width:560px">
+    <div class="branch">
+      <div class="branch-label no-lbl">NO</div>
+      <div class="arrow short"></div>
+      <div class="node coral" onclick="show('fatal-file')">
+        <div class="node-title">FATAL ERROR</div>
+        <div class="node-sub">cannot open config file → exit(1)</div>
+      </div>
+    </div>
+    <div class="branch">
+      <div class="branch-label yes-lbl">YES</div>
+      <div class="arrow short"></div>
+      <div class="node green" onclick="show('tokens-ok')">
+        <div class="node-title">Tokens ready</div>
+        <div class="node-sub">[ "server", "{", "listen", "8080", ";", ... ]</div>
+      </div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <!-- TOP-LEVEL LOOP SECTION -->
+  <div class="step section-label" style="width:720px">parse() — top-level loop</div>
+  <div class="step arrow short"></div>
+
+  <div class="step" style="width:560px">
+    <div class="node blue" onclick="show('top-loop')">
+      <div class="node-title">Read next token from list</div>
+      <div class="node-sub">loop until all tokens consumed</div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <div class="step" style="width:560px">
+    <div class="node yellow" onclick="show('is-server')">
+      <div class="node-title">◆ Is the token "server"?</div>
+      <div class="node-sub">only server{} blocks allowed at top level</div>
+    </div>
+  </div>
+  <div class="step arrow short"></div>
+  <div class="step branches" style="width:560px">
+    <div class="branch">
+      <div class="branch-label no-lbl">NO</div>
+      <div class="arrow short"></div>
+      <div class="node coral" onclick="show('fatal-token')">
+        <div class="node-title">FATAL ERROR</div>
+        <div class="node-sub">unexpected token at top level → exit(1)</div>
+      </div>
+    </div>
+    <div class="branch">
+      <div class="branch-label yes-lbl">YES</div>
+      <div class="arrow short"></div>
+      <div class="node blue" onclick="show('expect-brace')">
+        <div class="node-title">Expect "{" next</div>
+        <div class="node-sub">call parseServer() → push to configs list → loop back</div>
+      </div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <!-- PARSESERVER SECTION -->
+  <div class="step section-label" style="width:720px">parseServer() — reads one server{} block</div>
+  <div class="step arrow short"></div>
+
+  <div class="step" style="width:640px">
+    <div class="node blue" onclick="show('seen-flags')">
+      <div class="node-title">Create "seen" tracker</div>
+      <div class="node-sub">one bool per directive — catches duplicates · loop until closing "}"</div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <div class="step" style="width:640px">
+    <div class="group">
+      <div class="group-label">Directive handlers — first duplicate → FATAL ERROR</div>
+      <div class="dir-grid">
+        <div class="dir-row">
+          <div class="dir-tag" style="cursor:pointer" onclick="show('d-listen')">listen</div>
+          <div class="dir-desc">Read value. Has ":"? → split host + port. Otherwise port only, host = "0.0.0.0". Port must be digits only.</div>
+          <div class="dir-err">not digits → FATAL</div>
+        </div>
+        <div class="dir-row">
+          <div class="dir-tag" style="cursor:pointer" onclick="show('d-sname')">server_name</div>
+          <div class="dir-desc">Store one hostname — matched against Host: header for virtual hosting.</div>
+        </div>
+        <div class="dir-row">
+          <div class="dir-tag" style="cursor:pointer" onclick="show('d-cmbs')">client_max_body_size</div>
+          <div class="dir-desc">Call parseBodySize() — converts "10m" → 10,485,760 bytes.</div>
+        </div>
+        <div class="dir-row">
+          <div class="dir-tag" style="cursor:pointer" onclick="show('d-errpage')">error_page</div>
+          <div class="dir-desc">Last token = path, all others = codes. Codes must be 400–599 digits only.</div>
+          <div class="dir-err">bad code → FATAL</div>
+        </div>
+        <div class="dir-row">
+          <div class="dir-tag">root</div>
+          <div class="dir-desc">Store as default_root — inherited by all locations with no root of their own.</div>
+        </div>
+        <div class="dir-row">
+          <div class="dir-tag">index</div>
+          <div class="dir-desc">Store as default_index — inherited by all locations with no index.</div>
+        </div>
+        <div class="dir-row">
+          <div class="dir-tag" style="cursor:pointer" onclick="show('d-location')">location</div>
+          <div class="dir-desc">Read prefix (must start with /). Expect "{". Call parseLocation(). Check no duplicate prefix in this server.</div>
+          <div class="dir-err">no / or dup → FATAL</div>
+        </div>
+        <div class="dir-row">
+          <div class="dir-tag">unknown directive</div>
+          <div class="dir-desc">Print yellow warning. Skip all tokens until next ";" — then continue.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <div class="step" style="width:640px">
+    <div class="node blue" onclick="show('close-brace')">
+      <div class="node-title">Expect closing "}"</div>
+      <div class="node-sub">not found → FATAL ERROR (missing closing brace)</div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <div class="step" style="width:640px">
+    <div class="node blue" onclick="show('inheritance')">
+      <div class="node-title">Root + Index inheritance pass</div>
+      <div class="node-sub">for every location with no root → copy server-level root in · same for index</div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <div class="step" style="width:640px">
+    <div class="node yellow" onclick="show('missing-root')">
+      <div class="node-title">◆ Any location still has no root?</div>
+    </div>
+  </div>
+  <div class="step arrow short"></div>
+  <div class="step branches" style="width:640px">
+    <div class="branch">
+      <div class="branch-label yes-lbl">YES</div>
+      <div class="arrow short"></div>
+      <div class="node coral" onclick="show('fatal-root')">
+        <div class="node-title">FATAL ERROR</div>
+        <div class="node-sub">location has no root — would expose the process CWD (source code leak)</div>
+      </div>
+    </div>
+    <div class="branch">
+      <div class="branch-label no-lbl">NO</div>
+      <div class="arrow short"></div>
+      <div class="node green">
+        <div class="node-title">parseServer() done</div>
+        <div class="node-sub">server config complete → pushed to configs list</div>
+      </div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <!-- PARSELOCATION SECTION -->
+  <div class="step section-label" style="width:720px">parseLocation() — called when "location" directive found</div>
+  <div class="step arrow short"></div>
+
+  <div class="step" style="width:640px">
+    <div class="group">
+      <div class="group-label">Location directive handlers</div>
+      <div class="dir-grid">
+        <div class="dir-row">
+          <div class="dir-tag">root</div>
+          <div class="dir-desc">Override root for this location only.</div>
+        </div>
+        <div class="dir-row">
+          <div class="dir-tag">index</div>
+          <div class="dir-desc">Override default file for directory requests.</div>
+        </div>
+        <div class="dir-row">
+          <div class="dir-tag" style="cursor:pointer" onclick="show('d-autoindex')">autoindex on/off</div>
+          <div class="dir-desc">Must be exactly "on" or "off". Enables HTML directory listing.</div>
+          <div class="dir-err">other value → FATAL</div>
+        </div>
+        <div class="dir-row">
+          <div class="dir-tag" style="cursor:pointer" onclick="show('d-methods')">methods</div>
+          <div class="dir-desc">Read method names until ";". Only GET, POST, DELETE valid.</div>
+          <div class="dir-err">other method → FATAL</div>
+        </div>
+        <div class="dir-row">
+          <div class="dir-tag">cgi_ext</div>
+          <div class="dir-desc">File extension that triggers CGI (e.g. ".php", ".py").</div>
+        </div>
+        <div class="dir-row">
+          <div class="dir-tag">cgi_binary</div>
+          <div class="dir-desc">Absolute path to interpreter (e.g. /usr/bin/php-cgi). Linux paths only.</div>
+        </div>
+        <div class="dir-row">
+          <div class="dir-tag">upload_store</div>
+          <div class="dir-desc">Directory where POST uploaded files are saved.</div>
+        </div>
+        <div class="dir-row">
+          <div class="dir-tag" style="cursor:pointer" onclick="show('d-return')">return</div>
+          <div class="dir-desc">Read code (must be 301 or 302) + URL. URL cannot be empty.</div>
+          <div class="dir-err">other code → FATAL</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <!-- PARSEBODYSIZE SECTION -->
+  <div class="step section-label" style="width:720px">parseBodySize() — converts "10m" to bytes</div>
+  <div class="step arrow short"></div>
+
+  <div class="step" style="width:640px">
+    <div class="group">
+      <div class="group-label">Unit detection</div>
+      <div class="dir-grid">
+        <div class="dir-row"><div class="dir-tag">empty value</div><div class="dir-desc">Return 1,048,576 (1MB default — matches nginx)</div></div>
+        <div class="dir-row"><div class="dir-tag">ends with M or m</div><div class="dir-desc">Strip suffix. Multiply number × 1,048,576</div></div>
+        <div class="dir-row"><div class="dir-tag">ends with K or k</div><div class="dir-desc">Strip suffix. Multiply number × 1,024</div></div>
+        <div class="dir-row"><div class="dir-tag">plain digits</div><div class="dir-desc">Use as-is (bytes)</div></div>
+        <div class="dir-row"><div class="dir-tag">invalid</div><div class="dir-desc">Not digits → FATAL ERROR</div><div class="dir-err">→ FATAL</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <!-- VALIDATECONFIGS SECTION -->
+  <div class="step section-label" style="width:720px">validateConfigs() — runs after ALL servers are parsed</div>
+  <div class="step arrow short"></div>
+
+  <div class="step" style="width:560px">
+    <div class="node yellow" onclick="show('val-port')">
+      <div class="node-title">◆ Any port outside 1–65535?</div>
+    </div>
+  </div>
+  <div class="step arrow short"></div>
+  <div class="step branches" style="width:560px">
+    <div class="branch">
+      <div class="branch-label yes-lbl">YES</div>
+      <div class="arrow short"></div>
+      <div class="node coral"><div class="node-title">FATAL ERROR</div><div class="node-sub">invalid port</div></div>
+    </div>
+    <div class="branch">
+      <div class="branch-label no-lbl">NO</div>
+      <div class="arrow short"></div>
+      <div class="node yellow" onclick="show('val-dup')">
+        <div class="node-title">◆ Two servers same port AND same server_name?</div>
+      </div>
+    </div>
+  </div>
+  <div class="step arrow short"></div>
+  <div class="step branches" style="width:560px">
+    <div class="branch">
+      <div class="branch-label yes-lbl">YES</div>
+      <div class="arrow short"></div>
+      <div class="node coral" onclick="show('fatal-dup')">
+        <div class="node-title">FATAL ERROR</div>
+        <div class="node-sub">router cannot distinguish them · same port + different name = OK (virtual hosting)</div>
+      </div>
+    </div>
+    <div class="branch">
+      <div class="branch-label no-lbl">NO</div>
+      <div class="arrow short"></div>
+      <div class="node green"><div class="node-title">Validation passed</div></div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <!-- SORT SECTION -->
+  <div class="step section-label" style="width:720px">sort locations — longest prefix first</div>
+  <div class="step arrow short"></div>
+
+  <div class="step" style="width:560px">
+    <div class="node blue" onclick="show('sort')">
+      <div class="node-title">Sort each server's locations by prefix length</div>
+      <div class="node-sub">/upload/ (8 chars) before / (1 char) · Youssef's linear scan — first match wins</div>
+    </div>
+  </div>
+  <div class="step arrow"></div>
+
+  <!-- DONE -->
+  <div class="step" style="width:360px">
+    <div class="node gray pill" onclick="show('done')">
+      <div class="node-title">Return configs to main()</div>
+      <div class="node-sub">Ayman binds ports and starts epoll loop</div>
+    </div>
+  </div>
+
+</div><!-- .graph -->
+
+<!-- Key points -->
+<div class="key-points">
+  <h3>Key points to know at eval</h3>
+  <ul>
+    <li>tokenize() produces a flat list — braces and semicolons become their own tokens via space-padding before splitting.</li>
+    <li>skipUnknown() skips to the next ";" only — a leftover block like <code>mehdi { root ...; }</code> will leak its directives into the server parser.</li>
+    <li>Root inheritance runs AFTER the full server block is parsed — so server-level root is available even if it's declared after the locations.</li>
+    <li>validateConfigs() runs AFTER all server blocks — it needs all blocks to check for duplicate (port + server_name) pairs.</li>
+    <li>Same port + DIFFERENT server_name = allowed (that is virtual hosting). Same port + SAME server_name = FATAL.</li>
+    <li>Locations are sorted longest-prefix first — <code>/upload/</code> must beat <code>/</code>. Otherwise <code>/upload/photo.jpg</code> would match the wrong location.</li>
+  </ul>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="document.getElementById('modal').classList.remove('open')">✕</button>
+    <h3 id="modal-title"></h3>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+const D = {
+  start: ['main() starts', '<p>The program receives the config file path as <code>argv[1]</code>. If no argument is provided, a default path is used. The only job of main is to call <code>ConfigParser::parse(path)</code> and pass the result to <code>Server</code>.</p>'],
+  parse: ['ConfigParser::parse(path)', '<p>The entry point for the entire config system. It orchestrates 4 steps in order:</p><ul><li>tokenize() — build the token list</li><li>top-level loop — only server blocks allowed</li><li>validateConfigs() — cross-server checks</li><li>sort() — longest-prefix first on every server\'s locations</li></ul><p style="margin-top:10px">Returns a <code>vector&lt;ServerConfig&gt;</code> that lives for the entire duration of the server.</p>'],
+  tokenize: ['tokenize() — The Lexer', '<p>Reads the file line by line. For each line:</p><ul><li>Finds first <code>#</code> → strips the rest (comment)</li><li>Pads <code>{</code>, <code>}</code>, <code>;</code> with spaces on both sides so they become their own tokens</li><li>Splits the entire accumulated content by whitespace using <code>istringstream &gt;&gt;</code></li></ul><p style="margin-top:10px">Result: a flat <code>vector&lt;string&gt;</code> where every element is a single non-whitespace token. <code>consume()</code> then walks through this list one token at a time.</p>'],
+  'file-open': ['File open check', '<p><code>ifstream file(path.c_str())</code> opens the file. <code>!file.is_open()</code> checks if it failed. This happens when the path doesn\'t exist or the process lacks read permission.</p>'],
+  'fatal-file': ['FATAL ERROR — cannot open file', '<p><code>fatalError()</code> prints a red error message to stderr and calls <code>exit(1)</code>. There are about 30 call sites across the parser — all funnel to this one function so error messages are consistent.</p>'],
+  'tokens-ok': ['Tokens ready', '<p>After tokenize(), the flat list looks like:<br><code>["server", "{", "listen", "8080", ";", "server_name", "localhost", ";", "location", "/", "{", "methods", "GET", ";", "}", "}"]</code><br>The parser walks this list left to right, consuming one token at a time via <code>consume(pos)</code>.</p>'],
+  'top-loop': ['Top-level loop', '<p>While there are tokens left, read the next one. In nginx config format, the only valid thing at the top level (inside the implicit <code>http {}</code> block) is a <code>server {}</code> block. Anything else is a fatal error.</p>'],
+  'is-server': ['◆ Is the token "server"?', '<p>nginx config format: only <code>server {}</code> blocks at the top level. Our server skips the <code>http {}</code> wrapper that real nginx uses — our top level IS the http context.</p><p style="margin-top:10px">If the token is anything else (e.g. a typo like <code>serveur</code>), the parser exits with a clear error message.</p>'],
+  'expect-brace': ['Expect "{" after "server"', '<p><code>consume()</code> reads the next token and checks it is <code>"{"</code>. If not — fatal error. This enforces nginx syntax: <code>server {</code> is the required format.</p><p style="margin-top:10px">After a successful parseServer() call, the result is pushed into the <code>configs</code> vector and the loop continues to look for the next server block.</p>'],
+  'seen-flags': ['ServerSeenFlags — duplicate detection', '<p>A struct with one <code>bool</code> per singleton directive: <code>listen</code>, <code>server_name</code>, <code>root</code>, <code>index</code>, etc. When a directive is first seen, its flag is set <code>true</code>. If the same directive appears again in the same server block → fatal error.</p><p style="margin-top:10px">nginx silently uses the last value. We reject duplicates loudly — a duplicate is almost always a typo.</p>'],
+  'd-listen': ['listen directive', '<p>Syntax: <code>listen 8080;</code> or <code>listen 127.0.0.1:8080;</code></p><p style="margin-top:10px">If a <code>:</code> is found, split into host + port. Otherwise port only, host defaults to <code>"0.0.0.0"</code> (binds all network interfaces — same as nginx default).</p><p style="margin-top:10px">Port must be digits only — <code>isalldigits()</code> is called before <code>stoi98()</code>. <code>atoi("abc")</code> would silently return 0, causing a confusing bind failure later. We fail fast instead.</p>'],
+  'd-sname': ['server_name directive', '<p>Stores one hostname string in <code>server.server_name</code>. Youssef\'s <code>matchServerConfig()</code> compares this against the <code>Host:</code> header of every incoming request.</p><p style="margin-top:10px">Multiple server blocks on the same port are allowed if they have different <code>server_name</code> values — that\'s virtual hosting.</p>'],
+  'd-cmbs': ['client_max_body_size directive', '<p>Passes the raw string to <code>parseBodySize()</code> which handles the unit suffixes. The resulting byte count is stored in <code>ServerConfig.max_body_size</code>.</p><p style="margin-top:10px">This value travels: config → <code>ServerConfig.max_body_size</code> → <code>HttpParser::parse(max_body_size)</code> → <code>parseBody()</code> → <code>unchunkBody()</code> → 413 check.</p>'],
+  'd-errpage': ['error_page directive', '<p>Syntax: <code>error_page 404 ./www/errors/404.html;</code> or multiple codes: <code>error_page 404 500 /error.html;</code></p><p style="margin-top:10px">The last token in the list is always the path. All others are error codes. Codes must be 400–599 (only error responses get custom pages). Stored in <code>map&lt;int, string&gt;</code>.</p><p style="margin-top:10px">Youssef\'s <code>ResponseBuilder::buildError(code, cfg)</code> checks <code>cfg.error_pages.count(code)</code> first — if found, serves the custom file instead of the default.</p>'],
+  'd-location': ['location directive', '<p>After reading the prefix and "{", calls <code>parseLocation()</code>. After it returns, checks that no other location in this server has the same prefix — duplicate prefixes create an unreachable second location.</p><p style="margin-top:10px">Prefix must start with "/" — RFC 7230 §5.3.1: all HTTP request URIs use origin-form which starts with "/".</p>'],
+  'close-brace': ['Expect closing "}"', '<p>After the directive loop ends, the current token should be <code>"}"</code>. If it\'s not (e.g. the config file was truncated), <code>fatalError()</code> fires with "missing \'}\' to close server block".</p>'],
+  inheritance: ['Root + Index inheritance', '<p>After parseServer() finishes the directive loop, it runs a second pass over all locations:</p><ul><li>If <code>loc.root.empty()</code> AND <code>default_root</code> is set → <code>loc.root = default_root</code></li><li>Same for <code>index</code></li></ul><p style="margin-top:10px">This mirrors nginx behavior — child location blocks inherit unset values from the parent server block.</p><p style="margin-top:10px">The order matters: inheritance runs AFTER all locations are parsed, so a root declared after the locations still works.</p>'],
+  'missing-root': ['Missing root safety check', '<p>If any location still has an empty root after the inheritance pass, it means neither the location nor the server defined a root.</p><p style="margin-top:10px"><strong>Security:</strong> without a root, the executor resolves paths relative to the process CWD. <code>GET /main.cpp</code> would open <code>./main.cpp</code> — your source file — and send it to the client.</p><p style="margin-top:10px">Fatal error at startup prevents this silent vulnerability.</p>'],
+  'fatal-root': ['FATAL ERROR — no root', '<p>The server refuses to start. This is the safest outcome — running with a missing root would silently expose the filesystem.</p>'],
+  'd-autoindex': ['autoindex directive', '<p>Must be exactly <code>"on"</code> or <code>"off"</code>. Anything else → fatal error.</p><p style="margin-top:10px">When <code>on</code> and a GET request hits a directory with no index file, the Executor calls <code>generateAutoindex()</code> — builds an HTML listing of the directory contents.</p><p style="margin-top:10px">Subject: <em>"Enabling or disabling directory listing."</em></p>'],
+  'd-methods': ['methods directive', '<p>Reads one or more method names until <code>;</code>. Only <code>GET</code>, <code>POST</code>, <code>DELETE</code> pass <code>isValidMethod()</code>. Others → fatal error at parse time.</p><p style="margin-top:10px">Youssef\'s router checks <code>loc.methods</code> for every request — method not listed → 405 Method Not Allowed.</p><p style="margin-top:10px">Subject: <em>"List of accepted HTTP methods for the route."</em></p>'],
+  'd-return': ['return directive', '<p>Only <code>301</code> (Moved Permanently) and <code>302</code> (Found) are accepted. The redirect URL must be non-empty.</p><p style="margin-top:10px"><strong>301</strong> — browser caches the redirect permanently. Search engines update their index. Use for permanent moves.<br><strong>302</strong> — browser re-checks every time. Use for temporary redirects.</p>'],
+  'val-port': ['Port range check', '<p>TCP port 0 is reserved by the OS. Ports above 65535 don\'t exist (16-bit unsigned integer limit). Both are invalid and would cause <code>bind()</code> to fail.</p><p style="margin-top:10px">The eval sheet: <em>"In the configuration, try to setup the same port multiple times. It should not work."</em></p>'],
+  'val-dup': ['Duplicate server check', '<p>Every pair of servers is compared. If two servers share the same port AND the same server_name, the router has no way to distinguish them — it would always pick the first one, making the second unreachable.</p><p style="margin-top:10px"><strong>Same port + DIFFERENT server_name = OK</strong> — that\'s virtual hosting (the whole point of server_name).<br><strong>Same port + SAME server_name = FATAL</strong> — ambiguous, reject at startup.</p>'],
+  'fatal-dup': ['FATAL ERROR — duplicate server', '<p>Two server blocks are indistinguishable by the router. Even if the locations inside them differ, the router picks the right server based on (port, Host: header) — if both match, it can only pick one.</p>'],
+  sort: ['Sort locations — longest prefix first', '<p><code>std::sort</code> with <code>LocationSorter</code> comparator: <code>a.prefix.size() > b.prefix.size()</code>.</p><p style="margin-top:10px">After sorting: <code>["/upload/", "/cgi-bin/", "/browse/", "/old/", "/"]</code></p><p style="margin-top:10px">Youssef\'s <code>matchLocation()</code> does a linear scan — first match wins. Longer prefixes must come first so the most specific location is chosen.</p><p style="margin-top:10px">Example: <code>GET /upload/photo.jpg</code> must match <code>/upload/</code>, not <code>/</code>.</p>'],
+  done: ['Return to main()', '<p>The complete <code>vector&lt;ServerConfig&gt;</code> is returned. Ayman\'s <code>Server</code> class receives it and calls <code>setupSockets()</code> — binds one TCP socket per unique port and starts the <code>epollLoop()</code>.</p><p style="margin-top:10px">ConfigParser\'s job is done. It never runs again.</p>'],
+};
+
+function show(key) {
+  if (!D[key]) return;
+  const [title, body] = D[key];
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = body;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(e) {
+  if (e.target.id === 'modal') document.getElementById('modal').classList.remove('open');
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.getElementById('modal').classList.remove('open');
+});
+</script>
+</body>
+</html>

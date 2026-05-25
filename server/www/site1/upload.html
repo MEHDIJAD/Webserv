@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Upload — Webserv</title>
+  <style>
+    :root{
+      --bg:#080a0f;--bg2:#0e1117;--bg3:#141820;
+      --border:#1e2530;--border2:#252d3a;
+      --text:#c9d1d9;--text2:#8b949e;--text3:#484f58;
+      --blue:#58a6ff;--green:#3fb950;--red:#f85149;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{
+      background:var(--bg);color:var(--text);
+      font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+      min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+    }
+    body::before{
+      content:'';position:fixed;inset:0;
+      background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);
+      background-size:40px 40px;opacity:.35;pointer-events:none;
+    }
+
+    .shell{position:relative;z-index:1;width:100%;max-width:460px}
+
+    /* nav */
+    .nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+    .nav a{
+      font-size:12px;color:var(--text2);text-decoration:none;
+      display:flex;align-items:center;gap:5px;
+      transition:color .12s;
+    }
+    .nav a:hover{color:var(--text)}
+    .nav-title{font-size:12px;font-family:ui-monospace,monospace;color:var(--text3)}
+
+    /* card */
+    .card{
+      background:var(--bg2);border:1px solid var(--border);border-radius:12px;
+      overflow:hidden;
+    }
+    .card-head{
+      padding:20px 22px 16px;
+      border-bottom:1px solid var(--border);
+    }
+    .card-head h1{font-size:15px;font-weight:600;color:#fff;margin-bottom:4px;letter-spacing:-.02em}
+    .card-head p{font-size:11px;color:var(--text3)}
+    .card-body{padding:20px 22px}
+
+    /* tabs */
+    .tabs{display:flex;gap:3px;margin-bottom:18px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:3px}
+    .tab{
+      flex:1;padding:7px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:11px;
+      background:transparent;border:none;border-radius:6px;color:var(--text2);cursor:pointer;
+      transition:all .15s;font-weight:500;
+    }
+    .tab.active{background:var(--bg2);color:var(--text);border:1px solid var(--border2);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+
+    .panel{display:none}
+    .panel.active{display:block}
+
+    /* dropzone */
+    .dz{
+      border:1px dashed var(--border2);border-radius:10px;
+      padding:32px 16px;text-align:center;cursor:pointer;
+      transition:border-color .15s,background .15s;
+      background:var(--bg);
+    }
+    .dz:hover,.dz.over{border-color:var(--blue);background:rgba(88,166,255,.04)}
+    .dz-icon{font-size:24px;margin-bottom:10px;opacity:.7}
+    .dz p{font-size:12px;color:var(--text2);margin-bottom:4px}
+    .dz span{color:var(--blue);font-size:12px;cursor:pointer}
+    .dz span:hover{text-decoration:underline}
+    .dz-sub{font-size:10px;color:var(--text3);margin-top:6px}
+    input[type="file"]{display:none}
+
+    /* file list */
+    .files{margin-top:10px;display:flex;flex-direction:column;gap:5px}
+    .frow{
+      display:flex;align-items:center;gap:8px;
+      background:var(--bg);border:1px solid var(--border);border-radius:7px;
+      padding:8px 10px;font-size:11px;
+    }
+    .fname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font-family:ui-monospace,monospace}
+    .fsize{color:var(--text3);font-size:10px;flex-shrink:0}
+    .frm{background:none;border:none;color:var(--text3);cursor:pointer;padding:2px 4px;border-radius:4px;transition:color .12s;font-size:12px}
+    .frm:hover{color:var(--red);background:var(--bg2)}
+    .fst{font-size:10px;flex-shrink:0;min-width:12px}
+    .fst.ok{color:var(--green)} .fst.err{color:var(--red)} .fst.busy{color:var(--blue)}
+
+    /* button */
+    .btn{
+      width:100%;margin-top:12px;padding:10px;
+      font-family:inherit;font-size:12px;font-weight:600;
+      border:none;border-radius:8px;cursor:pointer;
+      transition:all .15s;
+    }
+    .btn-blue{background:var(--blue);color:#000}
+    .btn-blue:hover:not(:disabled){background:#79c0ff}
+    .btn-green{background:var(--green);color:#000}
+    .btn-green:hover:not(:disabled){background:#56d364}
+    .btn:disabled{opacity:.25;cursor:not-allowed}
+
+    /* log */
+    .log{
+      margin-top:10px;padding:10px 12px;
+      background:var(--bg);border:1px solid var(--border);border-radius:7px;
+      font-size:11px;line-height:1.9;font-family:ui-monospace,monospace;
+      display:none;max-height:140px;overflow-y:auto;
+    }
+    .log.show{display:block}
+    .log .ok{color:var(--green)} .log .err{color:var(--red)} .log .inf{color:var(--blue)}
+
+    /* scrollbar */
+    .log::-webkit-scrollbar{width:4px}
+    .log::-webkit-scrollbar-track{background:transparent}
+    .log::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="nav">
+      <a href="/">← Dashboard</a>
+      <span class="nav-title">upload</span>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h1>File Upload</h1>
+        <p>Multipart via PHP CGI &nbsp;·&nbsp; Direct via Content-Disposition</p>
+      </div>
+      <div class="card-body">
+
+        <div class="tabs">
+          <button class="tab active" onclick="sw('multi',this)">Multipart CGI</button>
+          <button class="tab" onclick="sw('direct',this)">Direct POST</button>
+        </div>
+
+        <!-- MULTIPART -->
+        <div class="panel active" id="panel-multi">
+          <div class="dz" id="dz"
+            onclick="document.getElementById('fi').click()"
+            ondragover="dov(event,'dz')" ondragleave="dlv('dz')" ondrop="ddr(event)">
+            <div class="dz-icon">&#8679;</div>
+            <p>Drop files or <span onclick="event.stopPropagation();document.getElementById('fi').click()">browse</span></p>
+            <p class="dz-sub">PHP handles $_FILES &nbsp;·&nbsp; server passes raw body unchanged</p>
+          </div>
+          <input type="file" id="fi" multiple onchange="addFiles(this.files)">
+          <div class="files" id="flist"></div>
+          <button class="btn btn-blue" id="mbtn" disabled onclick="uploadMulti()">Upload via CGI</button>
+          <div class="log" id="mlog"></div>
+        </div>
+
+        <!-- DIRECT -->
+        <div class="panel" id="panel-direct">
+          <div class="dz" id="ddz"
+            onclick="document.getElementById('dfi').click()"
+            ondragover="dov(event,'ddz')" ondragleave="dlv('ddz')" ondrop="ddrop(event)">
+            <div class="dz-icon">&#128230;</div>
+            <p>Drop a file or <span onclick="event.stopPropagation();document.getElementById('dfi').click()">browse</span></p>
+            <p class="dz-sub">Raw bytes &nbsp;·&nbsp; Content-Disposition: attachment header</p>
+          </div>
+          <input type="file" id="dfi" onchange="setDF(this.files[0])">
+          <div class="files" id="dflist"></div>
+          <button class="btn btn-green" id="dbtn" disabled onclick="uploadDirect()">Upload Direct</button>
+          <div class="log" id="dlog"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function sw(name,el){
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('panel-multi').classList.toggle('active',name==='multi');
+      document.getElementById('panel-direct').classList.toggle('active',name==='direct');
+    }
+    function dov(e,id){e.preventDefault();document.getElementById(id).classList.add('over')}
+    function dlv(id){document.getElementById(id).classList.remove('over')}
+    function ddr(e){e.preventDefault();dlv('dz');addFiles(e.dataTransfer.files)}
+    function ddrop(e){e.preventDefault();dlv('ddz');setDF(e.dataTransfer.files[0])}
+    function fmt(b){return b<1024?b+'B':b<1048576?(b/1024).toFixed(1)+'KB':(b/1048576).toFixed(1)+'MB'}
+
+    let files=[];
+    function addFiles(fl){
+      Array.from(fl).forEach(f=>{if(!files.find(x=>x.name===f.name))files.push(f)});
+      render();
+      document.getElementById('mbtn').disabled=files.length===0;
+    }
+    function rm(i){files.splice(i,1);render();document.getElementById('mbtn').disabled=files.length===0}
+    function render(){
+      document.getElementById('flist').innerHTML=files.map((f,i)=>`
+        <div class="frow">
+          <span class="fname">${f.name}</span>
+          <span class="fsize">${fmt(f.size)}</span>
+          <span class="fst" id="st${i}"></span>
+          <button class="frm" onclick="rm(${i})">&#10005;</button>
+        </div>`).join('');
+    }
+    async function uploadMulti(){
+      const log=document.getElementById('mlog');
+      log.className='log show';log.innerHTML='';
+      document.getElementById('mbtn').disabled=true;
+      for(let i=0;i<files.length;i++){
+        const f=files[i];
+        const st=document.getElementById('st'+i);
+        st.className='fst busy';st.textContent='...';
+        log.innerHTML+=`<span class="inf">&#8594; ${f.name}</span>\n`;
+        try{
+          const fd=new FormData();fd.append('file',f);
+          const r=await fetch('/cgi-bin/multipart.php',{method:'POST',body:fd});
+          const t=await r.text();
+          if(r.status===200){
+            st.className='fst ok';st.textContent='✓';
+            log.innerHTML+=`<span class="ok">&#10003; ${t}</span>\n`;
+          }else{
+            st.className='fst err';st.textContent='✗';
+            log.innerHTML+=`<span class="err">&#10007; HTTP ${r.status}</span>\n`;
+          }
+        }catch(e){
+          st.className='fst err';st.textContent='✗';
+          log.innerHTML+=`<span class="err">&#10007; ${e.message}</span>\n`;
+        }
+      }
+      log.innerHTML+='<span class="inf">done</span>';
+      document.getElementById('mbtn').disabled=false;
+      log.scrollTop=log.scrollHeight;
+    }
+
+    let df=null;
+    function setDF(f){
+      df=f;
+      document.getElementById('dflist').innerHTML=f?`
+        <div class="frow">
+          <span class="fname">${f.name}</span>
+          <span class="fsize">${fmt(f.size)}</span>
+          <span class="fst" id="dst"></span>
+        </div>`:'';
+      document.getElementById('dbtn').disabled=!f;
+    }
+    async function uploadDirect(){
+      if(!df)return;
+      const log=document.getElementById('dlog');
+      log.className='log show';
+      log.innerHTML=`<span class="inf">&#8594; ${df.name}</span>\n`;
+      document.getElementById('dbtn').disabled=true;
+      const st=document.getElementById('dst');
+      st.className='fst busy';st.textContent='...';
+      try{
+        const r=await fetch('/upload/',{
+          method:'POST',
+          headers:{'Content-Disposition':'attachment; filename="'+df.name+'"'},
+          body:df
+        });
+        if(r.status===201){
+          st.className='fst ok';st.textContent='✓';
+          log.innerHTML+=`<span class="ok">&#10003; 201 Created &mdash; ${df.name}</span>`;
+        }else{
+          st.className='fst err';st.textContent='✗';
+          log.innerHTML+=`<span class="err">&#10007; HTTP ${r.status}</span>`;
+        }
+      }catch(e){
+        st.className='fst err';st.textContent='✗';
+        log.innerHTML+=`<span class="err">&#10007; ${e.message}</span>`;
+      }
+      document.getElementById('dbtn').disabled=false;
+    }
+  </script>
+</body>
+</html>

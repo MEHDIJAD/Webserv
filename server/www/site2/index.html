@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Site 2 — Port 8081</title>
+  <style>
+    :root{
+      --bg:#07080c;--bg2:#0e1015;--bg3:#141620;
+      --border:#1a1e2a;--border2:#222838;
+      --text:#c4ccd6;--text2:#7a8596;--text3:#3e4555;
+      --accent:#f97316;--accent-bg:rgba(249,115,22,.08);
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      background:var(--bg);color:var(--text);
+      font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      min-height:100vh;padding:32px;
+    }
+    body::before{
+      content:'';position:fixed;inset:0;
+      background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+      background-size:56px 56px;pointer-events:none;
+    }
+    body::after{
+      content:'';position:fixed;inset:0;
+      background:radial-gradient(ellipse 60% 50% at 50% 50%,transparent 40%,var(--bg) 100%);
+      pointer-events:none;
+    }
+    .wrap{position:relative;z-index:1;width:100%;max-width:520px}
+    .badge{
+      display:inline-flex;align-items:center;gap:6px;
+      background:var(--accent-bg);color:var(--accent);
+      border:1px solid rgba(249,115,22,.2);
+      padding:4px 12px;border-radius:20px;
+      font-size:10px;font-family:ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;
+      margin-bottom:24px;
+    }
+    .badge-dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+    h1{
+      font-size:clamp(22px,4vw,32px);font-weight:700;color:#f1f5f9;
+      letter-spacing:-.03em;margin-bottom:10px;
+    }
+    .sub{font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:28px}
+
+    .card{
+      background:var(--bg2);border:1px solid var(--border);border-radius:12px;
+      overflow:hidden;margin-bottom:12px;
+    }
+    .check{
+      display:flex;align-items:flex-start;gap:12px;padding:13px 18px;
+      border-bottom:1px solid var(--border);font-size:12px;
+    }
+    .check:last-child{border-bottom:none}
+    .check-icon{
+      width:18px;height:18px;border-radius:50%;
+      background:rgba(63,185,80,.12);color:#3fb950;
+      display:flex;align-items:center;justify-content:center;
+      font-size:10px;flex-shrink:0;margin-top:1px;
+    }
+    .check-label{color:var(--text);flex:1;line-height:1.5}
+    .check-code{
+      font-family:ui-monospace,monospace;font-size:11px;
+      color:var(--accent);background:var(--accent-bg);
+      padding:1px 6px;border-radius:4px;flex-shrink:0;
+    }
+
+    .diff-card{
+      background:var(--bg2);border:1px solid var(--border);border-radius:12px;
+      padding:14px 18px;
+    }
+    .diff-label{
+      font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+      color:var(--text3);font-family:ui-monospace,monospace;margin-bottom:10px;
+    }
+    .diff-row{
+      display:flex;align-items:center;justify-content:space-between;
+      font-size:11px;padding:5px 0;border-bottom:1px solid var(--border);
+    }
+    .diff-row:last-child{border-bottom:none}
+    .diff-key{color:var(--text2)}
+    .diff-val{font-family:ui-monospace,monospace;color:var(--accent);font-size:11px}
+
+    .back{
+      display:inline-flex;align-items:center;gap:6px;
+      text-decoration:none;color:var(--text2);font-size:12px;
+      margin-top:20px;transition:color .12s;
+    }
+    .back:hover{color:var(--text)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="badge"><span class="badge-dot"></span>port 8081</div>
+    <h1>Site 2 — Separate Server Block</h1>
+    <p class="sub">This page demonstrates that two independent <code style="font-family:ui-monospace,monospace;color:var(--accent)">server {}</code> blocks serve different content on different ports with isolated configurations.</p>
+
+    <div class="card">
+      <div class="check">
+        <div class="check-icon">&#10003;</div>
+        <span class="check-label"><code style="font-family:ui-monospace,monospace;color:var(--accent)">listen 8081;</code> bound and responding</span>
+      </div>
+      <div class="check">
+        <div class="check-icon">&#10003;</div>
+        <span class="check-label">Virtual hosting active — <code style="font-family:ui-monospace,monospace;color:var(--accent)">Host: site2.local</code> routes here</span>
+      </div>
+      <div class="check">
+        <div class="check-icon">&#10003;</div>
+        <span class="check-label">Root is <code style="font-family:ui-monospace,monospace;color:var(--accent)">./www/site2</code> — different from site1</span>
+      </div>
+      <div class="check">
+        <div class="check-icon">&#10003;</div>
+        <span class="check-label">This page is visually distinct from port 8080</span>
+      </div>
+    </div>
+
+    <div class="diff-card">
+      <div class="diff-label">Config diff vs port 8080</div>
+      <div class="diff-row">
+        <span class="diff-key">listen</span>
+        <span class="diff-val">8081</span>
+      </div>
+      <div class="diff-row">
+        <span class="diff-key">server_name</span>
+        <span class="diff-val">site2.local</span>
+      </div>
+      <div class="diff-row">
+        <span class="diff-key">client_max_body_size</span>
+        <span class="diff-val">1m (smaller)</span>
+      </div>
+      <div class="diff-row">
+        <span class="diff-key">root</span>
+        <span class="diff-val">./www/site2</span>
+      </div>
+    </div>
+
+    <a href="http://localhost:8080/" class="back">&#8592; Back to port 8080</a>
+  </div>
+</body>
+</html>

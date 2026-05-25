@@ -1,0 +1,40 @@
+ Reading Order — 3 Hours to Eval
+
+  1. EVAL_CHECKLIST.md — 60 min
+
+  Read every block. For each numbered item: read the question, read the answer, close the file, say the answer out loud. This is exactly what the evaluator will
+  ask — there is no higher priority file.
+
+  2. curl.md — 20 min
+
+  Go to the Quick Status Check section at the bottom. Run the full sweep against your server right now — see everything returns the right code. Note which
+  commands are for which eval numbers.
+
+  3. nginx_v2.md — 25 min
+
+  This is your module. The evaluator will point at your ConfigParser and ask you to walk through it. Read the annotated blocks — especially tokenize,
+  parseServer, parseLocation, validateConfigs, and the sort. Know the eval questions at the bottom.
+
+  4. http_rfc.md — 25 min
+
+  Also your module. Focus on: parseRequestLine (8 checks), parseBody (chunked vs Content-Length), the Transfer-Encoding defense, and the HTTP smuggling section.
+  Know the eval questions at the bottom.
+
+  5. read.md — 20 min
+
+  Skim the TOC. Read the entries you feel least confident about. The Transfer-Encoding + HTTP smuggling section and the sort section are the most likely eval
+  targets.
+
+  6. explain_autoindex.md — 15 min
+
+  Read the One Level Only section and the Eval Questions at the bottom. You present this to the team — know the "why not recursive?" answer cold.
+
+  7. TABLE_ERROR.md — 5 min
+
+  Scan all error codes once. Know which module produces each one.
+
+  8. Open routing_visualizer.html in browser — 10 min
+
+  Click through all 3 examples. This locks in the path resolution formula visually before the eval.
+
+  ---

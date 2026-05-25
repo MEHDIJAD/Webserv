@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>nginx — Study Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:#0e0f11; --bg2:#161719; --bg3:#1e2024;
+  --border:#2a2d33; --border2:#363a42;
+  --text:#e8eaed; --text2:#9aa0ab; --text3:#5c6370;
+  --teal:#0d9e75; --teal-bg:#0a2e23; --teal-border:#0f6e52;
+  --purple:#7c6ff7; --purple-bg:#1a1740; --purple-border:#4a44b0;
+  --green:#4caf76; --green-bg:#0d2418; --green-border:#276642;
+  --blue:#4a9eed; --blue-bg:#0d1f35; --blue-border:#1e5080;
+  --coral:#e05c3a; --coral-bg:#2e1610; --coral-border:#8a3520;
+  --yellow:#d9a832; --yellow-bg:#2a2010; --yellow-border:#7a5a10;
+  --mono:'JetBrains Mono',monospace; --sans:'DM Sans',sans-serif;
+}
+body {
+  background: var(--bg); font-family: var(--sans); color: var(--text);
+  min-height: 100vh; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; padding: 56px 24px 80px;
+}
+header { text-align: center; margin-bottom: 56px; }
+.eyebrow {
+  font-family: var(--mono); font-size: 11px; font-weight: 500;
+  letter-spacing: 3px; text-transform: uppercase; color: var(--text3); margin-bottom: 16px;
+}
+h1 {
+  font-family: var(--mono); font-size: 36px; font-weight: 700;
+  color: var(--text); letter-spacing: -1.5px; margin-bottom: 14px; line-height: 1.1;
+}
+h1 span { color: var(--teal); }
+.sub {
+  font-family: var(--mono); font-size: 12px; color: var(--text3);
+  line-height: 2; max-width: 460px; margin: 0 auto;
+}
+.grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+  max-width: 820px; width: 100%;
+}
+.card {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: 16px;
+  padding: 36px 32px 32px; text-decoration: none; color: inherit;
+  display: flex; flex-direction: column; gap: 16px; position: relative;
+  overflow: hidden; transition: transform 0.16s, box-shadow 0.16s, border-color 0.16s;
+}
+.card::before {
+  content: ''; position: absolute; inset: 0; opacity: 0;
+  transition: opacity 0.16s; pointer-events: none;
+}
+.card:hover { transform: translateY(-4px); box-shadow: 0 16px 40px rgba(0,0,0,0.4); }
+.card:hover::before { opacity: 1; }
+.card.teal:hover { border-color: var(--teal-border); }
+.card.teal::before { background: radial-gradient(ellipse at top left, rgba(13,158,117,0.12), transparent 65%); }
+.card.blue:hover { border-color: var(--blue-border); }
+.card.blue::before { background: radial-gradient(ellipse at top left, rgba(74,158,237,0.12), transparent 65%); }
+.card.purple:hover { border-color: var(--purple-border); }
+.card.purple::before { background: radial-gradient(ellipse at top left, rgba(124,111,247,0.12), transparent 65%); }
+.card.coral:hover { border-color: var(--coral-border); }
+.card.coral::before { background: radial-gradient(ellipse at top left, rgba(224,92,58,0.12), transparent 65%); }
+.card.green:hover { border-color: var(--green-border); }
+.card.green::before { background: radial-gradient(ellipse at top left, rgba(76,175,118,0.12), transparent 65%); }
+.arrow {
+  position: absolute; top: 28px; right: 28px;
+  font-family: var(--mono); font-size: 16px; color: var(--text3);
+  transition: transform 0.16s, color 0.16s;
+}
+.card:hover .arrow { transform: translate(2px,-2px); }
+.teal:hover .arrow  { color: var(--teal); }
+.blue:hover .arrow  { color: var(--blue); }
+.purple:hover .arrow { color: var(--purple); }
+.coral:hover .arrow { color: var(--coral); }
+.green:hover .arrow { color: var(--green); }
+.num {
+  font-family: var(--mono); font-size: 9px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase; padding: 3px 9px;
+  border-radius: 4px; border: 1px solid; display: inline-block; width: fit-content;
+}
+.teal .num   { color: var(--teal);   background: var(--teal-bg);   border-color: var(--teal-border); }
+.blue .num   { color: var(--blue);   background: var(--blue-bg);   border-color: var(--blue-border); }
+.purple .num { color: var(--purple); background: var(--purple-bg); border-color: var(--purple-border); }
+.coral .num  { color: var(--coral);  background: var(--coral-bg);  border-color: var(--coral-border); }
+.green .num  { color: var(--green);  background: var(--green-bg);  border-color: var(--green-border); }
+.card-title {
+  font-family: var(--mono); font-size: 20px; font-weight: 700;
+  letter-spacing: -0.5px; line-height: 1.2;
+}
+.teal .card-title   { color: var(--teal); }
+.blue .card-title   { color: var(--blue); }
+.purple .card-title { color: var(--purple); }
+.coral .card-title  { color: var(--coral); }
+.green .card-title  { color: var(--green); }
+.card-desc {
+  font-family: var(--mono); font-size: 11px; color: var(--text2); line-height: 1.8; flex: 1;
+}
+.topics {
+  list-style: none; display: flex; flex-direction: column; gap: 6px;
+  padding-top: 14px; border-top: 1px solid var(--border);
+}
+.topics li {
+  font-family: var(--mono); font-size: 10px; color: var(--text3);
+  display: flex; align-items: center; gap: 8px;
+}
+.topics li::before { content: '—'; color: var(--border2); }
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">nginx — study series</div>
+  <h1>nginx <span>Structure</span></h1>
+  <p class="sub">A series of visual explainers covering how nginx is built — the grammar, the context tree, the directives, and how it maps to our own webserv.</p>
+</header>
+
+<div class="grid">
+
+  <a class="card teal" href="nginx_grammar.html">
+    <span class="arrow">↗</span>
+    <span class="num">01 — grammar</span>
+    <div class="card-title">The Grammar of NGINX</div>
+    <div class="card-desc">How nginx config is parsed — directives, arguments, blocks, and comments. The rules that make a valid config file.</div>
+    <ul class="topics">
+      <li>Directives — the command itself</li>
+      <li>Arguments / Values — what it applies to</li>
+      <li>Blocks / Contexts — scope groupings</li>
+      <li>Comments — lines nginx ignores</li>
+    </ul>
+  </a>
+
+  <a class="card blue" href="context.html">
+    <span class="arrow">↗</span>
+    <span class="num">02 — context</span>
+    <div class="card-title">Nested Context Architecture</div>
+    <div class="card-desc">How nginx organises its config into nested scopes — from the global main context down to individual location blocks.</div>
+    <ul class="topics">
+      <li>main — global config</li>
+      <li>http — web traffic rules</li>
+      <li>server — virtual host</li>
+      <li>location — URL-specific rules</li>
+    </ul>
+  </a>
+
+  <a class="card green" href="file_structure.html">
+    <span class="arrow">↗</span>
+    <span class="num">03 — file structure</span>
+    <div class="card-title">Config File Structure</div>
+    <div class="card-desc">Where nginx stores its config files on Linux, what each file does, and how they connect through include directives.</div>
+    <ul class="topics">
+      <li>nginx.conf — entry point</li>
+      <li>sites-available / sites-enabled</li>
+      <li>conf.d — auto-loaded extras</li>
+      <li>mime.types, fastcgi_params</li>
+    </ul>
+  </a>
+
+</div>
+</body>
+</html>

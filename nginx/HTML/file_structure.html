@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>nginx — Config File Structure</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:#0e0f11; --bg2:#161719; --bg3:#1e2024;
+  --border:#2a2d33; --border2:#363a42;
+  --text:#e8eaed; --text2:#9aa0ab; --text3:#5c6370;
+  --teal:#0d9e75; --teal-bg:#0a2e23; --teal-border:#0f6e52;
+  --purple:#7c6ff7; --purple-bg:#1a1740; --purple-border:#4a44b0;
+  --green:#4caf76; --green-bg:#0d2418; --green-border:#276642;
+  --blue:#4a9eed; --blue-bg:#0d1f35; --blue-border:#1e5080;
+  --coral:#e05c3a; --coral-bg:#2e1610; --coral-border:#8a3520;
+  --yellow:#d9a832; --yellow-bg:#2a2010; --yellow-border:#7a5a10;
+  --mono:'JetBrains Mono',monospace; --sans:'DM Sans',sans-serif;
+}
+body {
+  background: var(--bg); font-family: var(--sans); color: var(--text);
+  min-height: 100vh; padding: 48px 24px 80px;
+}
+
+/* NAV */
+.topnav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+  background: rgba(14,15,17,0.92); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; height: 44px; padding: 0 20px;
+  font-family: var(--mono); gap: 12px;
+}
+.topnav a { color: var(--text3); font-size: 11px; text-decoration: none; transition: color 0.15s; }
+.topnav a:hover { color: var(--green); }
+.topnav-sep { color: var(--border2); }
+.topnav-cur { color: var(--green); font-size: 11px; }
+
+/* HEADER */
+header { text-align: center; margin: 56px auto 56px; }
+.eyebrow {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--text3); margin-bottom: 14px;
+}
+h1 { font-family: var(--mono); font-size: 30px; font-weight: 700; letter-spacing: -1px; margin-bottom: 12px; }
+h1 span { color: var(--green); }
+.sub { font-family: var(--mono); font-size: 12px; color: var(--text3); line-height: 1.9; max-width: 520px; margin: 0 auto; }
+
+/* HINT */
+.hint {
+  max-width: 760px; margin: 0 auto 28px;
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 8px; padding: 10px 16px;
+  font-family: var(--mono); font-size: 11px; color: var(--text3);
+  display: flex; align-items: center; gap: 10px;
+}
+
+/* SECTION LABEL */
+.sec-label {
+  max-width: 760px; margin: 0 auto 16px;
+  font-family: var(--mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 2.5px; text-transform: uppercase; color: var(--text3);
+}
+
+/* ── TREE ── */
+.tree-wrap {
+  max-width: 760px; margin: 0 auto 56px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 14px; overflow: hidden;
+}
+.tree-bar {
+  background: var(--bg3); border-bottom: 1px solid var(--border);
+  padding: 10px 20px; display: flex; align-items: center; gap: 8px;
+}
+.dot { width: 10px; height: 10px; border-radius: 50%; }
+.dot.r{background:#ff5f57;}.dot.y{background:#febc2e;}.dot.g{background:#28c840;}
+.tree-title { font-family: var(--mono); font-size: 11px; color: var(--text3); margin-left: 6px; }
+.tree-body { padding: 20px 24px 24px; }
+
+/* folder toggle */
+.folder-header {
+  display: flex; align-items: center; gap: 0;
+  font-family: var(--mono); font-size: 13px;
+  padding: 5px 8px; border-radius: 6px;
+  cursor: pointer; user-select: none;
+  transition: background 0.15s;
+  margin-bottom: 2px;
+}
+.folder-header:hover { background: var(--bg3); }
+.folder-header.active { background: rgba(74,158,237,0.08); }
+
+.tree-prefix { color: var(--border2); white-space: pre; }
+.chevron {
+  display: inline-block; width: 14px; margin-right: 4px;
+  color: var(--text3); font-size: 10px; text-align: center;
+  transition: transform 0.2s; flex-shrink: 0;
+}
+.chevron.open { transform: rotate(90deg); }
+.f-icon { margin-right: 7px; font-size: 14px; flex-shrink: 0; }
+.f-name { color: var(--blue); font-weight: 600; flex: 1; }
+.f-tag {
+  font-size: 9px; padding: 2px 7px; border-radius: 3px; margin-left: 10px;
+  font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+}
+.tag-root   { background: var(--bg3); color: var(--text3); border: 1px solid var(--border2); }
+.tag-active { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+.tag-symlink{ background: var(--yellow-bg); color: var(--yellow); border: 1px solid var(--yellow-border); }
+
+/* folder children container */
+.folder-children {
+  overflow: hidden;
+  transition: max-height 0.3s ease, opacity 0.25s ease;
+  max-height: 0; opacity: 0;
+}
+.folder-children.open { max-height: 600px; opacity: 1; }
+
+/* file rows */
+.file-row {
+  display: flex; align-items: center;
+  font-family: var(--mono); font-size: 13px;
+  padding: 5px 8px; border-radius: 6px; margin-bottom: 2px;
+  cursor: pointer; transition: background 0.15s, border-color 0.15s;
+  border: 1px solid transparent;
+}
+.file-row:hover { background: var(--bg3); }
+.file-row.selected { background: rgba(76,175,118,0.08); border-color: var(--green-border); }
+
+.file-row .tree-prefix { color: var(--border2); }
+.file-icon { margin-right: 7px; font-size: 13px; flex-shrink: 0; }
+.file-name { flex: 1; }
+.file-name.conf    { color: var(--green); }
+.file-name.symlink { color: var(--yellow); }
+.file-name.misc    { color: var(--text2); }
+.file-hint { font-size: 10px; color: var(--text3); }
+
+/* ── FLASH CARD ── */
+.flash-overlay {
+  position: fixed; inset: 0; z-index: 150;
+  background: rgba(0,0,0,0); pointer-events: none;
+  transition: background 0.2s;
+}
+.flash-overlay.active {
+  pointer-events: auto;
+  background: rgba(0,0,0,0.6);
+}
+
+.flash-card {
+  position: fixed; top: 50%; left: 50%;
+  transform: translate(-50%, -50%) scale(0.92);
+  width: 460px; max-width: 92vw; max-height: 80vh;
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: 16px; z-index: 160;
+  display: flex; flex-direction: column;
+  opacity: 0; pointer-events: none;
+  transition: transform 0.22s cubic-bezier(0.4,0,0.2,1), opacity 0.22s;
+  overflow: hidden;
+}
+.flash-card.open {
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 1; pointer-events: auto;
+}
+
+.fc-header {
+  background: var(--bg3); border-bottom: 1px solid var(--border);
+  padding: 16px 20px; display: flex; align-items: flex-start; gap: 12px; flex-shrink: 0;
+}
+.fc-icon { font-size: 22px; flex-shrink: 0; margin-top: 2px; }
+.fc-titles { flex: 1; }
+.fc-name { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.fc-path { font-family: var(--mono); font-size: 10px; color: var(--text3); }
+.fc-close {
+  background: none; border: 1px solid var(--border); color: var(--text3);
+  width: 28px; height: 28px; border-radius: 6px; cursor: pointer; font-size: 14px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  transition: background 0.15s, color 0.15s;
+}
+.fc-close:hover { background: var(--bg); color: var(--text); }
+
+.fc-body { padding: 22px 20px; overflow-y: auto; flex: 1; }
+.fc-section { margin-bottom: 20px; }
+.fc-section-title {
+  font-family: var(--mono); font-size: 9px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase; color: var(--text3); margin-bottom: 8px;
+}
+.fc-text {
+  font-family: var(--mono); font-size: 11px; color: var(--text2); line-height: 1.85;
+}
+.fc-text code {
+  color: var(--text); background: var(--bg3); padding: 1px 6px; border-radius: 3px; font-size: 10px;
+}
+.fc-text strong { color: var(--text); }
+.fc-code-block {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 14px 16px; margin-top: 10px;
+  font-family: var(--mono); font-size: 11px; color: var(--text2); line-height: 1.7;
+}
+.fc-tag {
+  display: inline-block; font-family: var(--mono); font-size: 9px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase; padding: 3px 9px;
+  border-radius: 4px; border: 1px solid; margin-bottom: 14px;
+}
+.tag-c-green  { color: var(--green);  background: var(--green-bg);  border-color: var(--green-border); }
+.tag-c-blue   { color: var(--blue);   background: var(--blue-bg);   border-color: var(--blue-border); }
+.tag-c-yellow { color: var(--yellow); background: var(--yellow-bg); border-color: var(--yellow-border); }
+.tag-c-coral  { color: var(--coral);  background: var(--coral-bg);  border-color: var(--coral-border); }
+.tag-c-purple { color: var(--purple); background: var(--purple-bg); border-color: var(--purple-border); }
+.tag-c-teal   { color: var(--teal);   background: var(--teal-bg);   border-color: var(--teal-border); }
+.tag-c-gray   { color: var(--text2);  background: var(--bg3);        border-color: var(--border2); }
+
+/* INCLUDE FLOW */
+.flow-wrap { max-width: 760px; margin: 0 auto 56px; }
+.flow { display: flex; align-items: center; flex-wrap: wrap; gap: 0; }
+.flow-node {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 14px 18px; font-family: var(--mono);
+  text-align: center; min-width: 150px;
+  cursor: pointer; transition: border-color 0.15s, transform 0.15s, background 0.15s;
+}
+.flow-node:hover { transform: translateY(-2px); }
+.flow-node.fn-green  { border-color: var(--green-border); }
+.flow-node.fn-blue   { border-color: var(--blue-border); }
+.flow-node.fn-yellow { border-color: var(--yellow-border); }
+.flow-node.fn-purple { border-color: var(--purple-border); }
+.flow-node.selected  { background: var(--bg3); }
+.fn-label { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 5px; }
+.fn-green  .fn-label { color: var(--green); }
+.fn-blue   .fn-label { color: var(--blue); }
+.fn-yellow .fn-label { color: var(--yellow); }
+.fn-purple .fn-label { color: var(--purple); }
+.fn-name { font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+.fn-desc { font-size: 10px; color: var(--text3); line-height: 1.4; }
+.flow-arrow { font-size: 18px; color: var(--border2); padding: 0 10px; flex-shrink: 0; }
+.flow-note {
+  width: 100%; margin-top: 12px;
+  font-family: var(--mono); font-size: 10px; color: var(--text3);
+  text-align: center; line-height: 1.8;
+}
+.flow-note code { color: var(--text2); background: var(--bg3); padding: 1px 5px; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <a href="index.html">← nginx hub</a>
+  <span class="topnav-sep">/</span>
+  <span class="topnav-cur">03 — file structure</span>
+</nav>
+
+<header>
+  <div class="eyebrow">nginx — 03 / file structure</div>
+  <h1>Config <span>File Structure</span></h1>
+  <p class="sub">Where nginx stores its config files on Linux. Click any file or folder to learn what it does.</p>
+</header>
+
+<div class="hint">💡 Click any file or folder in the tree — or any node in the flow diagram — to open an explanation card.</div>
+
+<!-- TREE -->
+<div class="sec-label">directory tree — /etc/nginx/</div>
+<div class="tree-wrap">
+  <div class="tree-bar">
+    <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+    <span class="tree-title">/etc/nginx/</span>
+  </div>
+  <div class="tree-body">
+
+    <!-- ROOT folder -->
+    <div class="folder-header" data-card="root" onclick="toggleFolder('root', this)">
+      <span class="tree-prefix"></span>
+      <span class="chevron open" id="chev-root">▶</span>
+      <span class="f-icon">📁</span>
+      <span class="f-name">/etc/nginx/</span>
+      <span class="f-tag tag-root">root</span>
+    </div>
+    <div class="folder-children open" id="children-root">
+
+      <div class="file-row" data-card="nginx_conf" onclick="openCard('nginx_conf', this)">
+        <span class="tree-prefix">├── </span>
+        <span class="file-icon">📄</span>
+        <span class="file-name conf">nginx.conf</span>
+        <span class="file-hint">entry point</span>
+      </div>
+
+      <div class="file-row" data-card="mime_types" onclick="openCard('mime_types', this)">
+        <span class="tree-prefix">├── </span>
+        <span class="file-icon">📄</span>
+        <span class="file-name misc">mime.types</span>
+        <span class="file-hint">ext → Content-Type</span>
+      </div>
+
+      <div class="file-row" data-card="fastcgi_params" onclick="openCard('fastcgi_params', this)">
+        <span class="tree-prefix">├── </span>
+        <span class="file-icon">📄</span>
+        <span class="file-name misc">fastcgi_params</span>
+        <span class="file-hint">CGI env vars</span>
+      </div>
+
+      <div class="file-row" data-card="fastcgi_conf" onclick="openCard('fastcgi_conf', this)">
+        <span class="tree-prefix">├── </span>
+        <span class="file-icon">📄</span>
+        <span class="file-name misc">fastcgi.conf</span>
+        <span class="file-hint">+ SCRIPT_FILENAME</span>
+      </div>
+
+      <div class="file-row" data-card="proxy_params" onclick="openCard('proxy_params', this)">
+        <span class="tree-prefix">├── </span>
+        <span class="file-icon">📄</span>
+        <span class="file-name misc">proxy_params</span>
+        <span class="file-hint">reverse-proxy headers</span>
+      </div>
+
+      <!-- conf.d folder -->
+      <div class="folder-header" data-card="confd" onclick="toggleFolder('confd', this)" style="margin-top:6px;">
+        <span class="tree-prefix">├── </span>
+        <span class="chevron" id="chev-confd">▶</span>
+        <span class="f-icon">📁</span>
+        <span class="f-name">conf.d/</span>
+        <span class="f-tag tag-active">auto-loaded</span>
+      </div>
+      <div class="folder-children" id="children-confd">
+        <div class="file-row" data-card="default_conf" onclick="openCard('default_conf', this)">
+          <span class="tree-prefix">│   └── </span>
+          <span class="file-icon">📄</span>
+          <span class="file-name conf">default.conf</span>
+          <span class="file-hint">port 80 default</span>
+        </div>
+      </div>
+
+      <!-- sites-available folder -->
+      <div class="folder-header" data-card="sites_avail" onclick="toggleFolder('sites_avail', this)" style="margin-top:6px;">
+        <span class="tree-prefix">├── </span>
+        <span class="chevron" id="chev-sites_avail">▶</span>
+        <span class="f-icon">📁</span>
+        <span class="f-name">sites-available/</span>
+        <span class="f-tag tag-gray" style="background:var(--bg3);color:var(--text3);border-color:var(--border2);">disabled</span>
+      </div>
+      <div class="folder-children" id="children-sites_avail">
+        <div class="file-row" data-card="default_site" onclick="openCard('default_site', this)">
+          <span class="tree-prefix">│   ├── </span>
+          <span class="file-icon">📄</span>
+          <span class="file-name conf">default</span>
+          <span class="file-hint">catch-all site</span>
+        </div>
+        <div class="file-row" data-card="mysite" onclick="openCard('mysite', this)">
+          <span class="tree-prefix">│   └── </span>
+          <span class="file-icon">📄</span>
+          <span class="file-name conf">mysite.conf</span>
+          <span class="file-hint">your site (inactive)</span>
+        </div>
+      </div>
+
+      <!-- sites-enabled folder -->
+      <div class="folder-header" data-card="sites_enabled" onclick="toggleFolder('sites_enabled', this)" style="margin-top:6px;">
+        <span class="tree-prefix">├── </span>
+        <span class="chevron" id="chev-sites_enabled">▶</span>
+        <span class="f-icon">📁</span>
+        <span class="f-name">sites-enabled/</span>
+        <span class="f-tag tag-active">active</span>
+      </div>
+      <div class="folder-children" id="children-sites_enabled">
+        <div class="file-row" data-card="symlink" onclick="openCard('symlink', this)">
+          <span class="tree-prefix">│   └── </span>
+          <span class="file-icon">🔗</span>
+          <span class="file-name symlink">mysite.conf</span>
+          <span class="file-hint">symlink → sites-available</span>
+        </div>
+      </div>
+
+      <!-- modules-enabled folder -->
+      <div class="folder-header" data-card="modules" onclick="toggleFolder('modules', this)" style="margin-top:6px;">
+        <span class="tree-prefix">└── </span>
+        <span class="chevron" id="chev-modules">▶</span>
+        <span class="f-icon">📁</span>
+        <span class="f-name">modules-enabled/</span>
+      </div>
+      <div class="folder-children" id="children-modules">
+        <div class="file-row" data-card="module_stub" onclick="openCard('module_stub', this)">
+          <span class="tree-prefix">    └── </span>
+          <span class="file-icon">🔗</span>
+          <span class="file-name symlink">50-mod-http-gzip.conf</span>
+          <span class="file-hint">module stub</span>
+        </div>
+      </div>
+
+    </div><!-- /children-root -->
+  </div><!-- /tree-body -->
+</div><!-- /tree-wrap -->
+
+<!-- INCLUDE FLOW -->
+<div class="sec-label">how include chains work</div>
+<div class="flow-wrap">
+  <div class="flow">
+    <div class="flow-node fn-green" data-card="nginx_conf" onclick="openCard('nginx_conf', this)">
+      <div class="fn-label">reads first</div>
+      <div class="fn-name">nginx.conf</div>
+      <div class="fn-desc">main + http context</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node fn-blue" data-card="confd" onclick="openCard('confd', this)">
+      <div class="fn-label">includes</div>
+      <div class="fn-name">conf.d/*.conf</div>
+      <div class="fn-desc">global settings</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node fn-yellow" data-card="sites_enabled" onclick="openCard('sites_enabled', this)">
+      <div class="fn-label">includes</div>
+      <div class="fn-name">sites-enabled/*</div>
+      <div class="fn-desc">active symlinks</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node fn-purple" data-card="sites_avail" onclick="openCard('sites_avail', this)">
+      <div class="fn-label">points to</div>
+      <div class="fn-name">sites-available/</div>
+      <div class="fn-desc">actual files on disk</div>
+    </div>
+  </div>
+  <div class="flow-note">
+    <code>include</code> pastes the file contents inline at parse time — identical to a C <code>#include</code>.
+  </div>
+</div>
+
+<!-- FLASH CARD OVERLAY -->
+<div class="flash-overlay" id="overlay" onclick="closeCard(event)"></div>
+<div class="flash-card" id="flashCard">
+  <div class="fc-header">
+    <div class="fc-icon" id="fcIcon">📄</div>
+    <div class="fc-titles">
+      <div class="fc-name" id="fcName">—</div>
+      <div class="fc-path" id="fcPath">—</div>
+    </div>
+    <button class="fc-close" onclick="closeCardBtn()">✕</button>
+  </div>
+  <div class="fc-body" id="fcBody"></div>
+</div>
+
+<script>
+// ── CARD DATA ──────────────────────────────────────────────────────────────
+const CARDS = {
+  root: {
+    icon: '📁', name: '/etc/nginx/', path: 'root directory',
+    tag: 'root', tagColor: 'tag-c-gray',
+    sections: [
+      { title: 'what it is', text: 'The <strong>root directory</strong> for all nginx configuration on a Debian/Ubuntu system. Everything nginx reads at startup lives here.' },
+      { title: 'key contents', text: '<code>nginx.conf</code> — entry point<br><code>mime.types</code> — content-type map<br><code>conf.d/</code> — auto-loaded extras<br><code>sites-available/</code> — all site configs<br><code>sites-enabled/</code> — active site symlinks' },
+      { title: 'permissions', text: 'Owned by <code>root:root</code>. Always use <code>sudo</code> to edit files here.' }
+    ]
+  },
+  nginx_conf: {
+    icon: '📄', name: 'nginx.conf', path: '/etc/nginx/nginx.conf',
+    tag: 'entry point', tagColor: 'tag-c-green',
+    sections: [
+      { title: 'what it is', text: 'The <strong>first file nginx reads</strong> on startup. Contains the <code>main</code> context (global settings) and the <code>http</code> context (web traffic rules).' },
+      { title: 'what it does', text: 'At the bottom it pulls in all site configs via <code>include</code>:<br><br><code>include /etc/nginx/conf.d/*.conf;</code><br><code>include /etc/nginx/sites-enabled/*;</code>' },
+      { title: 'warning', text: '<strong>Never delete this file.</strong> Without it nginx cannot start. Edit it carefully — a syntax error here prevents nginx from loading.' },
+      { title: 'test your edits', text: 'Always run <code>sudo nginx -t</code> after editing to validate syntax before reloading.' }
+    ]
+  },
+  mime_types: {
+    icon: '📄', name: 'mime.types', path: '/etc/nginx/mime.types',
+    tag: 'content-type map', tagColor: 'tag-c-blue',
+    sections: [
+      { title: 'what it is', text: 'A lookup table mapping file extensions to HTTP <code>Content-Type</code> response headers.' },
+      { title: 'examples', text: '<code>.html → text/html</code><br><code>.css  → text/css</code><br><code>.js   → application/javascript</code><br><code>.png  → image/png</code><br><code>.pdf  → application/pdf</code>' },
+      { title: 'how it is loaded', text: 'Inside the <code>http { }</code> block in <code>nginx.conf</code>:<br><code>include mime.types;</code><br><code>default_type application/octet-stream;</code><br><br>Without it, nginx sends every file as <code>application/octet-stream</code> — browsers will try to download everything instead of rendering it.' }
+    ]
+  },
+  fastcgi_params: {
+    icon: '📄', name: 'fastcgi_params', path: '/etc/nginx/fastcgi_params',
+    tag: 'CGI env vars', tagColor: 'tag-c-purple',
+    sections: [
+      { title: 'what it is', text: 'A set of <code>fastcgi_param</code> directives that define the standard CGI environment variables passed to PHP-FPM (or any FastCGI backend).' },
+      { title: 'variables it sets', text: '<code>REQUEST_METHOD</code><br><code>QUERY_STRING</code><br><code>REQUEST_URI</code><br><code>DOCUMENT_URI</code><br><code>SERVER_NAME</code><br><code>SERVER_PORT</code><br><code>HTTPS</code>' },
+      { title: 'how it is used', text: 'Inside a <code>location { }</code> block:<br><code>include fastcgi_params;</code><br><code>fastcgi_pass unix:/run/php-fpm.sock;</code>' }
+    ]
+  },
+  fastcgi_conf: {
+    icon: '📄', name: 'fastcgi.conf', path: '/etc/nginx/fastcgi.conf',
+    tag: 'CGI env vars +', tagColor: 'tag-c-purple',
+    sections: [
+      { title: 'what it is', text: 'Same as <code>fastcgi_params</code> but also sets <code>SCRIPT_FILENAME</code> — the absolute path to the PHP script to execute.' },
+      { title: 'key difference', text: '<code>fastcgi_params</code> does NOT set <code>SCRIPT_FILENAME</code>.<br><code>fastcgi.conf</code> adds:<br><code>fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;</code>' },
+      { title: 'when to use which', text: 'Use <code>fastcgi.conf</code> when you want nginx to auto-set <code>SCRIPT_FILENAME</code>. Use <code>fastcgi_params</code> when you set <code>SCRIPT_FILENAME</code> manually.' }
+    ]
+  },
+  proxy_params: {
+    icon: '📄', name: 'proxy_params', path: '/etc/nginx/proxy_params',
+    tag: 'reverse proxy', tagColor: 'tag-c-gray',
+    sections: [
+      { title: 'what it is', text: 'Standard headers passed to an upstream backend when nginx is used as a reverse proxy.' },
+      { title: 'headers it sets', text: '<code>Host $http_host</code><br><code>X-Real-IP $remote_addr</code><br><code>X-Forwarded-For $proxy_add_x_forwarded_for</code><br><code>X-Forwarded-Proto $scheme</code>' },
+      { title: 'relevance to webserv', text: 'Not used in our project — we implement a direct server, not a reverse proxy. This file exists only in full nginx setups.' }
+    ]
+  },
+  confd: {
+    icon: '📁', name: 'conf.d/', path: '/etc/nginx/conf.d/',
+    tag: 'auto-loaded', tagColor: 'tag-c-green',
+    sections: [
+      { title: 'what it is', text: 'A directory for <strong>extra global config</strong>. All <code>.conf</code> files here are included automatically by <code>nginx.conf</code> via <code>include /etc/nginx/conf.d/*.conf;</code>' },
+      { title: 'what goes here', text: 'Settings that apply across ALL virtual hosts:<br>— rate limiting rules<br>— upstream server groups<br>— global SSL settings<br>— log format definitions<br>— gzip config' },
+      { title: 'vs sites-enabled', text: '<code>conf.d/</code> is for cross-site config.<br><code>sites-enabled/</code> is for per-site server blocks.<br>Do not mix them — keep <code>server { }</code> blocks out of <code>conf.d/</code>.' }
+    ]
+  },
+  default_conf: {
+    icon: '📄', name: 'default.conf', path: '/etc/nginx/conf.d/default.conf',
+    tag: 'default server', tagColor: 'tag-c-blue',
+    sections: [
+      { title: 'what it is', text: 'The default <code>server { }</code> block that nginx loads when no other <code>server_name</code> matches the incoming <code>Host:</code> header.' },
+      { title: 'what it does', text: 'Listens on port 80, serves a default welcome page from <code>/usr/share/nginx/html/</code>. This is what you see when you visit a fresh nginx install.' },
+      { title: 'tip', text: 'On Ubuntu, this file is often empty or minimal. The actual default site config lives in <code>sites-available/default</code>.' }
+    ]
+  },
+  sites_avail: {
+    icon: '📁', name: 'sites-available/', path: '/etc/nginx/sites-available/',
+    tag: 'all configs', tagColor: 'tag-c-yellow',
+    sections: [
+      { title: 'what it is', text: 'The directory where you <strong>write and store</strong> your site config files. Files here are <strong>not loaded</strong> by nginx — they are just stored.' },
+      { title: 'why it exists', text: 'Separates "configs I have written" from "configs currently active". You can have 10 site configs here but only serve 2 of them at a time.' },
+      { title: 'how to enable a site', text: 'Create a symlink from <code>sites-enabled/</code> pointing here:<br><code>sudo ln -s /etc/nginx/sites-available/mysite.conf /etc/nginx/sites-enabled/</code>' }
+    ]
+  },
+  default_site: {
+    icon: '📄', name: 'default', path: '/etc/nginx/sites-available/default',
+    tag: 'catch-all', tagColor: 'tag-c-blue',
+    sections: [
+      { title: 'what it is', text: 'The default site config that catches all requests that do not match any other <code>server_name</code>.' },
+      { title: 'what it does', text: 'Listens on port 80 and port 443 (SSL). Serves the nginx welcome page. Has <code>default_server</code> flag — meaning it is the fallback for its port.' },
+      { title: 'tip', text: 'You usually disable or replace this when setting up a real server: remove the symlink in <code>sites-enabled/</code> or overwrite the file.' }
+    ]
+  },
+  mysite: {
+    icon: '📄', name: 'mysite.conf', path: '/etc/nginx/sites-available/mysite.conf',
+    tag: 'your site', tagColor: 'tag-c-green',
+    sections: [
+      { title: 'what it is', text: 'A custom site config file you create. Contains one or more <code>server { }</code> blocks for your virtual hosts.' },
+      { title: 'typical structure', text: '<code>server {</code><br><code>  listen 80;</code><br><code>  server_name example.com;</code><br><code>  root /var/www/example;</code><br><code>  index index.html;</code><br><code>  location / { ... }</code><br><code>}</code>' },
+      { title: 'to activate', text: 'Create a symlink in <code>sites-enabled/</code>, then run <code>sudo nginx -t && sudo nginx -s reload</code>' }
+    ]
+  },
+  sites_enabled: {
+    icon: '📁', name: 'sites-enabled/', path: '/etc/nginx/sites-enabled/',
+    tag: 'active', tagColor: 'tag-c-green',
+    sections: [
+      { title: 'what it is', text: 'Contains only <strong>symlinks</strong> pointing to files in <code>sites-available/</code>. nginx loads every file referenced here at startup.' },
+      { title: 'the pattern', text: 'Write in <code>sites-available/</code> → symlink to <code>sites-enabled/</code> → nginx loads it.<br><br>To disable a site: delete the symlink. The original file in <code>sites-available/</code> is untouched.' },
+      { title: 'enable / disable', text: 'Enable: <code>sudo ln -s ../sites-available/mysite.conf .</code><br>Disable: <code>sudo rm /etc/nginx/sites-enabled/mysite.conf</code><br>Then: <code>sudo nginx -s reload</code>' }
+    ]
+  },
+  symlink: {
+    icon: '🔗', name: 'mysite.conf (symlink)', path: '/etc/nginx/sites-enabled/mysite.conf → ../sites-available/mysite.conf',
+    tag: 'symlink', tagColor: 'tag-c-yellow',
+    sections: [
+      { title: 'what it is', text: 'A symbolic link — a pointer to the real file in <code>sites-available/</code>. When nginx reads it, the OS transparently follows the link to the real file.' },
+      { title: 'why symlinks, not copies', text: 'If you edit the original in <code>sites-available/</code>, the change is immediately visible via the symlink. No need to keep two copies in sync.' },
+      { title: 'check a symlink', text: '<code>ls -la /etc/nginx/sites-enabled/</code><br>Output shows: <code>mysite.conf -> ../sites-available/mysite.conf</code>' }
+    ]
+  },
+  modules: {
+    icon: '📁', name: 'modules-enabled/', path: '/etc/nginx/modules-enabled/',
+    tag: 'modules', tagColor: 'tag-c-gray',
+    sections: [
+      { title: 'what it is', text: 'Contains symlinks to small stub <code>.conf</code> files that <code>load_module</code> compiled nginx modules (.so files).' },
+      { title: 'example', text: '<code>50-mod-http-gzip-static.conf</code> contains:<br><code>load_module modules/ngx_http_gzip_static_module.so;</code>' },
+      { title: 'relevance', text: 'You rarely touch this directly. Modules are installed via apt (<code>sudo apt install nginx-module-geoip</code>) which handles the symlink automatically.' }
+    ]
+  },
+  module_stub: {
+    icon: '🔗', name: '50-mod-http-gzip.conf', path: '/etc/nginx/modules-enabled/50-mod-http-gzip.conf',
+    tag: 'module stub', tagColor: 'tag-c-gray',
+    sections: [
+      { title: 'what it is', text: 'A one-line config stub that loads a compiled nginx module (.so file) into the nginx process at startup.' },
+      { title: 'contents', text: '<code>load_module /usr/lib/nginx/modules/ngx_http_gzip_static_module.so;</code>' },
+      { title: 'naming convention', text: 'The number prefix (<code>50-</code>) controls load order. Lower numbers load first. Most modules use <code>50-</code>.' }
+    ]
+  }
+};
+
+// ── LOGIC ──────────────────────────────────────────────────────────────────
+let currentRow = null;
+
+function toggleFolder(id, header) {
+  const children = document.getElementById('children-' + id);
+  const chevron  = document.getElementById('chev-' + id);
+  const isOpen   = children.classList.contains('open');
+
+  children.classList.toggle('open', !isOpen);
+  chevron.classList.toggle('open', !isOpen);
+  header.classList.toggle('active', !isOpen);
+
+  // also show card for this folder
+  openCard(id, header);
+}
+
+function openCard(id, row) {
+  const data = CARDS[id];
+  if (!data) return;
+
+  // highlight selected row
+  if (currentRow && currentRow !== row) {
+    currentRow.classList.remove('selected');
+  }
+  if (row && row.classList) {
+    row.classList.add('selected');
+  }
+  currentRow = row;
+
+  // populate card
+  document.getElementById('fcIcon').textContent = data.icon;
+  document.getElementById('fcName').textContent = data.name;
+  document.getElementById('fcPath').textContent = data.path;
+
+  let bodyHtml = `<span class="fc-tag ${data.tagColor}">${data.tag}</span>`;
+  data.sections.forEach(s => {
+    bodyHtml += `<div class="fc-section">
+      <div class="fc-section-title">${s.title}</div>
+      <div class="fc-text">${s.text}</div>
+    </div>`;
+  });
+  document.getElementById('fcBody').innerHTML = bodyHtml;
+
+  document.getElementById('flashCard').classList.add('open');
+  document.getElementById('overlay').classList.add('active');
+}
+
+function closeCard(e) {
+  if (e.target === document.getElementById('overlay')) {
+    closeCardBtn();
+  }
+}
+
+function closeCardBtn() {
+  document.getElementById('flashCard').classList.remove('open');
+  document.getElementById('overlay').classList.remove('active');
+  if (currentRow && currentRow.classList) {
+    currentRow.classList.remove('selected');
+  }
+  currentRow = null;
+}
+
+// open root by default
+window.addEventListener('DOMContentLoaded', () => {
+  const rootHeader = document.querySelector('[data-card="root"]');
+  openCard('root', rootHeader);
+});
+</script>
+</body>
+</html>

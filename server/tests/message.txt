@@ -1,0 +1,147 @@
+========================================
+TEST 1: router_test (Tester.cpp)
+========================================
+
+══ WEEK 2 REGRESSION — Phase 3 Router ══
+[PASS] GET / -> SERVE_STATIC
+[PASS] DELETE / -> 405 (method not in root location)
+[PASS] DELETE / error_code is 405
+[PASS] POST /upload/ -> UPLOAD_FILE
+[PASS] GET /cgi-bin/hello.php -> RUN_CGI
+[PASS] GET /old/ -> REDIRECT
+[PASS] GET /old/ redirect_code is 301
+[PASS] GET /notexist.html -> DIRECTIVE_ERROR 404
+[PASS] GET /notexist error_code is 404
+[PASS] Raw path traversal -> DIRECTIVE_ERROR 400
+[PASS] Path traversal error_code is 400
+[PASS] URL-encoded traversal -> DIRECTIVE_ERROR 400
+[PASS] Encoded traversal error_code is 400
+[PASS] URL decode -> resolves (file missing -> 404)
+[PASS] URL decode missing file error_code is 404
+[PASS] GET /browse/ autoindex on -> SERVE_AUTOINDEX
+[PASS] GET /upload/ -> 405 (only POST/DELETE allowed)
+[PASS] GET /upload/ error_code is 405
+
+══ MONDAY — ResponseBuilder ══
+[PASS] MON - buildError(404) status line
+[PASS] MON - assemble() includes Date header
+[PASS] MON - assemble() includes Content-Length header
+[PASS] MON - assemble() includes Server header
+[PASS] MON - assemble() has blank line before body
+[PASS] MON - Content-Length header found
+[PASS] MON - Content-Length matches actual body size
+[PASS] MON - buildRedirect(301) status line
+[PASS] MON - buildRedirect() sets Location header
+[PASS] MON - buildRedirect(302) status line
+[PASS] MON - buildError inline fallback (no error_pages config)
+[PASS] MON - fallback body contains status code
+[PASS] MON - buildError falls back if custom page missing on disk
+
+══ TUESDAY — Virtual Hosts + Cookie/Session ══
+[PASS] TUE - exact match localhost -> idx 0
+[PASS] TUE - exact match site2.local -> idx 1
+[PASS] TUE - port stripped: site2.local:8081 -> idx 1
+[PASS] TUE - unknown host falls back to idx 0
+[PASS] TUE - missing host header falls back to idx 0
+[PASS] TUE - extractSessionId finds token between other cookies
+[PASS] TUE - extractSessionId finds token when only cookie
+[PASS] TUE - extractSessionId returns empty when no session_id
+[PASS] TUE - extractSessionId returns empty when no Cookie header
+
+══ WEDNESDAY — GET Static Executor ══
+[PASS] WED setup: GET / routes to SERVE_STATIC
+[PASS] WED - serveStatic returns 200 OK
+[PASS] WED - serveStatic includes Content-Type header
+[PASS] WED - serveStatic Content-Type is text/html for .html
+[PASS] WED - serveStatic includes Content-Length
+[PASS] WED - serveStatic includes Date header
+[PASS] WED - serveStatic body is not empty
+[PASS] WED - serveStatic returns 403 or 500 for unreadable path
+
+══ THURSDAY — POST Upload + Autoindex ══
+[PASS] THU setup: POST /upload/ routes to UPLOAD_FILE
+[PASS] THU - uploadFile returns 201 Created
+[PASS] THU - uploadFile includes Location header
+[PASS] THU - uploadFile actually writes file to disk
+[PASS] THU - uploaded file content matches request body
+[PASS] THU - uploadFile uses fallback name if filename missing
+[PASS] THU - uploadFile does NOT write outside upload_store
+[PASS] THU - generateAutoindex returns non-empty string
+[PASS] THU - generateAutoindex includes URI in title
+[PASS] THU - generateAutoindex includes table tag
+[PASS] THU - generateAutoindex lists file_a.txt
+[PASS] THU - generateAutoindex lists file_b.html
+
+══ FRIDAY — Full Pipeline Integration ══
+[PASS] FRI - GET / full pipeline returns 200
+[PASS] FRI - GET /old/ pipeline returns 301
+[PASS] FRI - GET /old/ pipeline has Location: /
+[PASS] FRI - GET /browse/ pipeline returns 200
+[PASS] FRI - GET /browse/ pipeline body contains table
+[PASS] FRI - POST /upload/ pipeline returns 201
+
+══ SATURDAY — DELETE Executor + Error Pages + Parser Errors ══
+[PASS] SAT - deleteFile returns 204 No Content
+[PASS] SAT - deleteFile 204 response has no body
+[PASS] SAT - deleteFile actually removes file from disk
+[PASS] SAT - deleteFile returns 404 for missing file
+[PASS] SAT - buildError serves custom 404 page from disk
+[PASS] SAT - buildError inline fallback for 500
+[PASS] SAT - inline fallback contains status code
+[PASS] SAT - dispatch intercepts parser error 400 immediately
+[PASS] SAT - dispatch intercepts 413 Content Too Large
+[PASS] SAT - dispatch handles router 405 Method Not Allowed
+
+════════════════════════════════════════
+  PASS: 76  FAIL: 0  TOTAL: 76
+════════════════════════════════════════
+
+router_test exit: 0
+
+========================================
+TEST 2: cgi_test
+========================================
+
+══ MONDAY — CGI::buildEnvp() ══
+[PASS] MON - REQUEST_METHOD=POST
+[PASS] MON - QUERY_STRING=name=42&color=blue
+[PASS] MON - HTTP_COOKIE=session_id=abc123
+[PASS] MON - REDIRECT_STATUS=200
+[PASS] MON - CONTENT_LENGTH present
+[PASS] MON - CONTENT_TYPE present
+[PASS] MON - x-custom-header -> HTTP_X_CUSTOM_HEADER
+[PASS] MON - GATEWAY_INTERFACE=CGI/1.1
+[PASS] MON - SERVER_SOFTWARE=webserv/1.0
+[PASS] MON - Security: authorization is STRIPPED
+
+══ TUESDAY — Executor::runCgi() ══
+[PASS] TUE - PHP GET → 200
+[PASS] TUE - PHP body contains METHOD=GET
+[PASS] TUE - PHP QUERY_STRING reflected
+[PASS] TUE - PHP POST → 200
+[PASS] TUE - PHP POST body contains BODY=
+[PASS] TUE - PHP POST username reflected
+[PASS] TUE - Python CGI → 200
+[PASS] TUE - Python QUERY reflected
+
+══ WEDNESDAY — CGI::parseCgiOutput() ══
+[PASS] WED - Status: 200
+[PASS] WED - body correct
+[PASS] WED - content-type in headers
+[PASS] WED - no Status defaults to 200
+[PASS] WED - Status: 404 respected
+[PASS] WED - \n\n boundary handled
+[PASS] WED - python body correct
+[PASS] WED - empty output handled gracefully
+
+══ THURSDAY — 502 and 504 Error Guards ══
+[PASS] THU - crash.php -> 502 Bad Gateway
+[FAIL] THU - nonexistent binary -> 502 — got 500 expected 502
+   (Waiting 5 seconds for timeout test...)
+[PASS] THU - infinite.php -> 504
+[PASS] THU - 504 fires within timeout + 1s
+
+════════════════════════════════════════
+  PASS: 29  FAIL: 1  TOTAL: 30
+════════════════════════════════════════
+

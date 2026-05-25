@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTTP Request Parser — Deep Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0e0f11;--bg2:#161719;--bg3:#1e2024;--border:#2a2d33;--border2:#363a42;--text:#e8eaed;--text2:#9aa0ab;--text3:#5c6370;--teal:#0d9e75;--teal-bg:#0a2e23;--teal-border:#0f6e52;--blue:#4a9eed;--blue-bg:#0d1f35;--blue-border:#1e5080;--green:#4caf76;--green-bg:#0d2418;--green-border:#276642;--coral:#e05c3a;--coral-bg:#2e1610;--coral-border:#8a3520;--yellow:#d9a832;--yellow-bg:#2a2010;--yellow-border:#7a5a10;--purple:#7c6ff7;--purple-bg:#1a1740;--purple-border:#4a44b0;--mono:'JetBrains Mono',monospace;--sans:'DM Sans',sans-serif}
+body{background:var(--bg);font-family:var(--sans);color:var(--text);min-height:100vh;padding:56px 24px 80px}
+.nav{position:fixed;top:0;left:0;right:0;z-index:9999;background:rgba(14,15,17,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);display:flex;align-items:center;height:44px;padding:0 16px;font-family:var(--mono)}
+.nav-home{color:var(--teal);font-size:11px;font-weight:600;text-decoration:none;padding-right:14px;border-right:1px solid var(--border);margin-right:14px;height:44px;display:flex;align-items:center;transition:color .15s}.nav-home:hover{color:var(--green)}
+.nav-title{color:var(--text2);font-size:11px;flex:1}
+.nav-badge{font-size:9px;font-weight:700;letter-spacing:1px;padding:3px 9px;border-radius:4px;text-transform:uppercase;border:1px solid;background:var(--blue-bg);border-color:var(--blue-border);color:var(--blue)}
+.nav-btn{color:var(--text3);font-size:10px;text-decoration:none;padding:4px 10px;border-radius:5px;border:1px solid var(--border);transition:all .15s;margin-left:8px;font-family:var(--mono)}.nav-btn:hover{color:var(--text);border-color:var(--border2)}
+.nav-mark{background:none;border:1px solid var(--border);border-radius:5px;color:var(--text3);font-size:10px;font-family:var(--mono);padding:3px 9px;cursor:pointer;transition:all .15s;margin-left:8px}.nav-mark:hover{border-color:var(--teal);color:var(--teal)}.nav-mark.done{border-color:var(--teal);color:var(--teal);background:var(--teal-bg)}.nav-mark.done::before{content:'✓ '}
+header{text-align:center;margin:52px 0 48px}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--text3);margin-bottom:14px}
+h1{font-family:var(--mono);font-size:28px;font-weight:700;letter-spacing:-1px;margin-bottom:10px}
+h1 span{color:var(--blue)}
+.subtitle{font-family:var(--mono);font-size:12px;color:var(--text3);line-height:1.9;max-width:560px;margin:0 auto}
+.wrap{max-width:860px;margin:0 auto}
+.sec{margin-bottom:44px}
+.sec-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.sec-num{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:2px;background:var(--bg3);border:1px solid var(--border2);color:var(--text3);padding:4px 9px;border-radius:5px;flex-shrink:0}
+.sec-title{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--text)}
+.sec-line{flex:1;height:1px;background:var(--border)}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:22px 26px;margin-bottom:14px}
+.card p,.card li{font-family:var(--mono);font-size:11px;color:var(--text2);line-height:1.8}
+.card p+p{margin-top:10px}.card h3{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--text);margin-bottom:10px}
+.card ul{padding-left:18px;margin-top:8px}
+.callout{display:flex;gap:14px;align-items:flex-start;background:var(--bg2);border:1px solid var(--border);border-left:3px solid var(--teal);border-radius:0 10px 10px 0;padding:14px 18px;margin-bottom:14px}
+.callout-icon{font-size:16px;flex-shrink:0;margin-top:2px}
+.callout p{font-family:var(--mono);font-size:11px;color:var(--text2);line-height:1.8}
+.callout p strong{color:var(--teal)}.callout.warn{border-left-color:var(--coral)}.callout.warn p strong{color:var(--coral)}
+.callout.blue{border-left-color:var(--blue)}.callout.blue p strong{color:var(--blue)}
+.code-wrap{background:var(--bg3);border:1px solid var(--border2);border-radius:10px;overflow:hidden;margin-bottom:14px}
+.code-hdr{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;border-bottom:1px solid var(--border2);background:rgba(255,255,255,.02)}
+.code-lbl{font-family:var(--mono);font-size:10px;color:var(--text3)}
+.code-tag{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:2px 7px;border-radius:3px;border:1px solid;background:var(--blue-bg);border-color:var(--blue-border);color:var(--blue)}
+pre{font-family:var(--mono);font-size:11px;line-height:1.8;color:var(--text2);padding:16px 20px;overflow-x:auto;tab-size:2}
+.hl-kw{color:var(--blue)}.hl-fn{color:var(--teal)}.hl-str{color:var(--yellow)}.hl-cmt{color:var(--text3)}.hl-num{color:var(--coral)}.hl-ok{color:var(--green)}.hl-err{color:var(--coral)}
+.tbl{width:100%;border-collapse:collapse;margin-bottom:14px}
+.tbl th,.tbl td{font-family:var(--mono);font-size:11px;padding:9px 14px;text-align:left;border-bottom:1px solid var(--border)}
+.tbl th{color:var(--text3);font-size:10px;letter-spacing:.5px}
+.tbl td{color:var(--text2)}.tbl td:first-child{color:var(--teal)}.tbl tr:last-child td{border-bottom:none}
+/* interactive parser */
+.parser-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:14px}
+@media(max-width:700px){.parser-grid{grid-template-columns:1fr}}
+.p-left{background:var(--bg2);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.p-right{background:var(--bg2);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.p-hdr{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);padding:10px 16px;border-bottom:1px solid var(--border)}
+textarea{width:100%;background:transparent;border:none;color:var(--text2);font-family:var(--mono);font-size:11px;padding:12px 16px;resize:none;line-height:1.8;outline:none}
+.parse-btn{margin:8px 12px 12px;background:var(--blue-bg);border:1px solid var(--blue-border);color:var(--blue);font-family:var(--mono);font-size:11px;font-weight:600;padding:7px 16px;border-radius:6px;cursor:pointer;transition:all .15s}
+.parse-btn:hover{background:var(--blue);color:#000}
+.struct-out{padding:12px 16px;font-family:var(--mono);font-size:11px;line-height:2;color:var(--text2);min-height:200px}
+.sf{display:block;padding:3px 0;border-bottom:1px solid var(--border)}
+.sf:last-child{border-bottom:none}
+.sf-k{color:var(--teal);display:inline-block;min-width:110px}
+.sf-v{color:var(--yellow)}
+.sf-ok{color:var(--green)}
+.sf-err{color:var(--coral)}
+/* annotated request */
+.req-anno{background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:16px 20px;margin-bottom:14px;font-family:var(--mono);font-size:12px;line-height:2}
+.part{display:inline;cursor:pointer;padding:1px 3px;border-radius:3px;transition:background .12s}
+.part:hover{background:rgba(255,255,255,.08)}
+.part.method{color:var(--teal)}
+.part.uri{color:var(--blue)}
+.part.qs{color:var(--purple)}
+.part.version{color:var(--yellow)}
+.part.hk{color:var(--teal)}
+.part.hv{color:var(--text2)}
+.part.sep{color:var(--text3)}
+.part.crlf{color:var(--text3);font-size:10px}
+.part.body{color:var(--green)}
+.anno-tip{background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:12px 16px;margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--text2);line-height:1.8;min-height:44px}
+.key-pts{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:22px 26px;margin-top:40px}
+.key-pts h3{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:14px}
+.key-pts ul{list-style:none;display:flex;flex-direction:column;gap:8px}
+.key-pts li{font-family:var(--mono);font-size:11px;color:var(--text2);display:flex;gap:10px;align-items:flex-start;line-height:1.6}
+.key-pts li::before{content:'→';color:var(--blue);flex-shrink:0}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.sec{animation:fadeUp .4s ease both}
+.sec:nth-child(1){animation-delay:.05s}.sec:nth-child(2){animation-delay:.10s}
+.sec:nth-child(3){animation-delay:.15s}.sec:nth-child(4){animation-delay:.20s}
+.sec:nth-child(5){animation-delay:.25s}.sec:nth-child(6){animation-delay:.30s}
+.flow-viz{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:14px}
+.fv-header{padding:12px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.fv-title{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--text3)}
+.fv-steps-wrap{overflow-x:auto;padding:20px 20px 16px}
+.fv-steps{display:flex;align-items:flex-start;min-width:max-content;gap:0}
+.fv-step{flex-shrink:0;width:148px;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:11px 12px;transition:all .25s;opacity:.28}
+.fv-step.active{opacity:1;border-color:var(--blue);box-shadow:0 0 0 1px var(--blue);transform:translateY(-2px)}
+.fv-step.done{opacity:.55}
+.fv-step-num{font-family:var(--mono);font-size:9px;color:var(--text3);margin-bottom:4px;letter-spacing:1px}
+.fv-step-fn{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--blue);margin-bottom:5px;word-break:break-word}
+.fv-step-in{font-family:var(--mono);font-size:9px;color:var(--teal);margin-bottom:3px}
+.fv-step-io{font-family:var(--mono);font-size:10px;color:var(--text2);line-height:1.6;margin-bottom:3px}
+.fv-step-out{font-family:var(--mono);font-size:9px;color:var(--green)}
+.fv-arr{flex-shrink:0;display:flex;align-items:center;padding:0 5px;color:var(--text3);font-size:15px;align-self:center;margin-bottom:8px}
+.fv-controls{padding:12px 20px;border-top:1px solid var(--border);display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.fv-btn{background:var(--bg3);border:1px solid var(--border2);color:var(--text2);font-family:var(--mono);font-size:11px;padding:6px 14px;border-radius:5px;cursor:pointer;transition:all .15s;flex-shrink:0}.fv-btn:hover{border-color:var(--blue);color:var(--blue)}
+.fv-btn.primary{background:var(--blue-bg);border-color:var(--blue-border);color:var(--blue)}
+.fv-desc{flex:1;font-family:var(--mono);font-size:11px;color:var(--text2);line-height:1.7;min-height:36px}
+.fv-progress{font-family:var(--mono);font-size:10px;color:var(--text3);flex-shrink:0}
+.pe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-bottom:14px}
+.pe-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px 18px}
+.pe-fn{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--blue);margin-bottom:4px}
+.pe-role{font-family:var(--mono);font-size:9px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);margin-bottom:10px;padding:2px 7px;background:var(--bg3);border-radius:3px;display:inline-block}
+.pe-desc{font-family:var(--mono);font-size:11px;color:var(--text2);line-height:1.8}
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a class="nav-home" href="index.html">⌂ Guide</a>
+  <span class="nav-title">03 — HTTP Request Parser</span>
+  <button class="nav-mark" id="mark-btn" onclick="toggleMark()">Mark read</button>
+  <a class="nav-btn" href="epoll_sockets.html">← 02 epoll</a>
+  <a class="nav-btn" href="routing.html">04 Routing →</a>
+  <span class="nav-badge">HttpParser.cpp</span>
+</nav>
+
+<header>
+  <div class="eyebrow">Webserv · Module 03 · Parser</div>
+  <h1>HTTP Request <span>Parser</span></h1>
+  <p class="subtitle">How raw bytes from <code>recv()</code> become a structured <code>HttpRequest</code> struct. Your parser — request line, headers, body, chunked encoding.</p>
+</header>
+
+<div class="wrap">
+
+<div class="sec">
+<div class="sec-head"><span class="sec-num">00</span><span class="sec-title">One POST Request — Through the Parser Step by Step</span><div class="sec-line"></div></div>
+<div class="flow-viz">
+  <div class="fv-header"><span class="fv-title">POST /upload HTTP/1.1 | Host: localhost | Content-Length: 13 | \\r\\n\\r\\n | Hello, World!</span><span class="fv-progress" id="fv-prog">0 / 6</span></div>
+  <div class="fv-steps-wrap"><div class="fv-steps">
+    <div class="fv-step" id="fvs0"><div class="fv-step-num">STEP 1</div><div class="fv-step-fn">parse()</div><div class="fv-step-in">IN: recv_buffer string</div><div class="fv-step-io">Searches for \\r\\n\\r\\n. If not found: return (wait for more recv). If found: split at that point.</div><div class="fv-step-out">OUT: calls parseRequestLine + parseHeaders</div></div>
+    <div class="fv-arr">→</div>
+    <div class="fv-step" id="fvs1"><div class="fv-step-num">STEP 2</div><div class="fv-step-fn">parseRequestLine()</div><div class="fv-step-in">IN: "POST /upload HTTP/1.1"</div><div class="fv-step-io">Splits on spaces. Validates: exactly 2 spaces, no tabs, method is POST/GET/DELETE, URI starts /, version is HTTP/1.1</div><div class="fv-step-out">OUT: req.method="POST", req.uri="/upload"</div></div>
+    <div class="fv-arr">→</div>
+    <div class="fv-step" id="fvs2"><div class="fv-step-num">STEP 3</div><div class="fv-step-fn">parseHeaders()</div><div class="fv-step-in">IN: "Host: localhost\\r\\nContent-Length: 13\\r\\n"</div><div class="fv-step-io">Splits on \\r\\n. For each: toLower(key). Checks Host exists. Checks no duplicate Host or Content-Length.</div><div class="fv-step-out">OUT: headers["host"]="localhost", headers["content-length"]="13"</div></div>
+    <div class="fv-arr">→</div>
+    <div class="fv-step" id="fvs3"><div class="fv-step-num">STEP 4</div><div class="fv-step-fn">parseBody()</div><div class="fv-step-in">IN: POST + Content-Length: 13</div><div class="fv-step-io">Reads target_size=13. Checks 13 &lt;= max_body_size. Checks bytes_received &gt;= 13. If yes: extracts body.</div><div class="fv-step-out">OUT: req.body="Hello, World!"</div></div>
+    <div class="fv-arr">→</div>
+    <div class="fv-step" id="fvs4"><div class="fv-step-num">STEP 5</div><div class="fv-step-fn">is_complete = true</div><div class="fv-step-in">IN: all body bytes received</div><div class="fv-step-io">Sets req.is_complete = true. Server's readClient() sees this and calls Router::route().</div><div class="fv-step-out">OUT: HttpRequest fully populated</div></div>
+    <div class="fv-arr">→</div>
+    <div class="fv-step" id="fvs5"><div class="fv-step-num">STEP 6</div><div class="fv-step-fn">setError() [if invalid]</div><div class="fv-step-in">IN: any validation failure</div><div class="fv-step-io">Sets req.error_code (400/411/413/505). Also sets is_complete=true so the server sends the error response immediately.</div><div class="fv-step-out">OUT: error response built, done</div></div>
+  </div></div>
+  <div class="fv-controls">
+    <button class="fv-btn primary" onclick="fvNext()">Next →</button>
+    <button class="fv-btn" onclick="fvReset()">Reset</button>
+    <div class="fv-desc" id="fv-desc">Press Next to parse "POST /upload HTTP/1.1" step by step through your HttpParser code.</div>
+  </div>
+</div>
+</div>
+
+<div class="sec">
+<div class="sec-head"><span class="sec-num">00</span><span class="sec-title">What Each Function Does — Plain English</span><div class="sec-line"></div></div>
+<div class="pe-grid">
+  <div class="pe-card"><div class="pe-fn">parse()</div><div class="pe-role">Entry Point</div><div class="pe-desc">The main function called after every recv(). It looks for the blank line (\\r\\n\\r\\n) that separates headers from body. If the blank line hasn't arrived yet, it returns and waits. When found, it coordinates the three sub-parsers below. It's smart enough not to re-parse headers it already parsed on a previous call.</div></div>
+  <div class="pe-card"><div class="pe-fn">parseRequestLine()</div><div class="pe-role">Request Line Validator</div><div class="pe-desc">Takes the very first line ("POST /upload HTTP/1.1") and checks every rule strictly: exactly two spaces, no tabs, method must be GET/POST/DELETE, URI must start with /, version must be exactly "HTTP/1.1". Extracts the URI and splits off the query string if there's a ? in it.</div></div>
+  <div class="pe-card"><div class="pe-fn">parseHeaders()</div><div class="pe-role">Header Extractor</div><div class="pe-desc">Splits the header block line by line. For each line it finds the colon, converts the key to lowercase (the Iron Contract), trims whitespace around the value, and stores it in the headers map. Enforces special rules: Host is mandatory, no duplicate Host or Content-Length headers allowed.</div></div>
+  <div class="pe-card"><div class="pe-fn">parseBody()</div><div class="pe-role">Body Decision Maker</div><div class="pe-desc">Decides what to do about the request body based on the method and headers. GET/DELETE: ignore body, mark complete. POST with Content-Length: wait until enough bytes arrive. POST with chunked: delegate to unchunkBody(). POST with neither: return 411. Enforces max_body_size limit (413).</div></div>
+  <div class="pe-card"><div class="pe-fn">unchunkBody()</div><div class="pe-role">Chunk Decoder</div><div class="pe-desc">Handles Transfer-Encoding: chunked. Each chunk starts with a hex number saying how many bytes follow. It reads each hex size, reads that many bytes, appends to req.body, and repeats. When it sees a chunk of size 0, the body is complete. Enforces max_body_size per-chunk.</div></div>
+  <div class="pe-card"><div class="pe-fn">setError()</div><div class="pe-role">Error Setter</div><div class="pe-desc">Called whenever any validation fails. Sets req.error_code to the appropriate HTTP status (400, 411, 413, 505, etc.) and also sets req.is_complete = true. This ensures the server stops waiting for more data and immediately sends an error response back to the client.</div></div>
+</div>
+</div>
+
+<!-- 1: Overview -->
+<div class="sec">
+  <div class="sec-head"><span class="sec-num">01</span><span class="sec-title">parse() — The Entry Point</span><div class="sec-line"></div></div>
+  <div class="card">
+    <p><code>HttpParser::parse()</code> is called on the <strong>accumulated recv_buffer</strong> after every <code>recv()</code> call. It returns immediately if the buffer doesn't yet contain <code>\r\n\r\n</code>. When headers are complete it calls three sub-parsers and then sets <code>is_complete</code>.</p>
+  </div>
+  <div class="code-wrap">
+    <div class="code-hdr"><span class="code-lbl">HttpParser.cpp — parse()</span><span class="code-tag">CPP</span></div>
+    <pre><span class="hl-kw">void</span> HttpParser::<span class="hl-fn">parse</span>(const string &amp;raw_buffer, size_t max_body, HttpRequest &amp;req) {
+    <span class="hl-cmt">// RFC 7230 §3 — find end of headers</span>
+    size_t header_end = raw_buffer.find(<span class="hl-str">"\r\n\r\n"</span>);
+    if (header_end == string::npos)
+        return;  <span class="hl-cmt">// headers not complete yet — wait for more recv()</span>
+
+    if (req.method.empty()) {           <span class="hl-cmt">// only parse headers once</span>
+        parseRequestLine(...);
+        if (req.error_code) return;
+        parseHeaders(...);
+        if (req.error_code) return;
+    }
+    parseBody(raw_buffer, header_end + <span class="hl-num">4</span>, max_body, req);
+}</pre>
+  </div>
+</div>
+
+<!-- 2: Request line -->
+<div class="sec">
+  <div class="sec-head"><span class="sec-num">02</span><span class="sec-title">parseRequestLine() — Method SP URI SP Version</span><div class="sec-line"></div></div>
+  <div class="code-wrap">
+    <div class="code-hdr"><span class="code-lbl">HttpParser.cpp — parseRequestLine() validation chain</span><span class="code-tag">CPP</span></div>
+    <pre><span class="hl-cmt">// Empty line or only spaces → 400</span>
+if (line.empty() || ...) setError(req, <span class="hl-num">400</span>, ...);
+
+<span class="hl-cmt">// Tabs forbidden (RFC 7230 §3.5)</span>
+if (line[i] == <span class="hl-str">'\t'</span>) setError(req, <span class="hl-num">400</span>, "Tabs not allowed");
+
+<span class="hl-cmt">// Exactly 2 spaces, none at edges, no double space → RFC 7230 §3.1.1</span>
+if (space_count != <span class="hl-num">2</span> || ...) setError(req, <span class="hl-num">400</span>, "Invalid spacing");
+
+<span class="hl-cmt">// Only GET, POST, DELETE supported → 501</span>
+if (method != "GET" &amp;&amp; method != "POST" &amp;&amp; method != "DELETE")
+    setError(req, <span class="hl-num">501</span>, ...);
+
+<span class="hl-cmt">// URI &gt; 8192 chars → 414</span>
+if (full_uri.length() > <span class="hl-num">8192</span>) setError(req, <span class="hl-num">414</span>, ...);
+
+<span class="hl-cmt">// URI must start with '/' → 400</span>
+if (full_uri[<span class="hl-num">0</span>] != <span class="hl-str">'/'</span>) setError(req, <span class="hl-num">400</span>, ...);
+
+<span class="hl-cmt">// Only HTTP/1.1 → 505</span>
+if (version != "HTTP/1.1") setError(req, <span class="hl-num">505</span>, ...);
+
+<span class="hl-cmt">// Split URI and query string on '?'</span>
+size_t q = full_uri.find(<span class="hl-str">'?'</span>);
+req.uri          = q != npos ? full_uri.substr(<span class="hl-num">0</span>, q) : full_uri;
+req.query_string = q != npos ? full_uri.substr(q + <span class="hl-num">1</span>) : "";</pre>
+  </div>
+  <table class="tbl">
+    <thead><tr><th>Violation</th><th>RFC</th><th>Error Code</th></tr></thead>
+    <tbody>
+      <tr><td>Tab in request line</td><td>7230 §3.5</td><td>400</td></tr>
+      <tr><td>Wrong number of spaces</td><td>7230 §3.1.1</td><td>400</td></tr>
+      <tr><td>Method not GET/POST/DELETE</td><td>7231 §6.6.2</td><td>501</td></tr>
+      <tr><td>URI longer than 8192 chars</td><td>7230 §3.1.1</td><td>414</td></tr>
+      <tr><td>URI doesn't start with /</td><td>7230 §5.3.1</td><td>400</td></tr>
+      <tr><td>Version is not HTTP/1.1</td><td>7230 §2.6</td><td>505</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- 3: Headers -->
+<div class="sec">
+  <div class="sec-head"><span class="sec-num">03</span><span class="sec-title">parseHeaders() — ALL Keys Stored Lowercase</span><div class="sec-line"></div></div>
+  <div class="callout warn">
+    <span class="callout-icon">🔑</span>
+    <p><strong>Iron Contract:</strong> every header key is converted to lowercase with <code>toLowerStr()</code> before being stored. Always access headers as <code>request.headers["content-type"]</code>, never <code>"Content-Type"</code>.</p>
+  </div>
+  <div class="code-wrap">
+    <div class="code-hdr"><span class="code-lbl">HttpParser.cpp — parseHeaders() key rules</span><span class="code-tag">CPP</span></div>
+    <pre>string key = toLowerStr(line.substr(<span class="hl-num">0</span>, colon)); <span class="hl-cmt">// always lowercase</span>
+
+<span class="hl-cmt">// RFC 7230 §3.2.4 — space before colon → 400</span>
+if (isspace(line[colon - <span class="hl-num">1</span>])) setError(req, <span class="hl-num">400</span>, "Space before colon");
+
+<span class="hl-cmt">// RFC 7230 §5.4 — duplicate Host → 400</span>
+if (key == <span class="hl-str">"host"</span> &amp;&amp; req.headers.count("host") > <span class="hl-num">0</span>)
+    setError(req, <span class="hl-num">400</span>, "Duplicate Host header");
+
+<span class="hl-cmt">// RFC 7230 §3.3.2 — duplicate Content-Length → 400</span>
+if (key == <span class="hl-str">"content-length"</span> &amp;&amp; req.headers.count("content-length") > <span class="hl-num">0</span>)
+    setError(req, <span class="hl-num">400</span>, "Duplicate Content-Length");
+
+req.headers[key] = trim(line.substr(colon + <span class="hl-num">1</span>));  <span class="hl-cmt">// trim OWS around value</span>
+
+<span class="hl-cmt">// RFC 7230 §5.4 — Host is MANDATORY in HTTP/1.1 → 400 if absent</span>
+if (req.headers.count("host") == <span class="hl-num">0</span>) setError(req, <span class="hl-num">400</span>, "Missing Host");</pre>
+  </div>
+</div>
+
+<!-- 4: Body -->
+<div class="sec">
+  <div class="sec-head"><span class="sec-num">04</span><span class="sec-title">parseBody() — Content-Length vs Chunked</span><div class="sec-line"></div></div>
+  <div class="card">
+    <h3>Decision tree</h3>
+    <ul>
+      <li>Method is GET or DELETE → body is ignored, <code>is_complete = true</code> immediately</li>
+      <li>Method is POST + <code>transfer-encoding: chunked</code> → call <code>unchunkBody()</code></li>
+      <li>Method is POST + <code>content-length: N</code> → wait for N bytes, then set <code>is_complete</code></li>
+      <li>Method is POST + neither → <code>411 Length Required</code></li>
+    </ul>
+  </div>
+  <div class="code-wrap">
+    <div class="code-hdr"><span class="code-lbl">HttpParser.cpp — parseBody() decision</span><span class="code-tag">CPP</span></div>
+    <pre><span class="hl-kw">if</span> (req.method == <span class="hl-str">"GET"</span> || req.method == <span class="hl-str">"DELETE"</span>) {
+    req.is_complete = true; return; <span class="hl-cmt">// RFC 7230 §3.3 — no body</span>
+}
+
+if (headers[<span class="hl-str">"transfer-encoding"</span>] == <span class="hl-str">"chunked"</span>) {
+    <span class="hl-cmt">// Wait for "0\r\n\r\n" terminator at end of buffer</span>
+    if (buf.compare(buf.size()-<span class="hl-num">5</span>, <span class="hl-num">5</span>, <span class="hl-str">"0\r\n\r\n"</span>) == <span class="hl-num">0</span>)
+        unchunkBody(buf.substr(body_start), req, max_body_size);
+    return;
+}
+
+if (headers.count(<span class="hl-str">"content-length"</span>)) {
+    size_t target = stoul98(headers[<span class="hl-str">"content-length"</span>]);
+    if (target > max_body_size) { setError(req, <span class="hl-num">413</span>, ...); return; }
+    if (bytes_received >= target) {
+        req.body = buf.substr(body_start, target);
+        req.is_complete = true;
+    }
+    <span class="hl-cmt">// else: return and wait for more recv() calls</span>
+    return;
+}
+
+setError(req, <span class="hl-num">411</span>, STATUS_411); <span class="hl-cmt">// POST with no length info</span></pre>
+  </div>
+</div>
+
+<!-- 5: Chunked -->
+<div class="sec">
+  <div class="sec-head"><span class="sec-num">05</span><span class="sec-title">unchunkBody() — Decoding Transfer-Encoding: chunked</span><div class="sec-line"></div></div>
+  <div class="card">
+    <p>Chunked encoding splits the body into segments, each prefixed by its size in hexadecimal. A <code>0\r\n\r\n</code> chunk signals the end.</p>
+  </div>
+  <div class="code-wrap">
+    <div class="code-hdr"><span class="code-lbl">Wire format — chunked body</span><span class="code-tag" style="background:var(--purple-bg);border-color:var(--purple-border);color:var(--purple)">HTTP</span></div>
+    <pre><span class="hl-teal">5</span>\r\n           <span class="hl-cmt">← chunk size in hex (5 bytes)</span>
+<span class="hl-ok">Hello</span>\r\n       <span class="hl-cmt">← chunk data</span>
+<span class="hl-teal">6</span>\r\n
+<span class="hl-ok"> World</span>\r\n
+<span class="hl-teal">0</span>\r\n           <span class="hl-cmt">← last-chunk: size = 0</span>
+\r\n            <span class="hl-cmt">← end of chunked body</span>
+
+<span class="hl-cmt">Result: req.body = "Hello World"</span></pre>
+  </div>
+  <div class="code-wrap">
+    <div class="code-hdr"><span class="code-lbl">HttpParser.cpp — unchunkBody() loop</span><span class="code-tag">CPP</span></div>
+    <pre><span class="hl-kw">while</span> (pos &lt; chunked.length()) {
+    size_t crlf = chunked.find(<span class="hl-str">"\r\n"</span>, pos);
+    string hex = chunked.substr(pos, crlf - pos);
+
+    if (hex has non-hex char) { setError(req, <span class="hl-num">400</span>, ...); return; }
+
+    size_t chunk_size = hex2size(hex);
+    if (chunk_size == <span class="hl-num">0</span>) { req.is_complete = true; return; } <span class="hl-cmt">// done</span>
+
+    if (total + chunk_size &gt; max_body_size) { setError(req, <span class="hl-num">413</span>, ...); return; }
+
+    req.body.append(chunked.substr(crlf + <span class="hl-num">2</span>, chunk_size));
+    total += chunk_size;
+    pos = crlf + <span class="hl-num">2</span> + chunk_size + <span class="hl-num">2</span>;  <span class="hl-cmt">// skip data + trailing \r\n</span>
+}</pre>
+  </div>
+</div>
+
+<!-- 6: Interactive parser -->
+<div class="sec">
+  <div class="sec-head"><span class="sec-num">06</span><span class="sec-title">Interactive — Paste an HTTP Request and Parse It</span><div class="sec-line"></div></div>
+  <div class="parser-grid">
+    <div class="p-left">
+      <div class="p-hdr">Raw HTTP Request</div>
+      <textarea id="req-input" rows="14">POST /upload HTTP/1.1\r\nHost: localhost:8080\r\nContent-Type: text/plain\r\nContent-Length: 13\r\n\r\nHello, World!</textarea>
+      <button class="parse-btn" onclick="doParse()">Parse →</button>
+    </div>
+    <div class="p-right">
+      <div class="p-hdr">HttpRequest struct</div>
+      <div class="struct-out" id="struct-out">
+        <span style="color:var(--text3)">Click "Parse →" to see the result</span>
+      </div>
+    </div>
+  </div>
+  <div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:-8px;margin-bottom:14px">Tip: type <code>\r\n</code> literally in the input — it will be converted. Try invalid requests to see error codes.</div>
+</div>
+
+<!-- 7: Annotated request -->
+<div class="sec">
+  <div class="sec-head"><span class="sec-num">07</span><span class="sec-title">Anatomy — Click Each Part of a Request</span><div class="sec-line"></div></div>
+  <div class="req-anno">
+    <span class="part method" onclick="tip('method')">POST</span>
+    <span class="part sep"> </span>
+    <span class="part uri" onclick="tip('uri')">/upload</span>
+    <span class="part sep">?</span>
+    <span class="part qs" onclick="tip('qs')">name=photo</span>
+    <span class="part sep"> </span>
+    <span class="part version" onclick="tip('version')">HTTP/1.1</span>
+    <span class="part crlf"> \r\n</span><br>
+    <span class="part hk" onclick="tip('host')">Host</span><span class="part sep">:</span><span class="part hv"> localhost:8080</span><span class="part crlf"> \r\n</span><br>
+    <span class="part hk" onclick="tip('ct')">Content-Type</span><span class="part sep">:</span><span class="part hv"> application/json</span><span class="part crlf"> \r\n</span><br>
+    <span class="part hk" onclick="tip('cl')">Content-Length</span><span class="part sep">:</span><span class="part hv"> 15</span><span class="part crlf"> \r\n</span><br>
+    <span class="part hk" onclick="tip('cookie')">Cookie</span><span class="part sep">:</span><span class="part hv"> session_id=abc123</span><span class="part crlf"> \r\n</span><br>
+    <span class="part crlf">\r\n</span>
+    <span style="color:var(--text3);font-size:10px"> ← blank line separates headers from body</span><br>
+    <span class="part body" onclick="tip('body')">{&quot;key&quot;:&quot;value&quot;}</span>
+  </div>
+  <div class="anno-tip" id="anno-tip">Click any coloured part above to learn what your parser does with it.</div>
+</div>
+
+<div class="key-pts">
+  <h3>Key Points</h3>
+  <ul>
+    <li><code>parse()</code> is called on the accumulating buffer every time <code>recv()</code> returns — it returns immediately if <code>\r\n\r\n</code> is not yet present</li>
+    <li>All header keys are stored <strong>lowercase</strong> — always access as <code>request.headers["content-type"]</code></li>
+    <li>For POST: body may arrive across multiple <code>recv()</code> calls — parser keeps track of how many bytes it has vs Content-Length</li>
+    <li>Transfer-Encoding: chunked is detected by checking if the header value equals "chunked" — Content-Length is ignored if both are present</li>
+    <li><code>setError()</code> sets <code>is_complete = true</code> immediately — the caller checks <code>error_code</code> before checking <code>is_complete</code></li>
+    <li><code>query_string</code> is split from the URI on <code>?</code> — stored separately in the struct</li>
+  </ul>
+</div>
+
+</div>
+
+<script>
+// ── Flow viz ──
+const FV_DESCS=['parse() is called with the full recv_buffer — everything recv() has given us so far. The first thing it does is search for "\\r\\n\\r\\n" — the blank line that marks the end of the headers. If that sequence isn\'t in the buffer yet, the request is incomplete and the function returns immediately to wait for more data.','parseRequestLine() gets the very first line: "POST /upload HTTP/1.1". It counts spaces (must be exactly 2), checks there are no tabs (forbidden by RFC 7230), checks the method is one of GET/POST/DELETE, that the URI starts with /, and that the version is exactly "HTTP/1.1". Any failure triggers setError(400) or setError(505).','parseHeaders() processes each header line by splitting on the colon. The key is converted to lowercase with toLowerStr() — this is the Iron Contract: all keys in the map are always lowercase. It trims whitespace from the value. It checks that Host is present (mandatory in HTTP/1.1) and that there are no duplicate Host or Content-Length headers.','parseBody() is reached after headers are parsed. It checks the method: for GET and DELETE it sets is_complete=true immediately — no body expected. For POST it checks which body framing is being used: if Transfer-Encoding: chunked → calls unchunkBody(). If Content-Length → reads exactly that many bytes. If neither → returns 411.','When bytes_received (how much of the buffer is after the header boundary) is greater than or equal to Content-Length, the body is complete. The function extracts exactly Content-Length bytes from the buffer into req.body and sets req.is_complete = true. The server then sees this flag and routes the request.','setError() is the failure path. Any validation error anywhere in the parser calls this. It sets req.error_code and req.is_complete = true. The is_complete flag being true means the server\'s readClient() loop will stop waiting for more data and immediately build an error response using buildError(code, cfg).'];
+let fvStep=0,fvMax=6;
+function fvNext(){if(fvStep>=fvMax)return;document.querySelectorAll('[id^="fvs"]').forEach((el,i)=>{el.classList.remove('active');if(i<fvStep+1)el.classList.add('done')});const el=document.getElementById('fvs'+fvStep);el.classList.remove('done');el.classList.add('active');document.getElementById('fv-desc').textContent=FV_DESCS[fvStep];document.getElementById('fv-prog').textContent=(fvStep+1)+' / '+fvMax;fvStep++;}
+function fvReset(){fvStep=0;document.querySelectorAll('[id^="fvs"]').forEach(el=>{el.classList.remove('active','done')});document.getElementById('fv-desc').textContent='Press Next to parse "POST /upload HTTP/1.1" step by step through your HttpParser code.';document.getElementById('fv-prog').textContent='0 / '+fvMax;}
+
+// ── Interactive parser ──
+const TIPS = {
+  method: {title:'Method', text:'Stored in req.method. Your parser only accepts GET, POST, DELETE — anything else returns 501 Not Implemented.'},
+  uri: {title:'URI (path)', text:'Stored in req.uri. Must start with /. If longer than 8192 chars → 414. Split on ? to separate from query_string.'},
+  qs: {title:'Query String', text:'Stored in req.query_string. Everything after the ? in the URI. Forwarded to CGI scripts as QUERY_STRING env var.'},
+  version: {title:'HTTP Version', text:'Must be exactly "HTTP/1.1" — uppercase, no spaces. Anything else → 505. Checked with: if (version != "HTTP/1.1") setError(req, 505, ...)'},
+  host: {title:'Host header (mandatory)', text:'RFC 7230 §5.4: every HTTP/1.1 request MUST include Host. If absent → 400. If duplicated → 400. Used by Router::matchServerConfig() for virtual hosting.'},
+  ct: {title:'Content-Type', text:'Stored as req.headers["content-type"] (lowercase). Forwarded to CGI as CONTENT_TYPE env var. Used by Executor to determine MIME handling.'},
+  cl: {title:'Content-Length', text:'Stored as req.headers["content-length"]. Must be all digits. Checked against max_body_size → 413 if exceeded. Duplicate → 400.'},
+  cookie: {title:'Cookie header', text:'Stored as req.headers["cookie"] (lowercase). Contains all cookies as "key=value; key2=value2". CGI scripts receive it as HTTP_COOKIE env var.'},
+  body: {title:'Request Body', text:'For POST: stored in req.body after all bytes arrive. For GET/DELETE: ignored (is_complete set true immediately). Max size enforced by max_body_size from config.'},
+};
+
+function tip(key) {
+  const t = TIPS[key];
+  document.getElementById('anno-tip').innerHTML = `<strong style="color:var(--blue)">${t.title}</strong><br>${t.text}`;
+}
+
+function doParse() {
+  let raw = document.getElementById('req-input').value;
+  raw = raw.replace(/\\r\\n/g, '\r\n');
+  const out = document.getElementById('struct-out');
+
+  // Find header end
+  const hEnd = raw.indexOf('\r\n\r\n');
+  if (hEnd === -1) {
+    out.innerHTML = `<span class="sf"><span class="sf-k">error_code</span><span class="sf-err">0 (waiting — no \\r\\n\\r\\n yet)</span></span><span class="sf"><span class="sf-k">is_complete</span><span class="sf-err">false</span></span>`;
+    return;
+  }
+
+  const headerBlock = raw.substring(0, hEnd);
+  const body = raw.substring(hEnd + 4);
+  const lines = headerBlock.split('\r\n');
+  const requestLine = lines[0];
+  const headerLines = lines.slice(1);
+
+  const parts = requestLine.split(' ');
+  let errorCode = 0, errorMsg = '';
+
+  if (parts.length !== 3) { errorCode = 400; errorMsg = 'Invalid spacing in request line'; }
+  const method = parts[0] || '';
+  const fullUri = parts[1] || '';
+  const version = parts[2] || '';
+
+  if (!errorCode && method !== 'GET' && method !== 'POST' && method !== 'DELETE') { errorCode = 501; errorMsg = 'Method not implemented: ' + method; }
+  if (!errorCode && fullUri.length > 8192) { errorCode = 414; errorMsg = 'URI Too Long'; }
+  if (!errorCode && fullUri && fullUri[0] !== '/') { errorCode = 400; errorMsg = 'URI must start with /'; }
+  if (!errorCode && version !== 'HTTP/1.1') { errorCode = 505; errorMsg = 'HTTP Version Not Supported: ' + version; }
+
+  const headers = {};
+  for (const line of headerLines) {
+    const ci = line.indexOf(':');
+    if (ci === -1) continue;
+    const k = line.substring(0, ci).toLowerCase().trim();
+    const v = line.substring(ci + 1).trim();
+    headers[k] = v;
+  }
+
+  if (!errorCode && !headers['host']) { errorCode = 400; errorMsg = 'Missing mandatory Host header'; }
+
+  const qi = fullUri.indexOf('?');
+  const uri = qi !== -1 ? fullUri.substring(0, qi) : fullUri;
+  const qs = qi !== -1 ? fullUri.substring(qi + 1) : '';
+
+  let bodyResult = '';
+  let isComplete = false;
+  if (!errorCode) {
+    if (method === 'GET' || method === 'DELETE') { isComplete = true; bodyResult = '(ignored for GET/DELETE)'; }
+    else if (headers['transfer-encoding'] === 'chunked') { bodyResult = '[chunked body]'; if (raw.endsWith('0\r\n\r\n')) isComplete = true; }
+    else if (headers['content-length']) {
+      const cl = parseInt(headers['content-length']);
+      if (isNaN(cl)) { errorCode = 400; errorMsg = 'Content-Length not numeric'; }
+      else if (body.length >= cl) { bodyResult = body.substring(0, cl); isComplete = true; }
+      else { bodyResult = `(waiting: got ${body.length}/${cl} bytes)`; }
+    } else if (method === 'POST') { errorCode = 411; errorMsg = 'Length Required'; }
+  }
+
+  let html = '';
+  const sf = (k, v, cls='sf-v') => `<span class="sf"><span class="sf-k">${k}</span><span class="${cls}">"${v}"</span></span>`;
+  const sfb = (k, v, cls='sf-v') => `<span class="sf"><span class="sf-k">${k}</span><span class="${cls}">${v}</span></span>`;
+
+  if (errorCode) {
+    html += sfb('error_code', errorCode, 'sf-err');
+    html += sfb('is_complete', 'true', 'sf-ok');
+    html += sf('error_msg', errorMsg, 'sf-err');
+  } else {
+    html += sf('method', method);
+    html += sf('uri', uri);
+    if (qs) html += sf('query_string', qs, 'sf-v');
+    html += sf('version', version);
+    html += `<span class="sf"><span class="sf-k">headers</span><span style="color:var(--text3)">{</span></span>`;
+    for (const [k,v] of Object.entries(headers)) html += `<span class="sf" style="padding-left:20px"><span style="color:var(--teal)">"${k}"</span><span style="color:var(--text3)">: </span><span style="color:var(--yellow)">"${v}"</span></span>`;
+    html += `<span class="sf"><span style="color:var(--text3)">}</span></span>`;
+    if (bodyResult) html += sf('body', bodyResult);
+    html += sfb('is_complete', isComplete.toString(), isComplete ? 'sf-ok' : 'sf-err');
+    html += sfb('error_code', '0 (OK)', 'sf-ok');
+  }
+  out.innerHTML = html;
+}
+
+// ── Mark read ──
+const FILE='http_request.html';const KEY='webserv_guide_visited';
+function getV(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return{}}}
+function setV(v){localStorage.setItem(KEY,JSON.stringify(v))}
+function syncMark(){const v=getV();const b=document.getElementById('mark-btn');if(v[FILE]){b.classList.add('done');b.textContent='Read'}else{b.classList.remove('done');b.textContent='Mark read'}}
+function toggleMark(){const v=getV();if(v[FILE])delete v[FILE];else v[FILE]=true;setV(v);syncMark()}
+syncMark();
+window.addEventListener('scroll',function(){if((window.innerHeight+window.scrollY)>=document.body.scrollHeight-100){const v=getV();if(!v[FILE]){v[FILE]=true;setV(v);syncMark()}}});
+</script>
+</body>
+</html>

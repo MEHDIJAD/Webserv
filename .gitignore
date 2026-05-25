@@ -1,0 +1,11 @@
+*.o
+webserv
+# www/upload/*
+!www/upload/.gitkeep
+docs/generated-docs/
+.DS_Store
+.vscode/
+*.swp
+CLAUDE.md
+.github/
+

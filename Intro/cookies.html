@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cookies — How Servers Remember You</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:#0e0f11; --bg2:#161719; --bg3:#1e2024;
+  --border:#2a2d33; --border2:#363a42;
+  --text:#e8eaed; --text2:#9aa0ab; --text3:#5c6370;
+  --teal:#0d9e75; --teal-bg:#0a2e23; --teal-border:#0f6e52;
+  --purple:#7c6ff7; --purple-bg:#1a1740; --purple-border:#4a44b0;
+  --green:#4caf76; --green-bg:#0d2418; --green-border:#276642;
+  --blue:#4a9eed; --blue-bg:#0d1f35; --blue-border:#1e5080;
+  --coral:#e05c3a; --coral-bg:#2e1610; --coral-border:#8a3520;
+  --yellow:#d9a832; --yellow-bg:#2a2010; --yellow-border:#7a5a10;
+  --mono:'JetBrains Mono',monospace; --sans:'DM Sans',sans-serif;
+}
+
+body {
+  background: var(--bg);
+  font-family: var(--sans);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 56px 24px 80px;
+}
+
+/* ── TOP NAV ── */
+.topnav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 9999;
+  background: rgba(14,15,17,0.92); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 0;
+  height: 44px; padding: 0 16px; font-family: var(--mono);
+}
+.topnav-home {
+  display: flex; align-items: center; gap: 8px;
+  color: var(--teal); font-size: 11px; font-weight: 600;
+  text-decoration: none; padding: 0 14px 0 0;
+  border-right: 1px solid var(--border); margin-right: 14px; height: 44px;
+  transition: color 0.15s;
+}
+.topnav-home:hover { color: var(--green); }
+.topnav-title { color: var(--text2); font-size: 11px; flex: 1; }
+.topnav-badge {
+  background: var(--yellow-bg); border: 1px solid var(--yellow-border);
+  color: var(--yellow); font-size: 9px; font-weight: 700; letter-spacing: 1px;
+  padding: 3px 9px; border-radius: 4px; text-transform: uppercase;
+}
+
+/* ── MAIN WRAPPER ── */
+.wrapper { max-width: 760px; margin: 0 auto; margin-top: 44px; }
+
+/* ── HEADER ── */
+header { text-align: center; margin-bottom: 56px; margin-top: 48px; }
+header .eyebrow {
+  font-family: var(--mono); font-size: 11px; font-weight: 500;
+  letter-spacing: 3px; text-transform: uppercase; color: var(--text3);
+  margin-bottom: 14px;
+}
+header h1 {
+  font-family: var(--mono); font-size: 32px; font-weight: 700;
+  color: var(--text); letter-spacing: -1px; margin-bottom: 12px;
+}
+header h1 span { color: var(--yellow); }
+header p {
+  font-family: var(--mono); font-size: 12px; color: var(--text3);
+  line-height: 1.9; max-width: 520px; margin: 0 auto;
+}
+
+/* ── SECTION HEADING ── */
+.sec-heading {
+  display: flex; align-items: center; gap: 14px; margin-bottom: 18px; margin-top: 52px;
+}
+.sec-num {
+  font-family: var(--mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 2px; background: var(--bg3); border: 1px solid var(--border2);
+  color: var(--text3); padding: 4px 9px; border-radius: 5px; flex-shrink: 0;
+}
+.sec-title { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--text); }
+.sec-line  { flex: 1; height: 1px; background: var(--border); }
+
+/* ── CARD ── */
+.card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 24px 28px; margin-bottom: 16px;
+}
+.card-title {
+  font-family: var(--mono); font-size: 13px; font-weight: 600;
+  color: var(--text); margin-bottom: 10px;
+}
+.card p {
+  font-family: var(--mono); font-size: 11px; color: var(--text2);
+  line-height: 1.8;
+}
+.card p + p { margin-top: 10px; }
+
+/* ── ANALOGY BOX ── */
+.analogy {
+  background: var(--yellow-bg); border: 1px solid var(--yellow-border);
+  border-left: 3px solid var(--yellow);
+  border-radius: 0 10px 10px 0; padding: 18px 22px; margin-bottom: 16px;
+}
+.analogy-label {
+  font-family: var(--mono); font-size: 9px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase; color: var(--yellow);
+  margin-bottom: 8px;
+}
+.analogy p {
+  font-family: var(--mono); font-size: 11px; color: var(--text2); line-height: 1.8;
+}
+
+/* ── CODE BLOCK ── */
+.code-wrap {
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 10px; overflow: hidden; margin-bottom: 16px;
+}
+.code-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 9px 16px; border-bottom: 1px solid var(--border2);
+  background: rgba(255,255,255,0.02);
+}
+.code-label {
+  font-family: var(--mono); font-size: 10px; color: var(--text3);
+  letter-spacing: 0.5px;
+}
+.code-tag {
+  font-family: var(--mono); font-size: 9px; font-weight: 700;
+  letter-spacing: 1px; text-transform: uppercase;
+  padding: 2px 7px; border-radius: 3px; border: 1px solid;
+}
+.code-tag.response { background: var(--teal-bg); border-color: var(--teal-border); color: var(--teal); }
+.code-tag.request  { background: var(--blue-bg);  border-color: var(--blue-border);  color: var(--blue); }
+.code-tag.shell    { background: var(--bg2); border-color: var(--border2); color: var(--text3); }
+
+pre {
+  font-family: var(--mono); font-size: 11px; line-height: 1.8;
+  color: var(--text2); padding: 18px 20px; overflow-x: auto;
+  tab-size: 4;
+}
+.hl-key    { color: var(--teal); }
+.hl-val    { color: var(--yellow); }
+.hl-dim    { color: var(--text3); }
+.hl-green  { color: var(--green); }
+.hl-blue   { color: var(--blue); }
+.hl-coral  { color: var(--coral); }
+
+/* ── FLOW DIAGRAM ── */
+.flow {
+  display: flex; flex-direction: column; gap: 0;
+  margin-bottom: 16px;
+}
+.flow-step {
+  display: flex; align-items: flex-start; gap: 20px;
+  padding: 20px 24px;
+  background: var(--bg2); border: 1px solid var(--border); border-radius: 0;
+  position: relative;
+}
+.flow-step:first-child { border-radius: 10px 10px 0 0; }
+.flow-step:last-child  { border-radius: 0 0 10px 10px; }
+.flow-step:not(:last-child) { border-bottom: none; }
+.flow-connector {
+  width: 2px; height: 28px; background: var(--border2);
+  margin: 0 auto; position: relative;
+}
+.flow-connector::after {
+  content: '▼'; font-size: 9px; color: var(--text3);
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--bg); padding: 0 2px;
+}
+
+.step-num {
+  flex-shrink: 0; width: 28px; height: 28px;
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 10px; font-weight: 700; color: var(--text3);
+}
+.step-body { flex: 1; }
+.step-title {
+  font-family: var(--mono); font-size: 12px; font-weight: 600;
+  color: var(--text); margin-bottom: 5px;
+}
+.step-title .actor {
+  display: inline-block; padding: 1px 7px;
+  border-radius: 4px; font-size: 10px; margin-right: 8px;
+}
+.actor.server  { background: var(--teal-bg);  border: 1px solid var(--teal-border);  color: var(--teal); }
+.actor.browser { background: var(--blue-bg);  border: 1px solid var(--blue-border);  color: var(--blue); }
+.step-desc {
+  font-family: var(--mono); font-size: 11px; color: var(--text3); line-height: 1.7;
+}
+.step-code {
+  font-family: var(--mono); font-size: 10px; color: var(--text2);
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 5px; padding: 8px 12px; margin-top: 10px; line-height: 1.7;
+}
+
+/* ── TABLE ── */
+.attr-table {
+  width: 100%; border-collapse: collapse; margin-bottom: 16px;
+}
+.attr-table th, .attr-table td {
+  font-family: var(--mono); font-size: 11px;
+  padding: 10px 14px; text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.attr-table th { color: var(--text3); font-size: 10px; letter-spacing: 0.5px; }
+.attr-table td { color: var(--text2); }
+.attr-table td:first-child { color: var(--yellow); }
+.attr-table tr:last-child td { border-bottom: none; }
+
+/* ── CALLOUT ── */
+.callout {
+  display: flex; gap: 14px; align-items: flex-start;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-left: 3px solid var(--teal);
+  border-radius: 0 10px 10px 0; padding: 16px 20px; margin-bottom: 16px;
+}
+.callout-icon { font-size: 16px; flex-shrink: 0; margin-top: 2px; }
+.callout p {
+  font-family: var(--mono); font-size: 11px; color: var(--text2); line-height: 1.8;
+}
+.callout p strong { color: var(--teal); }
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+.wrapper > * { animation: fadeUp 0.4s ease both; }
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <a class="topnav-home" href="index.html">⌂ Hub</a>
+  <span class="topnav-title">Cookies — How Servers Remember You</span>
+  <span class="topnav-badge">HTTP</span>
+</nav>
+
+<div class="wrapper">
+
+<header>
+  <div class="eyebrow">Webserv · 42 School · HTTP State</div>
+  <h1>HTTP <span>Cookies</span></h1>
+  <p>HTTP is stateless — every request is a stranger.<br>
+  Cookies are how a server teaches a browser to introduce itself.</p>
+</header>
+
+<!-- ── SECTION 1: THE PROBLEM ── -->
+<div class="sec-heading">
+  <span class="sec-num">01</span>
+  <span class="sec-title">The Problem — HTTP Has No Memory</span>
+  <div class="sec-line"></div>
+</div>
+
+<div class="card">
+  <div class="card-title">HTTP is stateless by design</div>
+  <p>Every HTTP request is completely independent. When a browser sends request #2, the server has no built-in way to know it is the same browser that sent request #1 five seconds ago.</p>
+  <p>This means: logging in, filling a shopping cart, tracking a session — none of it works out-of-the-box. <strong style="color:var(--yellow)">Cookies are the solution the RFC defines.</strong></p>
+</div>
+
+<div class="analogy">
+  <div class="analogy-label">Analogy</div>
+  <p>Imagine a <strong>museum where every guard has amnesia</strong>. You check in at the front desk and get a <strong>Visitor Badge 🎫</strong>. Every time you enter a new gallery, you show the badge — the guard doesn't need to remember you, they just read the badge. The badge <em>is</em> the memory.</p>
+  <p style="margin-top:10px">The server is the museum. The browser is you. The cookie is the visitor badge.</p>
+</div>
+
+
+<!-- ── SECTION 2: THE FLOW ── -->
+<div class="sec-heading">
+  <span class="sec-num">02</span>
+  <span class="sec-title">The 3-Step Cookie Lifecycle</span>
+  <div class="sec-line"></div>
+</div>
+
+<div class="flow">
+  <div class="flow-step">
+    <div class="step-num">1</div>
+    <div class="step-body">
+      <div class="step-title"><span class="actor server">SERVER</span>Issues the badge — Set-Cookie</div>
+      <div class="step-desc">The server sends a <code style="color:var(--teal)">Set-Cookie</code> header in the response. The browser stores it automatically.</div>
+      <div class="step-code">HTTP/1.1 200 OK<br>
+<span style="color:var(--teal)">Set-Cookie</span>: <span style="color:var(--yellow)">session_id=abc123</span>; Path=/; HttpOnly<br>
+Content-Length: 48<br>
+<br>
+&lt;html&gt;&lt;body&gt;Welcome!&lt;/body&gt;&lt;/html&gt;</div>
+    </div>
+  </div>
+  <div class="flow-step">
+    <div class="step-num">2</div>
+    <div class="step-body">
+      <div class="step-title"><span class="actor browser">BROWSER</span>Stores it silently</div>
+      <div class="step-desc">The browser saves the cookie in its local cookie jar, associated with your server's domain and path. No code needed — it happens automatically.</div>
+    </div>
+  </div>
+  <div class="flow-step">
+    <div class="step-num">3</div>
+    <div class="step-body">
+      <div class="step-title"><span class="actor browser">BROWSER</span>Shows the badge — Cookie</div>
+      <div class="step-desc">On every subsequent request to the same domain, the browser automatically includes a <code style="color:var(--blue)">Cookie</code> header. The server reads it and recognises the client.</div>
+      <div class="step-code">GET /dashboard HTTP/1.1<br>
+Host: localhost:8080<br>
+<span style="color:var(--blue)">Cookie</span>: <span style="color:var(--yellow)">session_id=abc123</span><br>
+Connection: keep-alive</div>
+    </div>
+  </div>
+</div>
+
+<div class="callout">
+  <span class="callout-icon">🔑</span>
+  <p>The key insight: <strong>the server writes once</strong> (<code>Set-Cookie</code> in the response), and <strong>the browser echoes it forever</strong> (<code>Cookie</code> in every request). The server never needs to "track" anything — it just reads back what it originally wrote.</p>
+</div>
+
+
+<!-- ── SECTION 3: WIRE FORMAT ── -->
+<div class="sec-heading">
+  <span class="sec-num">03</span>
+  <span class="sec-title">The Exact Wire Format</span>
+  <div class="sec-line"></div>
+</div>
+
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="code-label">Server → Browser (response header)</span>
+    <span class="code-tag response">RESPONSE</span>
+  </div>
+  <pre><span class="hl-key">Set-Cookie</span>: <span class="hl-val">name=value</span><span class="hl-dim">; Path=/; HttpOnly; Max-Age=3600</span></pre>
+</div>
+
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="code-label">Browser → Server (request header)</span>
+    <span class="code-tag request">REQUEST</span>
+  </div>
+  <pre><span class="hl-key">Cookie</span>: <span class="hl-val">name=value</span><span class="hl-dim">; other_cookie=other_value</span></pre>
+</div>
+
+<div class="card">
+  <div class="card-title">Multiple cookies on one line</div>
+  <p>The browser sends all cookies for a domain in a single <code style="color:var(--blue)">Cookie</code> header, separated by <code>; </code> (semicolon + space). Your parser sees one header, but it may contain many key=value pairs.</p>
+</div>
+
+
+<!-- ── SECTION 4: ATTRIBUTES ── -->
+<div class="sec-heading">
+  <span class="sec-num">04</span>
+  <span class="sec-title">Set-Cookie Attributes</span>
+  <div class="sec-line"></div>
+</div>
+
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="code-label">Full example</span>
+    <span class="code-tag response">RESPONSE</span>
+  </div>
+  <pre><span class="hl-key">Set-Cookie</span>: <span class="hl-val">session_id=abc123</span><span class="hl-dim">; Path=/; HttpOnly; Max-Age=86400; SameSite=Strict</span></pre>
+</div>
+
+<table class="attr-table">
+  <thead>
+    <tr><th>Attribute</th><th>What it does</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Path=/</td>
+      <td>Browser only sends this cookie for requests under this path prefix.</td>
+    </tr>
+    <tr>
+      <td>HttpOnly</td>
+      <td>JavaScript cannot read this cookie via <code>document.cookie</code>. Prevents XSS theft.</td>
+    </tr>
+    <tr>
+      <td>Max-Age=N</td>
+      <td>Cookie expires after N seconds. Without this, it's a session cookie (deleted when browser closes).</td>
+    </tr>
+    <tr>
+      <td>Secure</td>
+      <td>Browser only sends this cookie over HTTPS. Irrelevant for plain HTTP (like your webserv).</td>
+    </tr>
+    <tr>
+      <td>SameSite</td>
+      <td>Controls cross-site cookie sending. Not part of the original RFC; modern browser extension.</td>
+    </tr>
+  </tbody>
+</table>
+
+
+<!-- ── SECTION 5: WEBSERV ANGLE ── -->
+<div class="sec-heading">
+  <span class="sec-num">05</span>
+  <span class="sec-title">How This Applies to Your Webserv</span>
+  <div class="sec-line"></div>
+</div>
+
+<div class="callout">
+  <span class="callout-icon">⚙️</span>
+  <p>Your webserv doesn't have to <em>create</em> a session system. But it must <strong>correctly parse the <code>Cookie</code> request header</strong> and <strong>correctly forward <code>Set-Cookie</code> response headers from CGI scripts</strong> without stripping or mangling them.</p>
+</div>
+
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="code-label">Reading the Cookie header in C++ (your HttpParser stores all headers lowercase)</span>
+    <span class="code-tag shell">C++</span>
+  </div>
+  <pre><span class="hl-dim">// request.headers["cookie"] — always lowercase (Iron Contract)</span>
+string cookieHeader = request.headers[<span class="hl-val">"cookie"</span>];
+<span class="hl-dim">// e.g. "session_id=abc123; theme=dark"</span>
+<span class="hl-dim">// split on "; " to get individual key=value pairs</span></pre>
+</div>
+
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="code-label">CGI script setting a cookie — Python example</span>
+    <span class="code-tag shell">CGI</span>
+  </div>
+  <pre><span class="hl-dim">#!/usr/bin/env python3</span>
+print(<span class="hl-val">"Set-Cookie: session_id=abc123; Path=/; HttpOnly"</span>)
+print(<span class="hl-val">"Content-Type: text/html"</span>)
+print()  <span class="hl-dim"># blank line ends CGI headers</span>
+print(<span class="hl-val">"&lt;html&gt;&lt;body&gt;Logged in!&lt;/body&gt;&lt;/html&gt;"</span>)</pre>
+</div>
+
+<div class="card">
+  <div class="card-title">Testing with curl</div>
+  <p>You can observe the full cookie round-trip from your terminal — no browser needed.</p>
+</div>
+
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="code-label">Step 1 — Ask the server for a cookie, save it to a file</span>
+    <span class="code-tag shell">SHELL</span>
+  </div>
+  <pre><span class="hl-green">curl</span> -c cookies.txt http://localhost:8080/login.py -v</pre>
+</div>
+
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="code-label">Step 2 — Send the saved cookie back on the next request</span>
+    <span class="code-tag shell">SHELL</span>
+  </div>
+  <pre><span class="hl-green">curl</span> -b cookies.txt http://localhost:8080/dashboard -v</pre>
+</div>
+
+<div class="callout">
+  <span class="callout-icon">📁</span>
+  <p><strong>server/cookie_test.sh</strong> in the project repo runs exactly this pattern — it checks that your server forwards <code>Set-Cookie</code> from CGI output and that the client can echo it back on the next request.</p>
+</div>
+
+</div><!-- /.wrapper -->
+</body>
+</html>

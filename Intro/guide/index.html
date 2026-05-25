@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Webserv Deep Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0e0f11;--bg2:#161719;--bg3:#1e2024;
+  --border:#2a2d33;--border2:#363a42;
+  --text:#e8eaed;--text2:#9aa0ab;--text3:#5c6370;
+  --teal:#0d9e75;--teal-bg:#0a2e23;--teal-border:#0f6e52;
+  --purple:#7c6ff7;--purple-bg:#1a1740;--purple-border:#4a44b0;
+  --blue:#4a9eed;--blue-bg:#0d1f35;--blue-border:#1e5080;
+  --green:#4caf76;--green-bg:#0d2418;--green-border:#276642;
+  --coral:#e05c3a;--coral-bg:#2e1610;--coral-border:#8a3520;
+  --yellow:#d9a832;--yellow-bg:#2a2010;--yellow-border:#7a5a10;
+  --mono:'JetBrains Mono',monospace;--sans:'DM Sans',sans-serif;
+}
+body{background:var(--bg);font-family:var(--sans);color:var(--text);min-height:100vh;padding:60px 24px 80px}
+header{text-align:center;margin-bottom:56px}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--text3);margin-bottom:14px}
+h1{font-family:var(--mono);font-size:36px;font-weight:700;letter-spacing:-1px;margin-bottom:12px}
+h1 span{color:var(--teal)}
+.subtitle{font-family:var(--mono);font-size:12px;color:var(--text3);line-height:1.9;max-width:500px;margin:0 auto 32px}
+
+/* progress */
+.progress{max-width:600px;margin:0 auto 52px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px 24px;display:flex;align-items:center;gap:18px}
+.pb-label{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);flex-shrink:0}
+.pb-track{flex:1;height:6px;background:var(--bg3);border-radius:3px;overflow:hidden}
+.pb-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--teal),var(--blue));transition:width .6s}
+.pb-count{font-family:var(--mono);font-size:11px;color:var(--text2);flex-shrink:0}
+
+/* grid */
+.grid{max-width:960px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:22px 24px;text-decoration:none;color:inherit;display:block;position:relative;overflow:hidden;transition:border-color .15s,transform .15s,box-shadow .15s;cursor:pointer}
+.card::before{content:'';position:absolute;inset:0;opacity:0;transition:opacity .15s}
+.card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.card:hover::before{opacity:1}
+.card.teal:hover{border-color:var(--teal-border)}.card.teal::before{background:radial-gradient(ellipse at top left,rgba(13,158,117,.07),transparent 60%)}
+.card.blue:hover{border-color:var(--blue-border)}.card.blue::before{background:radial-gradient(ellipse at top left,rgba(74,158,237,.07),transparent 60%)}
+.card.purple:hover{border-color:var(--purple-border)}.card.purple::before{background:radial-gradient(ellipse at top left,rgba(124,111,247,.07),transparent 60%)}
+.card.coral:hover{border-color:var(--coral-border)}.card.coral::before{background:radial-gradient(ellipse at top left,rgba(224,92,58,.07),transparent 60%)}
+.card.yellow:hover{border-color:var(--yellow-border)}.card.yellow::before{background:radial-gradient(ellipse at top left,rgba(217,168,50,.07),transparent 60%)}
+.card.green:hover{border-color:var(--green-border)}.card.green::before{background:radial-gradient(ellipse at top left,rgba(76,175,118,.07),transparent 60%)}
+.card-icon{font-size:22px;margin-bottom:12px;display:block}
+.card-num{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:6px}
+.card-title{font-family:var(--mono);font-size:14px;font-weight:600;color:var(--text);margin-bottom:6px}
+.card-desc{font-family:var(--mono);font-size:11px;color:var(--text2);line-height:1.7}
+.card-badge{display:inline-block;margin-top:12px;padding:3px 8px;border-radius:4px;font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.5px;border:1px solid}
+.card.teal .card-badge{background:var(--teal-bg);border-color:var(--teal-border);color:var(--teal)}
+.card.blue .card-badge{background:var(--blue-bg);border-color:var(--blue-border);color:var(--blue)}
+.card.purple .card-badge{background:var(--purple-bg);border-color:var(--purple-border);color:var(--purple)}
+.card.coral .card-badge{background:var(--coral-bg);border-color:var(--coral-border);color:var(--coral)}
+.card.yellow .card-badge{background:var(--yellow-bg);border-color:var(--yellow-border);color:var(--yellow)}
+.card.green .card-badge{background:var(--green-bg);border-color:var(--green-border);color:var(--green)}
+.card-arrow{position:absolute;top:20px;right:20px;font-size:14px;color:var(--text3);transition:transform .15s,color .15s}
+.card:hover .card-arrow{transform:translate(2px,-2px)}
+.card.teal:hover .card-arrow{color:var(--teal)}
+.card.blue:hover .card-arrow{color:var(--blue)}
+.card.purple:hover .card-arrow{color:var(--purple)}
+.card.coral:hover .card-arrow{color:var(--coral)}
+.card.yellow:hover .card-arrow{color:var(--yellow)}
+.card.green:hover .card-arrow{color:var(--green)}
+.card.visited{border-color:var(--border2)!important}.card.visited .card-title{color:var(--text2)}
+.card.visited .card-badge::before{content:'✓ '}
+
+/* flow diagram */
+.flow-bar{max-width:960px;margin:0 auto 52px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px 24px}
+.flow-bar-title{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:14px}
+.flow-steps{display:flex;align-items:center;gap:0;flex-wrap:wrap;gap:4px}
+.fs{font-family:var(--mono);font-size:10px;padding:5px 10px;border-radius:5px;border:1px solid;white-space:nowrap}
+.fs.teal{background:var(--teal-bg);border-color:var(--teal-border);color:var(--teal)}
+.fs.blue{background:var(--blue-bg);border-color:var(--blue-border);color:var(--blue)}
+.fs.purple{background:var(--purple-bg);border-color:var(--purple-border);color:var(--purple)}
+.fs.green{background:var(--green-bg);border-color:var(--green-border);color:var(--green)}
+.fs.coral{background:var(--coral-bg);border-color:var(--coral-border);color:var(--coral)}
+.fs.yellow{background:var(--yellow-bg);border-color:var(--yellow-border);color:var(--yellow)}
+.arrow{color:var(--text3);font-size:12px;padding:0 2px}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+header{animation:fadeUp .4s ease both}
+.flow-bar{animation:fadeUp .4s ease .05s both}
+.grid{animation:fadeUp .4s ease .1s both}
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">Webserv · 42 School · Deep Guide</div>
+  <h1>Your <span>Codebase</span> Explained</h1>
+  <p class="subtitle">Every concept tied to your actual C++ code.<br>Abstract understanding + implementation detail for each module.</p>
+</header>
+
+<div class="progress">
+  <span class="pb-label">Progress</span>
+  <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0%"></div></div>
+  <span class="pb-count" id="pb-count">0 / 10 read</span>
+</div>
+
+<div class="flow-bar">
+  <div class="flow-bar-title">Request pipeline — full flow</div>
+  <div class="flow-steps">
+    <span class="fs teal">nginx_config</span><span class="arrow">→</span>
+    <span class="fs teal">epoll_sockets</span><span class="arrow">→</span>
+    <span class="fs blue">http_request</span><span class="arrow">→</span>
+    <span class="fs purple">routing</span><span class="arrow">→</span>
+    <span class="fs green">GET</span><span class="arrow">/</span>
+    <span class="fs yellow">POST</span><span class="arrow">/</span>
+    <span class="fs coral">DELETE</span><span class="arrow">/</span>
+    <span class="fs coral">CGI</span><span class="arrow">→</span>
+    <span class="fs green">http_response</span><span class="arrow">→</span>
+    <span class="fs blue">cookies</span>
+  </div>
+</div>
+
+<div class="grid">
+
+  <a class="card teal" href="nginx_config.html" data-key="nginx_config.html">
+    <span class="card-arrow">↗</span>
+    <span class="card-icon">⚙️</span>
+    <div class="card-num">01 · Config</div>
+    <div class="card-title">Nginx Config Syntax</div>
+    <div class="card-desc">How your <code>default.conf</code> is tokenized, parsed, and turned into a <code>vector&lt;ServerConfig&gt;</code>. Interactive config builder.</div>
+    <span class="card-badge">ConfigParser.cpp</span>
+  </a>
+
+  <a class="card teal" href="epoll_sockets.html" data-key="epoll_sockets.html">
+    <span class="card-arrow">↗</span>
+    <span class="card-icon">🔄</span>
+    <div class="card-num">02 · Network</div>
+    <div class="card-title">epoll & Sockets</div>
+    <div class="card-desc">The <code>epollLoop()</code> heartbeat, <code>setupSockets()</code>, accept/recv/send flow. Animate the event loop step by step.</div>
+    <span class="card-badge">Server.cpp</span>
+  </a>
+
+  <a class="card blue" href="http_request.html" data-key="http_request.html">
+    <span class="card-arrow">↗</span>
+    <span class="card-icon">📨</span>
+    <div class="card-num">03 · Parser</div>
+    <div class="card-title">HTTP Request Parser</div>
+    <div class="card-desc">Your <code>HttpParser::parse()</code> dissected. Request line → headers → body → <code>is_complete</code>. Type a raw request and watch it parse.</div>
+    <span class="card-badge">HttpParser.cpp</span>
+  </a>
+
+  <a class="card purple" href="routing.html" data-key="routing.html">
+    <span class="card-arrow">↗</span>
+    <span class="card-icon">🗺️</span>
+    <div class="card-num">04 · Router</div>
+    <div class="card-title">Routing & Location Match</div>
+    <div class="card-desc">Longest-prefix matching, path traversal detection, URL decode, <code>RouterDirective</code> types. Enter a URL and watch the match.</div>
+    <span class="card-badge">Router.cpp</span>
+  </a>
+
+  <a class="card green" href="get.html" data-key="get.html">
+    <span class="card-arrow">↗</span>
+    <span class="card-icon">📄</span>
+    <div class="card-num">05 · Executor</div>
+    <div class="card-title">GET — Serve a File</div>
+    <div class="card-desc"><code>serveStatic()</code>: access → open → read → MIME type → 200 OK. Autoindex directory listing generation.</div>
+    <span class="card-badge">Executor.cpp</span>
+  </a>
+
+  <a class="card yellow" href="post.html" data-key="post.html">
+    <span class="card-arrow">↗</span>
+    <span class="card-icon">📤</span>
+    <div class="card-num">06 · Executor</div>
+    <div class="card-title">POST — Upload a File</div>
+    <div class="card-desc">Body accumulation across <code>recv()</code> calls, <code>Content-Length</code> vs chunked, <code>uploadFile()</code> to <code>upload_store</code>.</div>
+    <span class="card-badge">Executor.cpp</span>
+  </a>
+
+  <a class="card coral" href="delete.html" data-key="delete.html">
+    <span class="card-arrow">↗</span>
+    <span class="card-icon">🗑️</span>
+    <div class="card-num">07 · Executor</div>
+    <div class="card-title">DELETE — Remove a File</div>
+    <div class="card-desc">Method guard, <code>stat()</code> existence check, <code>unlink()</code> — the syscall that actually erases. 204 No Content on success.</div>
+    <span class="card-badge">Executor.cpp</span>
+  </a>
+
+  <a class="card coral" href="cgi.html" data-key="cgi.html">
+    <span class="card-arrow">↗</span>
+    <span class="card-icon">🐍</span>
+    <div class="card-num">08 · CGI</div>
+    <div class="card-title">CGI — Fork & Execute</div>
+    <div class="card-desc"><code>pipe()</code> → <code>fork()</code> → <code>dup2()</code> → <code>execve()</code>. How <code>buildEnvp()</code> converts headers. CGI output parsing.</div>
+    <span class="card-badge">CGI.cpp · Executor.cpp</span>
+  </a>
+
+  <a class="card green" href="http_response.html" data-key="http_response.html">
+    <span class="card-arrow">↗</span>
+    <span class="card-icon">📬</span>
+    <div class="card-num">09 · Response</div>
+    <div class="card-title">HTTP Response Builder</div>
+    <div class="card-desc"><code>assemble()</code> serialises <code>HttpResponse</code> to wire bytes. Status line → headers → CRLF → body. Error pages + MIME types.</div>
+    <span class="card-badge">ResponseBuilder.cpp</span>
+  </a>
+
+  <a class="card blue" href="cookies.html" data-key="cookies.html">
+    <span class="card-arrow">↗</span>
+    <span class="card-icon">🎫</span>
+    <div class="card-num">10 · State</div>
+    <div class="card-title">Cookies & HTTP State</div>
+    <div class="card-desc">How <code>Set-Cookie</code> from CGI flows through your pipeline. Reading <code>request.headers["cookie"]</code>. The 3-step lifecycle.</div>
+    <span class="card-badge">HttpParser · CGI</span>
+  </a>
+
+</div>
+
+<script>
+const KEY='webserv_guide_visited';
+function getV(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
+function updateProgress(){
+  var v=getV();var n=Object.keys(v).length;var tot=10;
+  document.getElementById('pb-fill').style.width=Math.round(n/tot*100)+'%';
+  document.getElementById('pb-count').textContent=n+' / '+tot+' read';
+  document.querySelectorAll('.card[data-key]').forEach(function(c){
+    if(v[c.dataset.key]) c.classList.add('visited');
+    else c.classList.remove('visited');
+  });
+}
+updateProgress();
+</script>
+</body>
+</html>

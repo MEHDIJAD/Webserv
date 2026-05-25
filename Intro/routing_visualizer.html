@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTTP Routing Visualizer</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0e0f11;--bg2:#161719;--bg3:#1e2024;
+  --border:#2a2d33;--border2:#363a42;
+  --text:#e8eaed;--text2:#9aa0ab;--text3:#5c6370;
+  --teal:#0d9e75;--teal-bg:#0a2e23;--teal-border:#0f6e52;
+  --purple:#7c6ff7;--purple-bg:#1a1740;--purple-border:#4a44b0;
+  --blue:#4a9eed;--blue-bg:#0d1f35;--blue-border:#1e5080;
+  --green:#4caf76;--green-bg:#0d2418;--green-border:#276642;
+  --yellow:#d9a832;--yellow-bg:#2a2010;--yellow-border:#7a5a10;
+  --coral:#e05c3a;--coral-bg:#2e1610;--coral-border:#8a3520;
+  --mono:'JetBrains Mono','Cascadia Code','Fira Code','Consolas',monospace;
+}
+body{background:var(--bg);font-family:var(--mono);color:var(--text);min-height:100vh;padding:36px 20px 80px}
+
+/* disable all transitions in instant-apply mode */
+body.no-anim *{transition:none !important;animation:none !important}
+
+/* ── Header ── */
+header{text-align:center;margin-bottom:28px}
+header .eyebrow{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--text3);margin-bottom:8px}
+header h1{font-size:24px;font-weight:600;letter-spacing:-.5px}
+header h1 span{color:var(--teal)}
+header p{font-size:11px;color:var(--text3);margin-top:6px}
+
+/* ── Tabs ── */
+.tabs{display:flex;gap:10px;justify-content:center;margin-bottom:16px;flex-wrap:wrap}
+.tab{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px 18px;cursor:pointer;transition:.2s;font-size:11px;color:var(--text3);font-family:var(--mono)}
+.tab:hover{border-color:var(--border2);color:var(--text2)}
+.tab.active{border-color:var(--teal);color:var(--teal);background:var(--teal-bg)}
+.GET{color:var(--blue)}.POST{color:var(--green)}.tab.active .GET{color:var(--blue)}.tab.active .POST{color:var(--green)}
+
+/* ── Step nav bar ── */
+.nav-bar{
+  display:flex;align-items:center;gap:14px;justify-content:center;
+  max-width:1080px;margin:0 auto 24px;
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:10px;padding:12px 20px;
+}
+.nav-btn{
+  background:none;border:1px solid var(--border2);border-radius:6px;
+  color:var(--text3);font-family:var(--mono);font-size:12px;
+  padding:6px 16px;cursor:pointer;transition:.2s;white-space:nowrap;
+}
+.nav-btn:hover:not(:disabled){border-color:var(--teal);color:var(--teal)}
+.nav-btn:disabled{opacity:.3;cursor:default}
+.step-info{flex:1;text-align:center}
+.step-counter{font-size:11px;color:var(--text3);display:block;margin-bottom:4px}
+.step-label{font-size:12px;color:var(--text2);display:block;min-height:16px}
+.step-hint{font-size:10px;color:var(--text3);margin-left:8px}
+
+/* progress bar */
+.progress-wrap{width:100%;max-width:1080px;margin:0 auto 20px;height:3px;background:var(--bg3);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--teal),var(--blue));border-radius:2px;transition:width .3s ease}
+
+/* ── Main Grid ── */
+.main-grid{display:grid;grid-template-columns:260px 1fr;gap:20px;max-width:1080px;margin:0 auto 20px}
+
+/* ── Left: Location Scanner ── */
+.loc-panel{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:16px}
+.panel-lbl{font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.panel-lbl::after{content:'';flex:1;height:1px;background:var(--border)}
+
+.loc-card{border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:8px;transition:all .3s ease;position:relative}
+.loc-card .lp{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:3px}
+.loc-card .lr{font-size:10px;color:var(--text3)}
+.loc-card .le{font-size:10px;color:var(--text3);margin-top:2px}
+
+.loc-card.checking{border-color:var(--yellow-border);background:var(--yellow-bg);animation:pulse-c .6s ease infinite alternate}
+.loc-card.checking .lp{color:var(--yellow)}
+.loc-card.rejected{opacity:.25}
+.loc-card.matched{border-color:var(--green-border);background:var(--green-bg);animation:glow-m 1s ease both}
+.loc-card.matched .lp{color:var(--green)}
+
+@keyframes pulse-c{from{box-shadow:0 0 0 0 rgba(217,168,50,.2)}to{box-shadow:0 0 0 6px rgba(217,168,50,0)}}
+@keyframes glow-m{0%{box-shadow:0 0 0 0 rgba(76,175,118,.4)}60%{box-shadow:0 0 18px 3px rgba(76,175,118,.2)}100%{box-shadow:none}}
+
+.loc-badge{position:absolute;top:8px;right:8px;font-size:9px;font-weight:700;padding:2px 7px;border-radius:4px;opacity:0;transition:opacity .3s}
+.loc-card.checking .loc-badge{opacity:1;background:var(--yellow-bg);color:var(--yellow);border:1px solid var(--yellow-border)}
+.loc-card.matched .loc-badge{opacity:1;background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
+
+/* ── Right: Step cards ── */
+.steps-panel{display:flex;flex-direction:column;gap:12px}
+.step-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px 20px;opacity:0;transform:translateY(8px);transition:opacity .4s ease,transform .4s ease}
+.step-card.visible{opacity:1;transform:translateY(0)}
+.step-card .snum{font-size:9px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.step-card .snum::after{content:'';flex:1;height:1px;background:var(--border)}
+.step-card .stitle{font-size:13px;font-weight:600;margin-bottom:8px}
+.step-card .sbody{font-size:11px;color:var(--text2);line-height:1.8}
+
+.http-block{background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:12px 14px;font-size:12px;line-height:1.9}
+.match-block{background:var(--bg3);border:1px solid var(--green-border);border-radius:6px;padding:12px 14px;font-size:11px;line-height:2}
+.kw{color:var(--teal)}.st{color:var(--yellow)}.cm{color:var(--text3)}
+
+/* ── Path Visualizer ── */
+.path-viz{max-width:1080px;margin:0 auto;background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:24px 28px}
+.path-stages{display:flex;flex-direction:column}
+
+.pstage{display:flex;align-items:flex-start;opacity:0;transform:translateY(6px);transition:opacity .45s ease,transform .45s ease}
+.pstage.visible{opacity:1;transform:translateY(0)}
+
+.ps-lbl{width:90px;font-size:10px;color:var(--text3);padding-top:14px;text-align:right;padding-right:14px;flex-shrink:0}
+.ps-line{display:flex;flex-direction:column;align-items:center;width:22px;flex-shrink:0}
+.ps-dot{width:10px;height:10px;border-radius:50%;border:2px solid;margin-top:16px;flex-shrink:0}
+.ps-conn{flex:1;width:1px;background:var(--border2);min-height:14px}
+.ps-body{flex:1;padding:10px 0 14px 14px}
+
+.frow{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;padding:8px 12px;border-radius:6px;background:var(--bg3);border:1px solid var(--border);margin-bottom:8px}
+.frow:last-child{margin-bottom:0}
+.feq{color:var(--text3);font-size:11px;padding:0 2px}
+.f-prefix{color:var(--yellow);background:rgba(217,168,50,.1);border:1px solid rgba(217,168,50,.2);border-radius:4px;padding:2px 8px;transition:all .5s}
+.f-prefix.hi::after{display:none}
+.f-prefix.hi{outline:2px solid var(--yellow);outline-offset:2px}
+.f-prefix.struck{text-decoration:line-through;opacity:.35;background:none;border-color:transparent}
+.f-rem{color:var(--blue);background:rgba(74,158,237,.1);border:1px solid rgba(74,158,237,.2);border-radius:4px;padding:2px 8px}
+.f-root{color:var(--teal);background:rgba(13,158,117,.1);border:1px solid rgba(13,158,117,.2);border-radius:4px;padding:2px 8px}
+.f-final{color:var(--green);font-weight:600;background:rgba(76,175,118,.1);border:1px solid rgba(76,175,118,.3);border-radius:4px;padding:4px 12px;font-size:13px}
+
+.action-badge{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:8px;border:1px solid;font-size:13px;font-weight:600;margin-bottom:10px}
+.a-SERVE_STATIC{background:var(--blue-bg);border-color:var(--blue-border);color:var(--blue)}
+.a-UPLOAD_FILE{background:var(--green-bg);border-color:var(--green-border);color:var(--green)}
+.a-RUN_CGI{background:var(--purple-bg);border-color:var(--purple-border);color:var(--purple)}
+.action-desc{font-size:11px;color:var(--text2);line-height:1.7}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Mehdi — 42 Webserv · eval_default.conf</div>
+  <h1>HTTP <span>Routing Visualizer</span></h1>
+  <p>Step through how a URI is matched, split, and resolved · ← → arrow keys or buttons below</p>
+</header>
+
+<!-- Example tabs -->
+<div class="tabs">
+  <div class="tab" id="tab-0" onclick="selectEx(0)"><span class="GET">GET</span>&nbsp;/browse/images/cat.jpg</div>
+  <div class="tab" id="tab-1" onclick="selectEx(1)"><span class="POST">POST</span>&nbsp;/upload/photo.jpg</div>
+  <div class="tab" id="tab-2" onclick="selectEx(2)"><span class="GET">GET</span>&nbsp;/cgi-bin/hello.php</div>
+</div>
+
+<!-- Nav bar -->
+<div class="nav-bar">
+  <button class="nav-btn" id="btn-prev" onclick="prev()" disabled>← Prev</button>
+  <div class="step-info">
+    <span class="step-counter" id="step-counter">0 / 0</span>
+    <span class="step-label" id="step-label">Select an example to start</span>
+  </div>
+  <button class="nav-btn" id="btn-next" onclick="next()">Next →</button>
+  <span class="step-hint">or use ← →</span>
+</div>
+
+<!-- Progress bar -->
+<div class="progress-wrap"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+
+<!-- Main grid -->
+<div class="main-grid">
+
+  <!-- Left: Location scanner -->
+  <div class="loc-panel">
+    <div class="panel-lbl">Locations <span style="font-size:9px;margin-left:4px;color:var(--text3)">(longest first)</span></div>
+    <div class="loc-card" id="loc-0"><div class="loc-badge" id="b0">scanning…</div><div class="lp">/cgi-bin/py/</div><div class="lr">root ./cgi-bin</div><div class="le">cgi_ext .py · python3</div></div>
+    <div class="loc-card" id="loc-1"><div class="loc-badge" id="b1">scanning…</div><div class="lp">/cgi-bin/</div><div class="lr">root ./cgi-bin</div><div class="le">cgi_ext .php · php-cgi</div></div>
+    <div class="loc-card" id="loc-2"><div class="loc-badge" id="b2">scanning…</div><div class="lp">/upload/</div><div class="lr">root ./www/upload</div><div class="le">upload_store · GET POST DELETE</div></div>
+    <div class="loc-card" id="loc-3"><div class="loc-badge" id="b3">scanning…</div><div class="lp">/browse/</div><div class="lr">root ./www/browse_files</div><div class="le">GET · autoindex on</div></div>
+    <div class="loc-card" id="loc-4"><div class="loc-badge" id="b4">scanning…</div><div class="lp">/errors/</div><div class="lr">root ./www/errors</div><div class="le">GET · autoindex on</div></div>
+    <div class="loc-card" id="loc-5"><div class="loc-badge" id="b5">scanning…</div><div class="lp">/old/</div><div class="lr">(no root)</div><div class="le">return 301 /</div></div>
+    <div class="loc-card" id="loc-6"><div class="loc-badge" id="b6">scanning…</div><div class="lp">/</div><div class="lr">root ./www/site1</div><div class="le">GET · index index.html</div></div>
+  </div>
+
+  <!-- Right: Step cards -->
+  <div class="steps-panel">
+
+    <div class="step-card" id="sc-request">
+      <div class="snum">Step — Request received</div>
+      <div class="stitle">Incoming HTTP/1.1 request</div>
+      <div class="http-block" id="req-block"></div>
+    </div>
+
+    <div class="step-card" id="sc-server">
+      <div class="snum">Step — Server match</div>
+      <div class="stitle">Host: header → localhost:8080</div>
+      <div class="sbody">
+        Matched <span style="color:var(--teal)">server_name localhost</span> ·
+        port <span style="color:var(--blue)">8080</span> ·
+        max_body_size <span style="color:var(--yellow)">10m</span>
+      </div>
+    </div>
+
+    <div class="step-card" id="sc-scan">
+      <div class="snum">Step — Location scan (longest-prefix match)</div>
+      <div class="stitle">Check each location — first prefix match wins</div>
+      <div class="sbody" id="scan-status">Ready…</div>
+    </div>
+
+    <div class="step-card" id="sc-match">
+      <div class="snum">Step — Matched location config</div>
+      <div class="stitle" id="match-title"></div>
+      <div class="match-block" id="match-block"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Path visualizer -->
+<div class="path-viz">
+  <div class="panel-lbl" style="margin-bottom:20px">Path Resolution</div>
+  <div class="path-stages">
+
+    <div class="pstage" id="ps-a">
+      <div class="ps-lbl">URI</div>
+      <div class="ps-line"><div class="ps-dot" style="border-color:var(--text3);background:var(--bg3)"></div><div class="ps-conn"></div></div>
+      <div class="ps-body"><div class="frow" id="uri-row"></div></div>
+    </div>
+
+    <div class="pstage" id="ps-b">
+      <div class="ps-lbl">prefix<br>highlighted</div>
+      <div class="ps-line"><div class="ps-dot" style="border-color:var(--yellow-border);background:var(--yellow-bg)"></div><div class="ps-conn"></div></div>
+      <div class="ps-body">
+        <div class="frow" id="uri-hi-row"></div>
+        <div style="font-size:10px;color:var(--text3);margin-top:6px">↑ prefix portion identified — this will be stripped</div>
+      </div>
+    </div>
+
+    <div class="pstage" id="ps-c">
+      <div class="ps-lbl">split</div>
+      <div class="ps-line"><div class="ps-dot" style="border-color:var(--yellow-border);background:var(--yellow-bg)"></div><div class="ps-conn"></div></div>
+      <div class="ps-body">
+        <div class="frow"><span style="color:var(--text3);font-size:10px;width:70px">prefix</span><span class="f-prefix" id="sp-prefix"></span><span class="feq">→</span><span style="color:var(--text3);font-size:10px">strip — not part of the file path</span></div>
+        <div class="frow" style="margin-top:8px"><span style="color:var(--text3);font-size:10px;width:70px">remainder</span><span class="f-rem" id="sp-rem"></span><span class="feq">→</span><span style="color:var(--text3);font-size:10px">keep — this is the relative file path</span></div>
+      </div>
+    </div>
+
+    <div class="pstage" id="ps-d">
+      <div class="ps-lbl">root</div>
+      <div class="ps-line"><div class="ps-dot" style="border-color:var(--teal-border);background:var(--teal-bg)"></div><div class="ps-conn"></div></div>
+      <div class="ps-body">
+        <div class="frow"><span style="color:var(--text3);font-size:10px">from location config</span><span class="feq">→</span><span class="f-root" id="sp-root"></span></div>
+      </div>
+    </div>
+
+    <div class="pstage" id="ps-e">
+      <div class="ps-lbl">formula</div>
+      <div class="ps-line"><div class="ps-dot" style="border-color:var(--blue-border);background:var(--blue-bg)"></div><div class="ps-conn"></div></div>
+      <div class="ps-body">
+        <div class="frow">
+          <span style="color:var(--text3);font-size:10px">path</span>
+          <span class="feq">=</span>
+          <span style="color:var(--text3);font-size:10px">root</span>
+          <span class="feq">+</span>
+          <span style="color:var(--text3);font-size:10px">remainder</span>
+        </div>
+        <div class="frow" style="margin-top:8px">
+          <span style="color:var(--text3);font-size:10px">path</span>
+          <span class="feq">=</span>
+          <span class="f-root" id="fo-root"></span>
+          <span class="feq">+</span>
+          <span class="f-rem" id="fo-rem"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="pstage" id="ps-f">
+      <div class="ps-lbl">result</div>
+      <div class="ps-line"><div class="ps-dot" style="border-color:var(--green-border);background:var(--green-bg)"></div></div>
+      <div class="ps-body">
+        <div class="frow" style="margin-bottom:14px"><span class="f-final" id="final-path"></span></div>
+        <div class="action-badge" id="act-badge"></div>
+        <div class="action-desc" id="act-desc"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── Config data ────────────────────────────────────────────────────────────────
+
+const LOCS = [
+  '/cgi-bin/py/', '/cgi-bin/', '/upload/', '/browse/', '/errors/', '/old/', '/'
+];
+
+const EXAMPLES = [
+  {
+    method:'GET', uri:'/browse/images/cat.jpg', host:'localhost',
+    matchIdx:3, prefix:'/browse/', remainder:'images/cat.jpg',
+    root:'./www/browse_files', finalPath:'./www/browse_files/images/cat.jpg',
+    action:'SERVE_STATIC', icon:'📄',
+    actionDesc:'File found on disk → open + read → send 200 OK. MIME type: image/jpeg.',
+    locTitle:'location /browse/ — matched',
+    locCode:`<span class="kw">location</span> <span class="st">/browse/</span> {\n  <span class="kw">root</span>      <span class="st">./www/browse_files</span>;\n  <span class="kw">methods</span>   <span class="st">GET</span>;\n  <span class="kw">autoindex</span> <span class="st">on</span>;\n}`,
+  },
+  {
+    method:'POST', uri:'/upload/photo.jpg', host:'localhost',
+    matchIdx:2, prefix:'/upload/', remainder:'photo.jpg',
+    root:'./www/upload', finalPath:'./www/upload/photo.jpg',
+    action:'UPLOAD_FILE', icon:'⬆️',
+    actionDesc:'POST body written to disk at upload_store. Filename from Content-Disposition or URI. Response: 201 Created.',
+    locTitle:'location /upload/ — matched',
+    locCode:`<span class="kw">location</span> <span class="st">/upload/</span> {\n  <span class="kw">root</span>         <span class="st">./www/upload</span>;\n  <span class="kw">methods</span>      <span class="st">GET POST DELETE</span>;\n  <span class="kw">upload_store</span> <span class="st">./www/upload</span>;\n  <span class="kw">autoindex</span>    <span class="st">on</span>;\n}`,
+  },
+  {
+    method:'GET', uri:'/cgi-bin/hello.php', host:'localhost',
+    matchIdx:1, prefix:'/cgi-bin/', remainder:'hello.php',
+    root:'./cgi-bin', finalPath:'./cgi-bin/hello.php',
+    action:'RUN_CGI', icon:'⚙️',
+    actionDesc:'URI ends with .php → fork() + execve(/usr/bin/php-cgi). Script runs, output sent back. Timeout: 5s.',
+    locTitle:'location /cgi-bin/ — matched',
+    locCode:`<span class="kw">location</span> <span class="st">/cgi-bin/</span> {\n  <span class="kw">root</span>       <span class="st">./cgi-bin</span>;\n  <span class="kw">methods</span>    <span class="st">GET POST</span>;\n  <span class="kw">cgi_ext</span>    <span class="st">.php</span>;\n  <span class="kw">cgi_binary</span> <span class="st">/usr/bin/php-cgi</span>;\n}`,
+  },
+];
+
+// ── State ──────────────────────────────────────────────────────────────────────
+
+let currentEx = 0;
+let currentStep = -1;
+let steps = [];
+
+// ── Step builder ───────────────────────────────────────────────────────────────
+
+function buildSteps(ex) {
+  const s = [];
+  const add = (label, fn) => s.push({ label, apply: fn });
+
+  const mC = { GET:'var(--blue)', POST:'var(--green)', DELETE:'var(--coral)' };
+
+  // 1 — request
+  add('Request received', () => {
+    document.getElementById('req-block').innerHTML =
+      `<span style="color:${mC[ex.method]}">${ex.method}</span> ` +
+      `<span style="color:var(--text)">${ex.uri}</span> ` +
+      `<span style="color:var(--text3)">HTTP/1.1</span><br>` +
+      `<span style="color:var(--text3)">Host:</span> <span style="color:var(--teal)">${ex.host}</span>`;
+    show('sc-request');
+  });
+
+  // 2 — server
+  add('Server matched — localhost:8080', () => show('sc-server'));
+
+  // 3 — scan starts
+  add('Start scanning locations', () => {
+    show('sc-scan');
+    set('scan-status', '<span style="color:var(--yellow)">● scanning locations…</span>');
+  });
+
+  // 4..4+matchIdx — each location check
+  for (let i = 0; i <= ex.matchIdx; i++) {
+    const idx = i;
+    const isMatch = idx === ex.matchIdx;
+    add(isMatch ? `✓ Matched: ${LOCS[idx]}` : `✗ Skip: ${LOCS[idx]}`, () => {
+      for (let j = 0; j < idx; j++) setLoc(j, 'rejected');
+      setLoc(idx, isMatch ? 'matched' : 'rejected');
+      if (isMatch) {
+        for (let j = idx + 1; j < LOCS.length; j++) setLoc(j, 'rejected');
+        set('scan-status',
+          `<span style="color:var(--green)">✓ ${LOCS[idx]}</span> — longest prefix match found`);
+      } else {
+        set('scan-status',
+          `<span style="color:var(--text3)">✗ ${LOCS[idx]}</span> — URI does not start with this prefix, continue…`);
+      }
+    });
+  }
+
+  // — matched config
+  add('Matched location config revealed', () => {
+    document.getElementById('match-title').textContent = ex.locTitle;
+    document.getElementById('match-block').innerHTML = ex.locCode.replace(/\\n/g, '\n');
+    show('sc-match');
+  });
+
+  // — path stage A: full URI
+  add('Path: show full URI', () => {
+    document.getElementById('uri-row').innerHTML =
+      `<span style="color:var(--text3);font-size:10px">full URI</span>` +
+      `<span class="feq">→</span>` +
+      `<span style="color:var(--text)">${ex.uri}</span>`;
+    showP('ps-a');
+  });
+
+  // — path stage B: prefix highlighted in URI
+  add('Path: prefix portion identified', () => {
+    document.getElementById('uri-hi-row').innerHTML =
+      `<span class="f-prefix" style="outline:2px solid var(--yellow);outline-offset:2px">${ex.prefix}</span>` +
+      `<span class="f-rem">${ex.remainder}</span>`;
+    showP('ps-b');
+  });
+
+  // — path stage C: split
+  add('Path: split — strip prefix, keep remainder', () => {
+    document.getElementById('uri-hi-row').innerHTML =
+      `<span class="f-prefix struck">${ex.prefix}</span>` +
+      `<span class="f-rem">${ex.remainder}</span>`;
+    document.getElementById('sp-prefix').textContent = ex.prefix;
+    document.getElementById('sp-rem').textContent = ex.remainder;
+    showP('ps-c');
+  });
+
+  // — path stage D: root
+  add('Path: root from location config', () => {
+    document.getElementById('sp-root').textContent = ex.root;
+    showP('ps-d');
+  });
+
+  // — path stage E: formula
+  add('Path: formula — root + remainder', () => {
+    document.getElementById('fo-root').textContent = ex.root;
+    document.getElementById('fo-rem').textContent = ex.remainder;
+    showP('ps-e');
+  });
+
+  // — path stage F: final result
+  add('Path: final resolved path + action', () => {
+    document.getElementById('final-path').textContent = ex.finalPath;
+    document.getElementById('act-badge').className = 'action-badge a-' + ex.action;
+    document.getElementById('act-badge').innerHTML = `${ex.icon} ${ex.action.replace('_',' ')}`;
+    document.getElementById('act-desc').textContent = ex.actionDesc;
+    showP('ps-f');
+  });
+
+  return s;
+}
+
+// ── DOM helpers ────────────────────────────────────────────────────────────────
+
+function show(id) { document.getElementById(id).classList.add('visible'); }
+function showP(id) { document.getElementById(id).classList.add('visible'); }
+function set(id, html) { document.getElementById(id).innerHTML = html; }
+
+function setLoc(idx, state) {
+  const el = document.getElementById('loc-' + idx);
+  el.className = 'loc-card ' + state;
+  const b = document.getElementById('b' + idx);
+  if (state === 'checking') b.textContent = 'checking…';
+  else if (state === 'matched') b.textContent = '✓ matched';
+  else b.textContent = '';
+}
+
+// ── Hard reset ────────────────────────────────────────────────────────────────
+
+function hardReset() {
+  ['sc-request','sc-server','sc-scan','sc-match'].forEach(id =>
+    document.getElementById(id).classList.remove('visible'));
+  ['ps-a','ps-b','ps-c','ps-d','ps-e','ps-f'].forEach(id =>
+    document.getElementById(id).classList.remove('visible'));
+  for (let i = 0; i < LOCS.length; i++) {
+    document.getElementById('loc-' + i).className = 'loc-card';
+    document.getElementById('b' + i).textContent = 'scanning…';
+  }
+  set('scan-status', 'Ready…');
+  set('uri-row', '');
+  set('uri-hi-row', '');
+}
+
+// ── Step navigation ───────────────────────────────────────────────────────────
+
+function applyUpTo(target, animateLast) {
+  hardReset();
+  if (target < 0) { updateNav(); return; }
+
+  // Apply steps 0..target-1 instantly (no transitions)
+  if (target > 0) {
+    document.body.classList.add('no-anim');
+    for (let i = 0; i < target; i++) steps[i].apply();
+    document.body.classList.remove('no-anim');
+  }
+
+  // Apply the target step (with transition if animateLast)
+  steps[target].apply();
+}
+
+function goTo(n, animateLast) {
+  currentStep = Math.max(0, Math.min(n, steps.length - 1));
+  applyUpTo(currentStep, animateLast);
+  updateNav();
+}
+
+function next() {
+  if (currentStep >= steps.length - 1) return;
+  // If at -1 (not started), go to 0
+  const target = currentStep + 1;
+  currentStep = target;
+  // Apply only the new step (animated); all previous already applied
+  if (target === 0) {
+    hardReset();
+    steps[0].apply();
+  } else {
+    steps[target].apply();
+  }
+  updateNav();
+}
+
+function prev() {
+  if (currentStep <= 0) { currentStep = -1; hardReset(); updateNav(); return; }
+  goTo(currentStep - 1, false);
+}
+
+function updateNav() {
+  const total = steps.length;
+  const cur = currentStep;
+  document.getElementById('step-counter').textContent =
+    cur < 0 ? `— / ${total}` : `${cur + 1} / ${total}`;
+  document.getElementById('step-label').textContent =
+    cur >= 0 ? steps[cur].label : 'Press Next → to begin';
+  document.getElementById('btn-prev').disabled = cur <= 0;
+  document.getElementById('btn-next').disabled = cur >= total - 1;
+  const pct = total > 1 ? ((cur + 1) / total * 100) : 0;
+  document.getElementById('progress-fill').style.width = Math.max(0, pct) + '%';
+}
+
+// ── Example selection ─────────────────────────────────────────────────────────
+
+function selectEx(idx) {
+  currentEx = idx;
+  document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === idx));
+  const ex = EXAMPLES[idx];
+  steps = buildSteps(ex);
+  currentStep = -1;
+  hardReset();
+  updateNav();
+}
+
+// ── Keyboard navigation ───────────────────────────────────────────────────────
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); next(); }
+  if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   { e.preventDefault(); prev(); }
+});
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+selectEx(0);
+</script>
+</body>
+</html>

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CGI — Deep Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0e0f11;--bg2:#161719;--bg3:#1e2024;--border:#2a2d33;--border2:#363a42;--text:#e8eaed;--text2:#9aa0ab;--text3:#5c6370;--teal:#0d9e75;--teal-bg:#0a2e23;--teal-border:#0f6e52;--blue:#4a9eed;--blue-bg:#0d1f35;--blue-border:#1e5080;--green:#4caf76;--green-bg:#0d2418;--green-border:#276642;--coral:#e05c3a;--coral-bg:#2e1610;--coral-border:#8a3520;--yellow:#d9a832;--yellow-bg:#2a2010;--yellow-border:#7a5a10;--purple:#7c6ff7;--purple-bg:#1a1740;--purple-border:#4a44b0;--mono:'JetBrains Mono',monospace;--sans:'DM Sans',sans-serif}
+body{background:var(--bg);font-family:var(--sans);color:var(--text);min-height:100vh;padding:56px 24px 80px}
+.nav{position:fixed;top:0;left:0;right:0;z-index:9999;background:rgba(14,15,17,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);display:flex;align-items:center;height:44px;padding:0 16px;font-family:var(--mono)}
+.nav-home{color:var(--teal);font-size:11px;font-weight:600;text-decoration:none;padding-right:14px;border-right:1px solid var(--border);margin-right:14px;height:44px;display:flex;align-items:center}.nav-home:hover{color:var(--green)}
+.nav-title{color:var(--text2);font-size:11px;flex:1}
+.nav-badge{font-size:9px;font-weight:700;letter-spacing:1px;padding:3px 9px;border-radius:4px;text-transform:uppercase;border:1px solid;background:var(--coral-bg);border-color:var(--coral-border);color:var(--coral)}
+.nav-btn{color:var(--text3);font-size:10px;text-decoration:none;padding:4px 10px;border-radius:5px;border:1px solid var(--border);transition:all .15s;margin-left:8px;font-family:var(--mono)}.nav-btn:hover{color:var(--text);border-color:var(--border2)}
+.nav-mark{background:none;border:1px solid var(--border);border-radius:5px;color:var(--text3);font-size:10px;font-family:var(--mono);padding:3px 9px;cursor:pointer;transition:all .15s;margin-left:8px}.nav-mark:hover{border-color:var(--teal);color:var(--teal)}.nav-mark.done{border-color:var(--teal);color:var(--teal);background:var(--teal-bg)}.nav-mark.done::before{content:'✓ '}
+header{text-align:center;margin:52px 0 48px}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--text3);margin-bottom:14px}
+h1{font-family:var(--mono);font-size:28px;font-weight:700;letter-spacing:-1px;margin-bottom:10px}
+h1 span{color:var(--coral)}
+.subtitle{font-family:var(--mono);font-size:12px;color:var(--text3);line-height:1.9;max-width:560px;margin:0 auto}
+.wrap{max-width:860px;margin:0 auto}
+.sec{margin-bottom:44px}
+.sec-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.sec-num{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:2px;background:var(--bg3);border:1px solid var(--border2);color:var(--text3);padding:4px 9px;border-radius:5px;flex-shrink:0}
+.sec-title{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--text)}
+.sec-line{flex:1;height:1px;background:var(--border)}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:22px 26px;margin-bottom:14px}
+.card p,.card li{font-family:var(--mono);font-size:11px;color:var(--text2);line-height:1.8}
+.card p+p{margin-top:10px}.card h3{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--text);margin-bottom:10px}
+.card ul{padding-left:18px;margin-top:8px}
+.callout{display:flex;gap:14px;align-items:flex-start;background:var(--bg2);border:1px solid var(--border);border-left:3px solid var(--teal);border-radius:0 10px 10px 0;padding:14px 18px;margin-bottom:14px}
+.callout-icon{font-size:16px;flex-shrink:0;margin-top:2px}
+.callout p{font-family:var(--mono);font-size:11px;color:var(--text2);line-height:1.8}
+.callout p strong{color:var(--teal)}.callout.warn{border-left-color:var(--coral)}.callout.warn p strong{color:var(--coral)}
+.code-wrap{background:var(--bg3);border:1px solid var(--border2);border-radius:10px;overflow:hidden;margin-bottom:14px}
+.code-hdr{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;border-bottom:1px solid var(--border2);background:rgba(255,255,255,.02)}
+.code-lbl{font-family:var(--mono);font-size:10px;color:var(--text3)}
+.code-tag{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:2px 7px;border-radius:3px;border:1px solid;background:var(--blue-bg);border-color:var(--blue-border);color:var(--blue)}
+pre{font-family:var(--mono);font-size:11px;line-height:1.8;color:var(--text2);padding:16px 20px;overflow-x:auto;tab-size:2}
+.hl-kw{color:var(--blue)}.hl-fn{color:var(--teal)}.hl-str{color:var(--yellow)}.hl-cmt{color:var(--text3)}.hl-ok{color:var(--green)}.hl-err{color:var(--coral)}
+/* fork diagram */
+.fork-diag{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:14px}
+.fork-header{padding:14px 20px;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--text3)}
+.fork-cols{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.fork-col{padding:18px 20px;border-right:1px solid var(--border)}
+.fork-col:last-child{border-right:none}
+.fork-col-title{font-family:var(--mono);font-size:11px;font-weight:600;margin-bottom:12px;padding:4px 8px;border-radius:4px;display:inline-block}
+.parent-title{background:var(--teal-bg);color:var(--teal);border:1px solid var(--teal-border)}
+.child-title{background:var(--coral-bg);color:var(--coral);border:1px solid var(--coral-border)}
+.fork-step{font-family:var(--mono);font-size:11px;color:var(--text2);padding:5px 0;border-bottom:1px solid var(--border);line-height:1.6}
+.fork-step:last-child{border-bottom:none}
+.fork-step code{color:var(--teal);background:var(--bg3);padding:1px 5px;border-radius:3px;font-size:10px}
+/* envp converter */
+.env-convert{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:22px 26px;margin-bottom:14px}
+.env-convert h3{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:16px}
+.env-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.env-box{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:14px 16px;font-family:var(--mono);font-size:11px;line-height:2}
+.env-box-title{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-bottom:8px}
+.env-row{display:flex;gap:8px;padding:2px 0;border-bottom:1px solid var(--border)}
+.env-row:last-child{border-bottom:none}
+.er-hk{color:var(--teal)}
+.er-hv{color:var(--text2);font-size:10px}
+.er-env{color:var(--yellow)}
+.tbl{width:100%;border-collapse:collapse;margin-bottom:14px}
+.tbl th,.tbl td{font-family:var(--mono);font-size:11px;padding:9px 14px;text-align:left;border-bottom:1px solid var(--border)}
+.tbl th{color:var(--text3);font-size:10px;letter-spacing:.5px}
+.tbl td{color:var(--text2)}.tbl td:first-child{color:var(--coral)}.tbl tr:last-child td{border-bottom:none}
+.key-pts{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:22px 26px;margin-top:40px}
+.key-pts h3{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:14px}
+.key-pts ul{list-style:none;display:flex;flex-direction:column;gap:8px}
+.key-pts li{font-family:var(--mono);font-size:11px;color:var(--text2);display:flex;gap:10px;align-items:flex-start;line-height:1.6}
+.key-pts li::before{content:'→';color:var(--coral);flex-shrink:0}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.sec{animation:fadeUp .4s ease both}
+.sec:nth-child(1){animation-delay:.05s}.sec:nth-child(2){animation-delay:.10s}
+.sec:nth-child(3){animation-delay:.15s}.sec:nth-child(4){animation-delay:.20s}
+.sec:nth-child(5){animation-delay:.25s}
+.flow-viz{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:14px}
+.fv-header{padding:12px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.fv-title{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--text3)}
+.fv-steps-wrap{overflow-x:auto;padding:20px 20px 16px}
+.fv-steps{display:flex;align-items:flex-start;min-width:max-content;gap:0}
+.fv-step{flex-shrink:0;width:148px;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:11px 12px;transition:all .25s;opacity:.28}
+.fv-step.active{opacity:1;border-color:var(--coral);box-shadow:0 0 0 1px var(--coral);transform:translateY(-2px)}
+.fv-step.done{opacity:.55}
+.fv-step-num{font-family:var(--mono);font-size:9px;color:var(--text3);margin-bottom:4px;letter-spacing:1px}
+.fv-step-fn{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--coral);margin-bottom:5px;word-break:break-word}
+.fv-step-in{font-family:var(--mono);font-size:9px;color:var(--teal);margin-bottom:3px}
+.fv-step-io{font-family:var(--mono);font-size:10px;color:var(--text2);line-height:1.6;margin-bottom:3px}
+.fv-step-out{font-family:var(--mono);font-size:9px;color:var(--green)}
+.fv-arr{flex-shrink:0;display:flex;align-items:center;padding:0 5px;color:var(--text3);font-size:15px;align-self:center;margin-bottom:8px}
+.fv-controls{padding:12px 20px;border-top:1px solid var(--border);display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.fv-btn{background:var(--bg3);border:1px solid var(--border2);color:var(--text2);font-family:var(--mono);font-size:11px;padding:6px 14px;border-radius:5px;cursor:pointer;transition:all .15s;flex-shrink:0}.fv-btn:hover{border-color:var(--coral);color:var(--coral)}
+.fv-btn.primary{background:var(--coral-bg);border-color:var(--coral-border);color:var(--coral)}
+.fv-desc{flex:1;font-family:var(--mono);font-size:11px;color:var(--text2);line-height:1.7;min-height:36px}
+.fv-progress{font-family:var(--mono);font-size:10px;color:var(--text3);flex-shrink:0}
+.pe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-bottom:14px}
+.pe-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px 18px}
+.pe-fn{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--coral);margin-bottom:4px}
+.pe-role{font-family:var(--mono);font-size:9px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);margin-bottom:10px;padding:2px 7px;background:var(--bg3);border-radius:3px;display:inline-block}
+.pe-desc{font-family:var(--mono);font-size:11px;color:var(--text2);line-height:1.8}
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a class="nav-home" href="index.html">⌂ Guide</a>
+  <span class="nav-title">08 — CGI: Fork & Execute</span>
+  <button class="nav-mark" id="mark-btn" onclick="toggleMark()">Mark read</button>
+  <a class="nav-btn" href="delete.html">← 07 DELETE</a>
+  <a class="nav-btn" href="http_response.html">09 Response →</a>
+  <span class="nav-badge">CGI.cpp · Executor.cpp</span>
+</nav>
+
+<header>
+  <div class="eyebrow">Webserv · Module 08 · CGI</div>
+  <h1>CGI — <span>Fork &amp; Execute</span></h1>
+  <p class="subtitle">How your server forks a child process, wires stdin/stdout through a pipe, converts HTTP headers to environment variables, and reads the script output.</p>
+</header>
+
+<div class="wrap">
+
+<div class="sec">
+<div class="sec-head"><span class="sec-num">00</span><span class="sec-title">One CGI Request — Through fork() to Response Step by Step</span><div class="sec-line"></div></div>
+<div class="flow-viz">
+  <div class="fv-header"><span class="fv-title">GET /cgi-bin/hello.py?name=Mehdi → RouterDirective(RUN_CGI, "/var/www/cgi-bin/hello.py")</span><span class="fv-progress" id="fv-prog">0 / 8</span></div>
+  <div class="fv-steps-wrap"><div class="fv-steps">
+    <div class="fv-step" id="fvs0"><div class="fv-step-num">STEP 1</div><div class="fv-step-fn">write stdin temp file</div><div class="fv-step-in">IN: req.body (POST) or empty</div><div class="fv-step-io">Creates /tmp/cgi_in_12345. Writes POST body to it. This will become the child's stdin.</div><div class="fv-step-out">OUT: temp file on disk</div></div>
+    <div class="fv-arr">→</div>
+    <div class="fv-step" id="fvs1"><div class="fv-step-num">STEP 2</div><div class="fv-step-fn">buildEnvp()</div><div class="fv-step-in">IN: req, directive, config</div><div class="fv-step-io">Builds char** environment array. REQUEST_METHOD=GET, QUERY_STRING=name=Mehdi, HTTP_HOST=localhost, etc.</div><div class="fv-step-out">OUT: char** envp[]</div></div>
+    <div class="fv-arr">→</div>
+    <div class="fv-step" id="fvs2"><div class="fv-step-num">STEP 3</div><div class="fv-step-fn">pipe()</div><div class="fv-step-in">IN: —</div><div class="fv-step-io">Creates a pipe: two file descriptors. pipe_out[0]=read end, pipe_out[1]=write end. Child will write here, parent will read.</div><div class="fv-step-out">OUT: pipe_out[0] and [1]</div></div>
+    <div class="fv-arr">→</div>
+    <div class="fv-step" id="fvs3"><div class="fv-step-num">STEP 4</div><div class="fv-step-fn">fork()</div><div class="fv-step-in">IN: —</div><div class="fv-step-io">Creates a child process. Both parent and child now run from this line. pid==0 in child, pid&gt;0 in parent.</div><div class="fv-step-out">OUT: two processes</div></div>
+    <div class="fv-arr">→</div>
+    <div class="fv-step" id="fvs4"><div class="fv-step-num">STEP 5</div><div class="fv-step-fn">CHILD: dup2+execve()</div><div class="fv-step-in">IN: pipe_out[1], temp file</div><div class="fv-step-io">dup2: stdin→temp file, stdout→pipe[1]. Close pipe fds. execve("/usr/bin/python3", ["hello.py"], envp) replaces child with script.</div><div class="fv-step-out">OUT: script runs, prints to stdout</div></div>
+    <div class="fv-arr">→</div>
+    <div class="fv-step" id="fvs5"><div class="fv-step-num">STEP 6</div><div class="fv-step-fn">PARENT: store + return</div><div class="fv-step-in">IN: pid from fork()</div><div class="fv-step-io">freeEnvp. close(pipe_out[1]). fcntl(O_NONBLOCK) on pipe_out[0]. Stores cgi_pid, cgi_stdout_fd, cgi_start. state=EXECUTING_CGI. Returns.</div><div class="fv-step-out">OUT: event loop continues</div></div>
+    <div class="fv-arr">→</div>
+    <div class="fv-step" id="fvs6"><div class="fv-step-num">STEP 7</div><div class="fv-step-fn">handleCgiRead()</div><div class="fv-step-in">IN: EPOLLIN on pipe_out[0]</div><div class="fv-step-io">epoll fires when script writes. read() gets raw output bytes. When pipe closes (script done), calls parseCgiOutput().</div><div class="fv-step-out">OUT: raw CGI output string</div></div>
+    <div class="fv-arr">→</div>
+    <div class="fv-step" id="fvs7"><div class="fv-step-num">STEP 8</div><div class="fv-step-fn">parseCgiOutput()</div><div class="fv-step-in">IN: "Content-Type: text/html\n\n&lt;html&gt;..."</div><div class="fv-step-io">Splits on blank line. Parses CGI headers (Content-Type, Set-Cookie, Status). Body is everything after. Returns HttpResponse.</div><div class="fv-step-out">OUT: HttpResponse → assemble() → send()</div></div>
+  </div></div>
+  <div class="fv-controls">
+    <button class="fv-btn primary" onclick="fvNext()">Next →</button>
+    <button class="fv-btn" onclick="fvReset()">Reset</button>
+    <div class="fv-desc" id="fv-desc">Press Next to trace a CGI request from fork() to the script's output reaching the client.</div>
+  </div>
+</div>
+</div>
+
+<div class="sec">
+<div class="sec-head"><span class="sec-num">00</span><span class="sec-title">What Each Function Does — Plain English</span><div class="sec-line"></div></div>
+<div class="pe-grid">
+  <div class="pe-card"><div class="pe-fn">runCgi()</div><div class="pe-role">CGI Launcher</div><div class="pe-desc">Orchestrates the entire CGI launch. Writes POST body to a temp file for stdin, builds the environment, creates a pipe for stdout, forks the process, and in the child wires stdin/stdout and calls execve. In the parent it stores the child's pid and pipe fd, sets the client state to EXECUTING_CGI, and returns immediately to the event loop — it doesn't block waiting for the script.</div></div>
+  <div class="pe-card"><div class="pe-fn">buildEnvp()</div><div class="pe-role">Environment Builder</div><div class="pe-desc">Converts the HTTP request into a C-style environment variable array (char**). Sets standard CGI variables: REQUEST_METHOD, QUERY_STRING, CONTENT_LENGTH, PATH_INFO, SERVER_NAME. Then converts every request header: lowercase "content-type" becomes "CONTENT_TYPE", "x-custom" becomes "HTTP_X_CUSTOM". Returns a heap-allocated char** that must be freed with freeEnvp().</div></div>
+  <div class="pe-card"><div class="pe-fn">freeEnvp()</div><div class="pe-role">Memory Cleanup</div><div class="pe-desc">Deletes the heap-allocated char** array created by buildEnvp(). Called in the parent immediately after fork() — the parent doesn't need the env array anymore. The child already has a copy of it (fork copies memory). Without this, every CGI request would leak memory proportional to the number of headers.</div></div>
+  <div class="pe-card"><div class="pe-fn">handleCgiRead()</div><div class="pe-role">Output Collector</div><div class="pe-desc">Called by the epoll loop when the CGI pipe has data to read. Reads whatever the script has written to stdout so far and appends it to a buffer. When the read() returns 0, the script has finished and the pipe is closed. At that point, parseCgiOutput() is called and the response is built.</div></div>
+  <div class="pe-card"><div class="pe-fn">parseCgiOutput()</div><div class="pe-role">CGI Response Parser</div><div class="pe-desc">Takes the raw text the script printed to stdout and turns it into an HttpResponse struct. Splits on the blank line separating headers from body. Parses each header: "Status: 404 Not Found" becomes r.status_code=404, "Set-Cookie: ..." becomes r.headers["set-cookie"]=..., "Content-Type: ..." becomes r.headers["content-type"]=.... Everything after the blank line is the body.</div></div>
+  <div class="pe-card"><div class="pe-fn">checkCgiTimeouts()</div><div class="pe-role">Timeout Killer</div><div class="pe-desc">Called every iteration of the event loop. Checks every client in EXECUTING_CGI state. If the script has been running for more than CGI_TIMEOUT_SEC (5 seconds), it kills the child with SIGKILL, calls waitpid to reap it, closes the pipe, deletes the temp stdin file, and sends 504 Gateway Timeout to the client.</div></div>
+</div>
+</div>
+
+<!-- 1: The big picture -->
+<div class="sec">
+  <div class="sec-head"><span class="sec-num">01</span><span class="sec-title">What CGI Does — The Big Picture</span><div class="sec-line"></div></div>
+  <div class="card">
+    <p>CGI (Common Gateway Interface) is how a web server runs a script and returns its output as an HTTP response. Your server plays the role of the <strong>waiter</strong> — it takes the request, passes it to the <strong>script</strong> (the chef), and forwards the output back to the client.</p>
+    <p>The server and script communicate through:</p>
+    <ul>
+      <li><strong>Environment variables</strong> (envp[]) — carry request metadata to the script</li>
+      <li><strong>stdin pipe</strong> — carry the POST body to the script</li>
+      <li><strong>stdout pipe</strong> — carry the script's HTTP response back to the server</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 2: fork diagram -->
+<div class="sec">
+  <div class="sec-head"><span class="sec-num">02</span><span class="sec-title">runCgi() — Parent vs Child After fork()</span><div class="sec-line"></div></div>
+  <div class="fork-diag">
+    <div class="fork-header">What happens after pid_t pid = fork()</div>
+    <div class="fork-cols">
+      <div class="fork-col">
+        <div class="fork-col-title parent-title">PARENT (pid &gt; 0) — your server</div>
+        <div class="fork-step"><code>CGI::freeEnvp(envp)</code> — free the env array</div>
+        <div class="fork-step"><code>close(pipe_out[1])</code> — close write end of pipe (child writes here)</div>
+        <div class="fork-step"><code>fcntl(pipe_out[0], O_NONBLOCK)</code> — non-blocking read</div>
+        <div class="fork-step">Store: <code>client.cgi_pid = pid</code></div>
+        <div class="fork-step">Store: <code>client.cgi_stdout_fd = pipe_out[0]</code></div>
+        <div class="fork-step">Store: <code>client.cgi_start = time(NULL)</code></div>
+        <div class="fork-step"><code>client.state = EXECUTING_CGI</code></div>
+        <div class="fork-step">epoll watches <code>pipe_out[0]</code> for output</div>
+        <div class="fork-step"><code>return</code> — back to event loop</div>
+      </div>
+      <div class="fork-col">
+        <div class="fork-col-title child-title">CHILD (pid == 0) — becomes the script</div>
+        <div class="fork-step">Open stdin temp file → <code>dup2(in_fd, STDIN_FILENO)</code></div>
+        <div class="fork-step"><code>dup2(pipe_out[1], STDOUT_FILENO)</code> — script's stdout → pipe</div>
+        <div class="fork-step"><code>close(pipe_out[0])</code> — close read end</div>
+        <div class="fork-step"><code>close(pipe_out[1])</code> — close original write end</div>
+        <div class="fork-step"><code>chdir(script_dir)</code> — cd to script's directory</div>
+        <div class="fork-step"><code>execve(binary, argv, envp)</code> — replace with script</div>
+        <div class="fork-step"><code>exit(1)</code> — only reached if execve fails</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 3: Code -->
+<div class="sec">
+  <div class="sec-head"><span class="sec-num">03</span><span class="sec-title">runCgi() — Your Actual Code</span><div class="sec-line"></div></div>
+  <div class="code-wrap">
+    <div class="code-hdr"><span class="code-lbl">Executor.cpp — runCgi() (condensed)</span><span class="code-tag">CPP</span></div>
+    <pre><span class="hl-cmt">// Write POST body to temp file for child's stdin</span>
+string in_path = string(CGI_TEMP_DIR) + "cgi_in_" + itoa98(time(NULL));
+int in_fd = open(in_path.c_str(), O_WRONLY | O_CREAT | O_TRUNC, <span class="hl-num">0644</span>);
+write(in_fd, req.body.data(), req.body.size());
+close(in_fd);
+
+<span class="hl-cmt">// Create pipe: parent reads [0], child writes [1]</span>
+int pipe_out[<span class="hl-num">2</span>];
+pipe(pipe_out);
+
+<span class="hl-cmt">// Build argv: [binary, script_path, NULL]</span>
+char *argv[<span class="hl-num">3</span>] = { binary.c_str(), resolved_path.c_str(), NULL };
+char **envp = CGI::buildEnvp(req, d, cfg);
+
+pid_t pid = fork();
+if (pid == <span class="hl-num">0</span>) {                   <span class="hl-cmt">// child</span>
+    dup2(open(in_path, O_RDONLY), STDIN_FILENO);
+    dup2(pipe_out[<span class="hl-num">1</span>], STDOUT_FILENO);
+    close(pipe_out[<span class="hl-num">0</span>]); close(pipe_out[<span class="hl-num">1</span>]);
+    chdir(script_directory);
+    execve(argv[<span class="hl-num">0</span>], argv, envp);
+    exit(<span class="hl-num">1</span>);
+}
+
+<span class="hl-cmt">// parent</span>
+CGI::freeEnvp(envp);
+close(pipe_out[<span class="hl-num">1</span>]);
+fcntl(pipe_out[<span class="hl-num">0</span>], F_SETFL, O_NONBLOCK);
+client.cgi_pid       = pid;
+client.cgi_stdout_fd = pipe_out[<span class="hl-num">0</span>];
+client.cgi_start     = time(NULL);
+client.state         = EXECUTING_CGI;</pre>
+  </div>
+</div>
+
+<!-- 4: envp -->
+<div class="sec">
+  <div class="sec-head"><span class="sec-num">04</span><span class="sec-title">buildEnvp() — HTTP Headers → Environment Variables</span><div class="sec-line"></div></div>
+  <div class="callout warn">
+    <span class="callout-icon">🔑</span>
+    <p><strong>Header conversion rule:</strong> HTTP headers stored as <code>request.headers["content-type"]</code> (lowercase) must become <code>HTTP_CONTENT_TYPE=text/html</code> (uppercase, dashes→underscores, "HTTP_" prefix). This is the CGI spec conversion.</p>
+  </div>
+  <div class="env-convert">
+    <h3>Header → envp[] conversion</h3>
+    <div class="env-grid">
+      <div class="env-box">
+        <div class="env-box-title">request.headers (lowercase)</div>
+        <div class="env-row"><span class="er-hk">host</span><span class="er-hv">: localhost:8080</span></div>
+        <div class="env-row"><span class="er-hk">content-type</span><span class="er-hv">: application/json</span></div>
+        <div class="env-row"><span class="er-hk">x-custom-header</span><span class="er-hv">: my-value</span></div>
+        <div class="env-row"><span class="er-hk">user-agent</span><span class="er-hv">: Mozilla/5.0</span></div>
+      </div>
+      <div class="env-box">
+        <div class="env-box-title">envp[] passed to execve()</div>
+        <div class="env-row"><span class="er-env">HTTP_HOST=localhost:8080</span></div>
+        <div class="env-row"><span class="er-env">CONTENT_TYPE=application/json</span></div>
+        <div class="env-row"><span class="er-env">HTTP_X_CUSTOM_HEADER=my-value</span></div>
+        <div class="env-row"><span class="er-env">HTTP_USER_AGENT=Mozilla/5.0</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="code-wrap">
+    <div class="code-hdr"><span class="code-lbl">CGI.cpp — buildEnvp() header conversion</span><span class="code-tag">CPP</span></div>
+    <pre><span class="hl-kw">for</span> (map&lt;string,string&gt;::const_iterator it = req.headers.begin();
+     it != req.headers.end(); ++it) {
+    if (it-&gt;first == <span class="hl-str">"authorization"</span>) continue;   <span class="hl-cmt">// skip sensitive</span>
+    if (it-&gt;first == <span class="hl-str">"content-type"</span> || it-&gt;first == <span class="hl-str">"content-length"</span>) continue; <span class="hl-cmt">// handled separately</span>
+
+    string key = <span class="hl-str">"HTTP_"</span>;
+    <span class="hl-kw">for</span> (char c : it-&gt;first) {
+        if (c == <span class="hl-str">'-'</span>)                 key += <span class="hl-str">'_'</span>;   <span class="hl-cmt">// dash → underscore</span>
+        else if (c &gt;= <span class="hl-str">'a'</span> &amp;&amp; c &lt;= <span class="hl-str">'z'</span>) key += (char)(c - <span class="hl-num">32</span>); <span class="hl-cmt">// lowercase → uppercase</span>
+        else                          key += c;
+    }
+    env.push_back(key + <span class="hl-str">"="</span> + it-&gt;second);
+}</pre>
+  </div>
+  <table class="tbl">
+    <thead><tr><th>Fixed envp[] vars (always set)</th><th>Value comes from</th></tr></thead>
+    <tbody>
+      <tr><td>REQUEST_METHOD</td><td>req.method</td></tr>
+      <tr><td>QUERY_STRING</td><td>req.query_string (after ? in URI)</td></tr>
+      <tr><td>CONTENT_LENGTH</td><td>req.body.size() (POST) or "0"</td></tr>
+      <tr><td>CONTENT_TYPE</td><td>req.headers["content-type"]</td></tr>
+      <tr><td>SCRIPT_FILENAME</td><td>realpath(d.resolved_path)</td></tr>
+      <tr><td>PATH_INFO</td><td>req.uri</td></tr>
+      <tr><td>SERVER_NAME/PORT</td><td>cfg.server_name / cfg.port</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- 5: parseCgiOutput -->
+<div class="sec">
+  <div class="sec-head"><span class="sec-num">05</span><span class="sec-title">parseCgiOutput() — Reading the Script's Response</span><div class="sec-line"></div></div>
+  <div class="card">
+    <p>A CGI script writes its response to stdout, which is piped to the server. The output looks like an HTTP response — headers followed by a blank line followed by the body. Your server parses it with <code>CGI::parseCgiOutput()</code>.</p>
+  </div>
+  <div class="code-wrap">
+    <div class="code-hdr"><span class="code-lbl">A CGI script's stdout (Python example)</span><span class="code-tag" style="background:var(--purple-bg);border-color:var(--purple-border);color:var(--purple)">PYTHON</span></div>
+    <pre>print("Content-Type: text/html")
+print("Set-Cookie: session_id=abc123; Path=/; HttpOnly")
+print()                                  # blank line = headers done
+print("&lt;html&gt;&lt;body&gt;Hello!&lt;/body&gt;&lt;/html&gt;")</pre>
+  </div>
+  <div class="code-wrap">
+    <div class="code-hdr"><span class="code-lbl">CGI.cpp — parseCgiOutput() — what your code does with it</span><span class="code-tag">CPP</span></div>
+    <pre><span class="hl-cmt">// Find the blank line separating headers from body</span>
+size_t sep = raw.find(<span class="hl-str">"\r\n\r\n"</span>);     <span class="hl-cmt">// try CRLF first</span>
+if (sep == npos) sep = raw.find(<span class="hl-str">"\n\n"</span>); <span class="hl-cmt">// fallback LF (Python scripts often use \n)</span>
+
+headers_raw = raw.substr(<span class="hl-num">0</span>, sep);
+r.body      = raw.substr(sep + bnd_len);
+
+<span class="hl-cmt">// Parse each header line</span>
+<span class="hl-kw">while</span> (getline(stream, line)) {
+    string key = toLower(line.substr(<span class="hl-num">0</span>, colon));
+    string val = trim(line.substr(colon + <span class="hl-num">1</span>));
+
+    if (key == <span class="hl-str">"status"</span>) r.status_code = atoi(val);  <span class="hl-cmt">// optional status override</span>
+    else r.headers[key] = val;                        <span class="hl-cmt">// Set-Cookie, Content-Type, etc.</span>
+}</pre>
+  </div>
+  <div class="callout">
+    <span class="callout-icon">🎫</span>
+    <p>This is where <strong>Set-Cookie</strong> headers from CGI scripts are picked up. The script sets <code>Set-Cookie: session_id=abc123</code> in its output headers, <code>parseCgiOutput()</code> stores it in <code>r.headers["set-cookie"]</code>, and <code>ResponseBuilder::assemble()</code> forwards it to the client.</p>
+  </div>
+</div>
+
+<div class="key-pts">
+  <h3>Key Points</h3>
+  <ul>
+    <li><code>fork()</code> only appears in the CGI path — nowhere else in the codebase</li>
+    <li>POST body is written to a temp file (<code>cgi_in_*</code>) before fork; child opens it as stdin</li>
+    <li>After fork, parent returns immediately — CGI output comes back later via epoll on the pipe fd</li>
+    <li>Header conversion: lowercase key → uppercase, dashes → underscores, prefix "HTTP_" (except content-type/content-length)</li>
+    <li>CGI scripts can override the status code with a <code>Status:</code> header (e.g. <code>Status: 404 Not Found</code>)</li>
+    <li>CGI children that run longer than <code>CGI_TIMEOUT_SEC</code> (5s) are killed with SIGKILL → 504</li>
+    <li>CGI binary paths must be absolute and executable — checked with <code>access(X_OK)</code> before fork</li>
+  </ul>
+</div>
+</div>
+<script>
+// ── Flow viz ──
+const FV_DESCS=['Before forking, the POST request body needs to be available to the child process as stdin. The parent writes it to a temporary file (/tmp/cgi_in_TIMESTAMP). The child will open this file and dup2 it to STDIN_FILENO. For GET requests the file is empty. The temp file is deleted after the script finishes.','buildEnvp() creates the char** array the script receives as its third argument to main() — or accessed via os.environ in Python. Every CGI-standard variable is set: REQUEST_METHOD, QUERY_STRING (from the ? in the URI), CONTENT_LENGTH, SERVER_NAME from config. Then every request header is converted: toLower + prefix "HTTP_" + dashes→underscores.','pipe() creates a one-way channel between two file descriptors. pipe_out[1] is the write end, pipe_out[0] is the read end. In the child, stdout (fd=1) will be redirected to pipe_out[1]. In the parent, reading from pipe_out[0] gives whatever the script printed. This is how the script\'s response travels back to the server.','fork() duplicates the entire process. Both parent and child run from the same point. The only difference is the return value of fork(): 0 in the child, the child\'s process ID in the parent. The child will become the CGI script. The parent continues running the server. All open file descriptors are shared — that\'s why we close them in both sides.','In the child: dup2(in_fd, STDIN_FILENO) makes stdin read from the temp file. dup2(pipe_out[1], STDOUT_FILENO) makes stdout write to the pipe. Unnecessary fds are closed. chdir() moves to the script\'s directory so relative paths work. Then execve() replaces the child process with the Python/PHP binary — the child no longer runs C++ code.','In the parent: freeEnvp() releases the env array (child has its own copy). close(pipe_out[1]) is CRITICAL — if the parent keeps the write end open, reading pipe_out[0] will never reach EOF even after the child exits. fcntl(O_NONBLOCK) makes the read non-blocking. cgi_pid and cgi_stdout_fd are stored. state=EXECUTING_CGI. The function returns — back to epoll.','When the script writes to stdout, it goes through the pipe to pipe_out[0]. epoll_wait() fires EPOLLIN on that fd. handleCgiRead() reads the bytes. When the child exits, the pipe write end closes and read() returns 0 — that\'s the signal that the script is done. The accumulated raw output is then parsed.','parseCgiOutput() is a mini HTTP parser for CGI output. A CGI script writes headers then a blank line then the body — just like HTTP. This function finds the blank line (\\r\\n\\r\\n or \\n\\n for Python scripts that use print()), splits headers from body, parses each header into r.headers, and handles the special "Status:" header to set the HTTP status code.'];
+let fvStep=0,fvMax=8;
+function fvNext(){if(fvStep>=fvMax)return;document.querySelectorAll('[id^="fvs"]').forEach((el,i)=>{el.classList.remove('active');if(i<fvStep+1)el.classList.add('done')});const el=document.getElementById('fvs'+fvStep);el.classList.remove('done');el.classList.add('active');document.getElementById('fv-desc').textContent=FV_DESCS[fvStep];document.getElementById('fv-prog').textContent=(fvStep+1)+' / '+fvMax;fvStep++;}
+function fvReset(){fvStep=0;document.querySelectorAll('[id^="fvs"]').forEach(el=>{el.classList.remove('active','done')});document.getElementById('fv-desc').textContent='Press Next to trace a CGI request from fork() to the script\'s output reaching the client.';document.getElementById('fv-prog').textContent='0 / '+fvMax;}
+
+const FILE='cgi.html';const KEY='webserv_guide_visited';
+function getV(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return{}}}
+function setV(v){localStorage.setItem(KEY,JSON.stringify(v))}
+function syncMark(){const v=getV();const b=document.getElementById('mark-btn');if(v[FILE]){b.classList.add('done');b.textContent='Read'}else{b.classList.remove('done');b.textContent='Mark read'}}
+function toggleMark(){const v=getV();if(v[FILE])delete v[FILE];else v[FILE]=true;setV(v);syncMark()}
+syncMark();
+window.addEventListener('scroll',function(){if((window.innerHeight+window.scrollY)>=document.body.scrollHeight-100){const v=getV();if(!v[FILE]){v[FILE]=true;setV(v);syncMark()}}});
+</script>
+</body></html>

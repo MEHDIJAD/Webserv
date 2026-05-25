@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Webserv — Eval Dashboard</title>
+  <style>
+    :root{
+      --bg:#080a0f;--bg2:#0e1117;--bg3:#141820;
+      --border:#1e2530;--border2:#252d3a;
+      --text:#c9d1d9;--text2:#8b949e;--text3:#484f58;
+      --blue:#58a6ff;--green:#3fb950;--red:#f85149;--orange:#f97316;--yellow:#d29922;
+      --blue-bg:rgba(88,166,255,.08);--green-bg:rgba(63,185,80,.08);
+      --red-bg:rgba(248,81,73,.08);--orange-bg:rgba(249,115,22,.08);
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{
+      background:var(--bg);color:var(--text);
+      font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+      min-height:100vh;
+    }
+
+    /* Background grid */
+    body::before{
+      content:'';position:fixed;inset:0;
+      background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);
+      background-size:40px 40px;opacity:.4;pointer-events:none;z-index:0;
+    }
+
+    /* Header */
+    .header{
+      position:sticky;top:0;z-index:100;
+      background:rgba(8,10,15,.85);
+      backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+      border-bottom:1px solid var(--border);
+      padding:0 28px;
+      display:flex;align-items:center;justify-content:space-between;
+      height:52px;
+    }
+    .header-left{display:flex;align-items:center;gap:16px}
+    .logo{font-size:14px;font-weight:600;color:#fff;letter-spacing:-.02em;font-family:ui-monospace,monospace}
+    .logo span{color:var(--blue)}
+    .status{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2)}
+    .dot{width:7px;height:7px;border-radius:50%;background:var(--green);position:relative}
+    .dot::after{
+      content:'';position:absolute;inset:-3px;border-radius:50%;
+      background:var(--green);opacity:.3;animation:pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse{0%,100%{transform:scale(1);opacity:.3}50%{transform:scale(2);opacity:0}}
+    .header-right{display:flex;align-items:center;gap:20px}
+    .port-tag{
+      font-size:10px;font-family:ui-monospace,monospace;
+      background:var(--bg3);border:1px solid var(--border2);
+      color:var(--blue);padding:3px 10px;border-radius:20px;letter-spacing:.05em;
+    }
+
+    /* Main layout */
+    main{position:relative;z-index:1;padding:28px;max-width:1200px;margin:0 auto}
+    .hero{margin-bottom:32px}
+    .hero h1{font-size:22px;font-weight:700;color:#fff;letter-spacing:-.03em;margin-bottom:6px}
+    .hero p{font-size:13px;color:var(--text2);line-height:1.6}
+    .hero p strong{color:var(--text)}
+
+    /* Section */
+    .section-label{
+      font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+      color:var(--text3);font-family:ui-monospace,monospace;
+      margin-bottom:12px;margin-top:28px;
+    }
+
+    /* Grid */
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+
+    /* Card */
+    .card{
+      background:var(--bg2);border:1px solid var(--border);border-radius:10px;
+      padding:16px 18px;transition:border-color .15s,transform .15s;
+    }
+    .card:hover{border-color:var(--border2);transform:translateY(-1px)}
+    .card-header{
+      display:flex;align-items:center;gap:10px;margin-bottom:14px;
+      padding-bottom:12px;border-bottom:1px solid var(--border);
+    }
+    .card-icon{
+      width:28px;height:28px;border-radius:7px;
+      display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;
+    }
+    .card-title{font-size:12px;font-weight:600;color:var(--text);letter-spacing:-.01em}
+    .card-sub{font-size:10px;color:var(--text3);margin-top:1px}
+
+    /* Row */
+    .row{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:6px 0;border-bottom:1px solid var(--border);
+      text-decoration:none;color:var(--text);
+      font-size:12px;transition:color .12s;cursor:pointer;
+    }
+    .row:last-child{border-bottom:none}
+    .row:hover{color:#fff}
+    .row:hover .row-path{color:#fff}
+    .row-path{color:var(--text2);font-family:ui-monospace,monospace;font-size:11px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:8px}
+    .badge{
+      flex-shrink:0;font-size:9px;font-weight:700;padding:2px 7px;
+      border-radius:10px;letter-spacing:.04em;font-family:ui-monospace,monospace;
+    }
+    .b2{background:var(--green-bg);color:var(--green)}
+    .b3{background:rgba(210,153,34,.1);color:var(--yellow)}
+    .b4{background:var(--red-bg);color:var(--red)}
+    .b4o{background:var(--orange-bg);color:var(--orange)}
+    .b5{background:rgba(248,81,73,.15);color:#ff6b6b}
+    .bb{background:var(--blue-bg);color:var(--blue)}
+
+    /* Tips */
+    .tip{
+      margin-top:28px;
+      background:var(--bg2);border:1px solid var(--border);border-radius:10px;
+      padding:14px 18px;
+      display:flex;align-items:flex-start;gap:12px;
+      font-size:12px;color:var(--text2);line-height:1.6;
+    }
+    .tip-icon{font-size:14px;flex-shrink:0;margin-top:1px}
+    .tip code{
+      color:var(--blue);background:var(--blue-bg);
+      padding:1px 5px;border-radius:4px;font-family:ui-monospace,monospace;font-size:11px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <div class="header-left">
+      <span class="logo">web<span>serv</span><span style="color:var(--text3)">/1.0</span></span>
+      <div class="status"><div class="dot"></div><span>serving</span></div>
+    </div>
+    <div class="header-right">
+      <span class="port-tag">:8080</span>
+      <span class="port-tag">:8081</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero">
+      <h1>Evaluation Dashboard</h1>
+      <p>42 school · C++98 HTTP/1.1 server · <strong>Open DevTools → Network</strong> to inspect headers on every request.</p>
+    </div>
+
+    <div class="section-label">Static &amp; Routing</div>
+    <div class="grid">
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:var(--blue-bg);color:var(--blue)">&#128196;</div>
+          <div><div class="card-title">Static Files</div><div class="card-sub">GET · direct file serve</div></div>
+        </div>
+        <a class="row" href="/" target="_blank">
+          <span class="row-path">GET /</span><span class="badge b2">200</span>
+        </a>
+        <a class="row" href="/empty.html" target="_blank">
+          <span class="row-path">GET /empty.html</span><span class="badge b2">200</span>
+        </a>
+        <a class="row" href="/static/style.css" target="_blank">
+          <span class="row-path">GET /static/style.css</span><span class="badge b2">200</span>
+        </a>
+        <a class="row" href="/doesnotexist.html" target="_blank">
+          <span class="row-path">GET /doesnotexist.html</span><span class="badge b4">404</span>
+        </a>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:rgba(63,185,80,.1);color:var(--green)">&#128193;</div>
+          <div><div class="card-title">Autoindex</div><div class="card-sub">Directory listing</div></div>
+        </div>
+        <a class="row" href="/browse/" target="_blank">
+          <span class="row-path">GET /browse/</span><span class="badge b2">200</span>
+        </a>
+        <a class="row" href="/upload/" target="_blank">
+          <span class="row-path">GET /upload/</span><span class="badge b2">200</span>
+        </a>
+        <a class="row" href="/cgi-bin/" target="_blank">
+          <span class="row-path">GET /cgi-bin/</span><span class="badge b2">200</span>
+        </a>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:rgba(210,153,34,.1);color:var(--yellow)">&#8617;</div>
+          <div><div class="card-title">Redirect</div><div class="card-sub">301 permanent + multi-port</div></div>
+        </div>
+        <a class="row" href="/old/" target="_blank">
+          <span class="row-path">GET /old/ → 301 /</span><span class="badge b3">301</span>
+        </a>
+        <a class="row" href="http://localhost:8081/" target="_blank">
+          <span class="row-path">localhost:8081 (site1.local)</span><span class="badge bb">8081</span>
+        </a>
+        <a class="row" href="http://localhost:8082/" target="_blank">
+          <span class="row-path">localhost:8082 (stress config)</span><span class="badge bb">8082</span>
+        </a>
+      </div>
+
+    </div>
+
+    <div class="section-label">Upload &amp; Delete</div>
+    <div class="grid">
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:var(--blue-bg);color:var(--blue)">&#8679;</div>
+          <div><div class="card-title">Upload</div><div class="card-sub">POST · multipart &amp; direct</div></div>
+        </div>
+        <a class="row" href="/upload.html" target="_blank">
+          <span class="row-path">POST /upload/ → 201</span><span class="badge b2">201</span>
+        </a>
+        <a class="row" href="/upload.html" target="_blank">
+          <span class="row-path">POST large body → 413</span><span class="badge b4">413</span>
+        </a>
+        <a class="row" href="/multipart-form.html" target="_blank">
+          <span class="row-path">Multipart form (PHP CGI)</span><span class="badge bb">form</span>
+        </a>
+      </div>
+
+    </div>
+
+    <div class="section-label">CGI</div>
+    <div class="grid">
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:rgba(139,68,220,.12);color:#a78bfa)">&#128024;</div>
+          <div><div class="card-title">PHP CGI</div><div class="card-sub">/cgi-bin/*.php · php-cgi</div></div>
+        </div>
+        <a class="row" href="/cgi-bin/hello.php?name=evaluator" target="_blank">
+          <span class="row-path">hello.php?name=evaluator</span><span class="badge b2">200</span>
+        </a>
+        <a class="row" href="/cgi-bin/calculator.php?a=10&b=5&op=add" target="_blank">
+          <span class="row-path">calculator.php?a=10&amp;b=5&amp;op=add</span><span class="badge b2">200</span>
+        </a>
+        <a class="row" href="/cgi-bin/session.php?name=eval" target="_blank">
+          <span class="row-path">session.php?name=eval</span><span class="badge b2">200</span>
+        </a>
+        <a class="row" href="/cgi-bin/crash.php" target="_blank">
+          <span class="row-path">crash.php → 502</span><span class="badge b4">502</span>
+        </a>
+        <a class="row" href="/cgi-bin/infinite.php" target="_blank">
+          <span class="row-path">infinite.php → 504 timeout</span><span class="badge b4">504</span>
+        </a>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:rgba(59,130,246,.1);color:#60a5fa">&#128013;</div>
+          <div><div class="card-title">Python CGI</div><div class="card-sub">/cgi-bin/py/*.py · python3</div></div>
+        </div>
+        <a class="row" href="/cgi-bin/py/hello.py?lang=python" target="_blank">
+          <span class="row-path">hello.py?lang=python</span><span class="badge b2">200</span>
+        </a>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:rgba(249,115,22,.1);color:var(--orange)">&#127850;</div>
+          <div><div class="card-title">Cookies &amp; Sessions</div><div class="card-sub">Set-Cookie / read Cookie header</div></div>
+        </div>
+        <a class="row" href="/cgi-bin/session.php?name=youssef" target="_blank">
+          <span class="row-path">First visit → Set-Cookie</span><span class="badge b2">200</span>
+        </a>
+        <a class="row" href="/cgi-bin/session.php?name=mehdi" target="_blank">
+          <span class="row-path">Second visit → reads cookie</span><span class="badge bb">demo</span>
+        </a>
+      </div>
+
+    </div>
+
+    <div class="section-label">Error Pages</div>
+    <div class="grid">
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:var(--orange-bg);color:var(--orange)">&#9888;</div>
+          <div><div class="card-title">4xx Client Errors</div><div class="card-sub">Custom error pages from config</div></div>
+        </div>
+        <a class="row" href="/errors/400.html" target="_blank">
+          <span class="row-path">400 Bad Request</span><span class="badge b4o">400</span>
+        </a>
+        <a class="row" href="/errors/403.html" target="_blank">
+          <span class="row-path">403 Forbidden</span><span class="badge b4o">403</span>
+        </a>
+        <a class="row" href="/errors/404.html" target="_blank">
+          <span class="row-path">404 Not Found</span><span class="badge b4o">404</span>
+        </a>
+        <a class="row" href="/errors/405.html" target="_blank">
+          <span class="row-path">405 Method Not Allowed</span><span class="badge b4o">405</span>
+        </a>
+        <a class="row" href="/errors/408.html" target="_blank">
+          <span class="row-path">408 Request Timeout</span><span class="badge b4o">408</span>
+        </a>
+        <a class="row" href="/errors/411.html" target="_blank">
+          <span class="row-path">411 Length Required</span><span class="badge b4o">411</span>
+        </a>
+        <a class="row" href="/errors/413.html" target="_blank">
+          <span class="row-path">413 Payload Too Large</span><span class="badge b4o">413</span>
+        </a>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:var(--red-bg);color:var(--red)">&#128308;</div>
+          <div><div class="card-title">5xx Server Errors</div><div class="card-sub">Custom error pages from config</div></div>
+        </div>
+        <a class="row" href="/errors/500.html" target="_blank">
+          <span class="row-path">500 Internal Server Error</span><span class="badge b4">500</span>
+        </a>
+        <a class="row" href="/errors/501.html" target="_blank">
+          <span class="row-path">501 Not Implemented</span><span class="badge b4">501</span>
+        </a>
+        <a class="row" href="/errors/505.html" target="_blank">
+          <span class="row-path">505 HTTP Version Not Supported</span><span class="badge b4">505</span>
+        </a>
+      </div>
+
+    </div>
+
+    <div class="tip">
+      <span class="tip-icon">&#128161;</span>
+      <span>Open <strong>DevTools → Network tab</strong> to inspect request/response headers on any link above. Use <code>curl -v</code> for raw wire inspection. Stress test: <code>siege -b -c 10 -t 15S http://localhost:8080/empty.html</code></span>
+    </div>
+  </main>
+
+</body>
+</html>

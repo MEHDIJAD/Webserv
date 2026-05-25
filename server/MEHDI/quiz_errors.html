@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>HTTP Error Code Quiz — webserv</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #1e1e2e;
+    color: #cdd6f4;
+    font-family: monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  h1 {
+    font-size: 18px;
+    color: #89b4fa;
+    margin-bottom: 6px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  /* ── top bar ── */
+  #topbar {
+    display: flex;
+    gap: 30px;
+    margin-bottom: 24px;
+    font-size: 13px;
+    color: #6c7086;
+  }
+  #topbar span { color: #cdd6f4; font-weight: bold; }
+  #streak-box { color: #fab387; }
+  #streak-box span { color: #fab387; }
+
+  /* ── card ── */
+  #card {
+    background: #181825;
+    border: 1px solid #313244;
+    border-radius: 12px;
+    padding: 36px 40px;
+    width: 100%;
+    max-width: 680px;
+    text-align: center;
+  }
+
+  #question-type {
+    font-size: 11px;
+    color: #6c7086;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 18px;
+  }
+
+  #question {
+    font-size: 15px;
+    color: #cdd6f4;
+    line-height: 1.6;
+    margin-bottom: 10px;
+    min-height: 60px;
+  }
+
+  #code-display {
+    font-size: 64px;
+    font-weight: bold;
+    color: #89b4fa;
+    margin: 10px 0 8px;
+    letter-spacing: 4px;
+  }
+
+  #trigger-display {
+    font-size: 13px;
+    color: #a6adc8;
+    background: #313244;
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-bottom: 4px;
+    line-height: 1.5;
+  }
+
+  #who-sets {
+    font-size: 11px;
+    color: #6c7086;
+    margin-bottom: 28px;
+  }
+
+  /* ── options ── */
+  #options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 10px;
+  }
+
+  .opt {
+    background: #313244;
+    border: 2px solid #45475a;
+    border-radius: 8px;
+    padding: 14px 16px;
+    cursor: pointer;
+    text-align: left;
+    font-family: monospace;
+    font-size: 13px;
+    color: #cdd6f4;
+    transition: border-color 0.15s, background 0.15s;
+    line-height: 1.4;
+  }
+  .opt:hover:not(.locked) {
+    border-color: #89b4fa;
+    background: #3a3c54;
+  }
+  .opt .label {
+    color: #6c7086;
+    font-size: 11px;
+    display: block;
+    margin-bottom: 3px;
+  }
+  .opt.correct {
+    background: #1e3a2f;
+    border-color: #a6e3a1;
+    color: #a6e3a1;
+  }
+  .opt.correct .label { color: #a6e3a1; }
+  .opt.wrong {
+    background: #3a1e1e;
+    border-color: #f38ba8;
+    color: #f38ba8;
+  }
+  .opt.wrong .label { color: #f38ba8; }
+  .opt.reveal {
+    background: #1e3a2f;
+    border-color: #a6e3a1;
+    color: #a6e3a1;
+  }
+  .opt.reveal .label { color: #a6e3a1; }
+  .opt.locked { cursor: default; }
+
+  /* ── feedback ── */
+  #feedback {
+    margin-top: 22px;
+    font-size: 14px;
+    min-height: 20px;
+    transition: opacity 0.2s;
+  }
+  #feedback.correct { color: #a6e3a1; }
+  #feedback.wrong   { color: #f38ba8; }
+
+  /* ── next bar ── */
+  #nextbar {
+    margin-top: 18px;
+    height: 4px;
+    background: #313244;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  #nextprogress {
+    height: 100%;
+    width: 0%;
+    background: #89b4fa;
+    transition: width linear;
+  }
+
+  /* ── score history ── */
+  #history {
+    display: flex;
+    gap: 4px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 680px;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #313244;
+  }
+  .dot.ok  { background: #a6e3a1; }
+  .dot.bad { background: #f38ba8; }
+
+  /* ── module tag ── */
+  #module-tag {
+    font-size: 11px;
+    color: #6c7086;
+    margin-top: 16px;
+    letter-spacing: 1px;
+  }
+  #module-tag span { color: #cba6f7; }
+</style>
+</head>
+<body>
+
+<h1>HTTP Status Code Quiz</h1>
+
+<div id="topbar">
+  <div>Score: <span id="score">0</span> / <span id="total">0</span></div>
+  <div id="streak-box">Streak: <span id="streak">0</span> 🔥</div>
+  <div>Best: <span id="best">0</span></div>
+</div>
+
+<div id="card">
+  <div id="question-type">—</div>
+  <div id="question"></div>
+  <div id="code-display" style="display:none"></div>
+  <div id="trigger-display" style="display:none"></div>
+  <div id="who-sets" style="display:none"></div>
+  <div id="options"></div>
+  <div id="feedback"></div>
+  <div id="nextbar"><div id="nextprogress"></div></div>
+</div>
+
+<div id="history"></div>
+<div id="module-tag">module: <span id="module-name">—</span></div>
+
+<script>
+const codes = [
+  {
+    code: "200", text: "OK",
+    trigger: "GET file found and served from disk",
+    who: "Executor → serveStatic()"
+  },
+  {
+    code: "201", text: "Created",
+    trigger: "POST upload succeeded — file written to upload_store",
+    who: "Executor → handleUpload()"
+  },
+  {
+    code: "204", text: "No Content",
+    trigger: "DELETE succeeded — file removed, no body returned",
+    who: "Executor → handleDelete()"
+  },
+  {
+    code: "301", text: "Moved Permanently",
+    trigger: "return 301 /url in config location block",
+    who: "Router → buildRedirect()"
+  },
+  {
+    code: "302", text: "Found",
+    trigger: "return 302 /url in config — temporary redirect",
+    who: "Router → buildRedirect()"
+  },
+  {
+    code: "400", text: "Bad Request",
+    trigger: "Malformed request line, missing Host header, duplicate Content-Length, missing colon in header, space before colon, empty header key",
+    who: "HttpParser → setError(400)"
+  },
+  {
+    code: "403", text: "Forbidden",
+    trigger: "File exists but access() check fails — no read permission",
+    who: "Executor → serveStatic() / Router"
+  },
+  {
+    code: "404", text: "Not Found",
+    trigger: "File not on disk — access(F_OK) fails",
+    who: "Executor → serveStatic() / Router"
+  },
+  {
+    code: "405", text: "Method Not Allowed",
+    trigger: "Method not listed in location's methods directive",
+    who: "Router → matchLocation()"
+  },
+  {
+    code: "411", text: "Length Required",
+    trigger: "POST with no Content-Length AND no Transfer-Encoding",
+    who: "HttpParser → parseBody()"
+  },
+  {
+    code: "413", text: "Content Too Large",
+    trigger: "Body exceeds client_max_body_size — checked in CL path and unchunkBody()",
+    who: "HttpParser → parseBody() / unchunkBody()"
+  },
+  {
+    code: "414", text: "URI Too Long",
+    trigger: "URI longer than MAX_URI_LENGTH",
+    who: "HttpParser → parseRequestLine()"
+  },
+  {
+    code: "500", text: "Internal Server Error",
+    trigger: "stat() failed on file, fork() failed, CGI binary not executable",
+    who: "Executor → serveStatic() / runCgi()"
+  },
+  {
+    code: "501", text: "Not Implemented",
+    trigger: "Method is not GET, POST, or DELETE",
+    who: "HttpParser → parseRequestLine()"
+  },
+  {
+    code: "502", text: "Bad Gateway",
+    trigger: "CGI exited with non-zero status, killed by signal, or empty output",
+    who: "Executor → buildCgiError(502)"
+  },
+  {
+    code: "504", text: "Gateway Timeout",
+    trigger: "CGI exceeded CGI_TIMEOUT_SEC (5 seconds) — SIGKILL sent",
+    who: "Server → checkCgiTimeouts()"
+  },
+  {
+    code: "505", text: "HTTP Version Not Supported",
+    trigger: "Version is not HTTP/1.1",
+    who: "HttpParser → parseRequestLine()"
+  }
+];
+
+// question types
+// 0 → show CODE → pick TEXT
+// 1 → show CODE → pick TRIGGER
+// 2 → show TRIGGER → pick CODE
+
+let score = 0, total = 0, streak = 0, best = 0;
+let locked = false;
+let currentAnswer = null;
+let currentType = 0;
+let currentItem = null;
+let advanceTimer = null;
+
+function rand(n) { return Math.floor(Math.random() * n); }
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = rand(i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function pick4(correct, all, keyFn) {
+  const others = all.filter(x => keyFn(x) !== keyFn(correct));
+  const wrong = shuffle(others).slice(0, 3);
+  return shuffle([correct, ...wrong]);
+}
+
+function nextQuestion() {
+  locked = false;
+  clearTimeout(advanceTimer);
+
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = '';
+  document.getElementById('nextprogress').style.transition = 'none';
+  document.getElementById('nextprogress').style.width = '0%';
+
+  currentType = rand(3);
+  currentItem = codes[rand(codes.length)];
+
+  const qtype = document.getElementById('question-type');
+  const question = document.getElementById('question');
+  const codeDisplay = document.getElementById('code-display');
+  const triggerDisplay = document.getElementById('trigger-display');
+  const whoSets = document.getElementById('who-sets');
+  const optionsDiv = document.getElementById('options');
+  const moduleTag = document.getElementById('module-name');
+
+  // reset visibility
+  codeDisplay.style.display = 'none';
+  triggerDisplay.style.display = 'none';
+  whoSets.style.display = 'none';
+
+  let options = [];
+
+  if (currentType === 0) {
+    // show code → pick text meaning
+    qtype.textContent = 'what does this code mean?';
+    question.textContent = '';
+    codeDisplay.style.display = 'block';
+    codeDisplay.textContent = currentItem.code;
+    currentAnswer = currentItem.text;
+    options = pick4(currentItem, codes, x => x.text);
+    optionsDiv.innerHTML = options.map((o, i) =>
+      `<button class="opt" data-val="${o.text}">
+        <span class="label">${String.fromCharCode(65+i)}</span>
+        ${o.text}
+      </button>`
+    ).join('');
+    moduleTag.textContent = currentItem.who;
+
+  } else if (currentType === 1) {
+    // show code → pick trigger
+    qtype.textContent = 'what triggers this code?';
+    question.textContent = '';
+    codeDisplay.style.display = 'block';
+    codeDisplay.textContent = currentItem.code;
+    currentAnswer = currentItem.trigger;
+    options = pick4(currentItem, codes, x => x.trigger);
+    optionsDiv.innerHTML = options.map((o, i) =>
+      `<button class="opt" data-val="${o.trigger}">
+        <span class="label">${String.fromCharCode(65+i)}</span>
+        ${o.trigger}
+      </button>`
+    ).join('');
+    moduleTag.textContent = currentItem.who;
+
+  } else {
+    // show trigger → pick code
+    qtype.textContent = 'which status code does this describe?';
+    question.textContent = '';
+    triggerDisplay.style.display = 'block';
+    triggerDisplay.textContent = currentItem.trigger;
+    whoSets.style.display = 'block';
+    whoSets.textContent = currentItem.who;
+    codeDisplay.style.display = 'none';
+    currentAnswer = currentItem.code;
+    options = pick4(currentItem, codes, x => x.code);
+    optionsDiv.innerHTML = options.map((o, i) =>
+      `<button class="opt" data-val="${o.code}">
+        <span class="label">${String.fromCharCode(65+i)}</span>
+        ${o.code} — ${o.text}
+      </button>`
+    ).join('');
+    moduleTag.textContent = '?';
+  }
+
+  // attach click handlers
+  document.querySelectorAll('.opt').forEach(btn => {
+    btn.addEventListener('click', () => answer(btn));
+  });
+}
+
+function answer(btn) {
+  if (locked) return;
+  locked = true;
+  total++;
+
+  const chosen = btn.dataset.val;
+  const correct = chosen === currentAnswer;
+
+  // mark all buttons
+  document.querySelectorAll('.opt').forEach(b => {
+    b.classList.add('locked');
+    if (b.dataset.val === currentAnswer) b.classList.add('reveal');
+  });
+
+  const fb = document.getElementById('feedback');
+
+  if (correct) {
+    btn.classList.remove('reveal');
+    btn.classList.add('correct');
+    score++;
+    streak++;
+    if (streak > best) best = streak;
+    fb.textContent = '✓ correct';
+    fb.className = 'correct';
+  } else {
+    btn.classList.add('wrong');
+    streak = 0;
+    fb.textContent = '✗ wrong — correct answer highlighted above';
+    fb.className = 'wrong';
+  }
+
+  // update counters
+  document.getElementById('score').textContent = score;
+  document.getElementById('total').textContent = total;
+  document.getElementById('streak').textContent = streak;
+  document.getElementById('best').textContent = best;
+
+  // add dot to history
+  const history = document.getElementById('history');
+  const dot = document.createElement('div');
+  dot.className = 'dot ' + (correct ? 'ok' : 'bad');
+  history.appendChild(dot);
+  if (history.children.length > 60) history.removeChild(history.firstChild);
+
+  // progress bar then advance
+  const delay = correct ? 1200 : 2000;
+  const prog = document.getElementById('nextprogress');
+  prog.style.transition = `width ${delay}ms linear`;
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => { prog.style.width = '100%'; });
+  });
+
+  advanceTimer = setTimeout(nextQuestion, delay);
+}
+
+// start
+nextQuestion();
+</script>
+</body>
+</html>

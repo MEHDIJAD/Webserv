@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Webserv — Concepts &amp; Protocols</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:#0e0f11; --bg2:#161719; --bg3:#1e2024;
+  --border:#2a2d33; --border2:#363a42;
+  --text:#e8eaed; --text2:#9aa0ab; --text3:#5c6370;
+  --teal:#0d9e75; --teal-bg:#0a2e23; --teal-border:#0f6e52;
+  --purple:#7c6ff7; --purple-bg:#1a1740; --purple-border:#4a44b0;
+  --green:#4caf76; --green-bg:#0d2418; --green-border:#276642;
+  --blue:#4a9eed; --blue-bg:#0d1f35; --blue-border:#1e5080;
+  --coral:#e05c3a; --coral-bg:#2e1610; --coral-border:#8a3520;
+  --yellow:#d9a832; --yellow-bg:#2a2010; --yellow-border:#7a5a10;
+  --mono:'JetBrains Mono',monospace; --sans:'DM Sans',sans-serif;
+}
+
+body {
+  background: var(--bg);
+  font-family: var(--sans);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 56px 24px 80px;
+}
+
+/* ── TOP NAV ── */
+.topnav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 9999;
+  background: rgba(14,15,17,0.92); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 0;
+  height: 44px; padding: 0 16px; font-family: var(--mono);
+}
+.topnav-home {
+  display: flex; align-items: center; gap: 8px;
+  color: var(--teal); font-size: 11px; font-weight: 600;
+  text-decoration: none; padding: 0 14px 0 0;
+  border-right: 1px solid var(--border); margin-right: 14px; height: 44px;
+  transition: color 0.15s;
+}
+.topnav-home:hover { color: var(--green); }
+.topnav-title { color: var(--text2); font-size: 11px; flex: 1; }
+.topnav-progress { display: flex; align-items: center; gap: 8px; margin: 0 14px; }
+.topnav-track { width: 80px; height: 4px; background: var(--bg3); border-radius: 2px; }
+.topnav-fill  { height: 100%; border-radius: 2px; background: var(--teal); transition: width 0.4s; }
+.topnav-txt   { color: var(--text3); font-size: 10px; white-space: nowrap; }
+.topnav-badge {
+  background: var(--teal-bg); border: 1px solid var(--teal-border);
+  color: var(--teal); font-size: 9px; font-weight: 700; letter-spacing: 1px;
+  padding: 3px 9px; border-radius: 4px; text-transform: uppercase;
+}
+
+/* ── HEADER ── */
+header { text-align: center; margin-bottom: 64px; margin-top: 44px; }
+header .eyebrow {
+  font-family: var(--mono); font-size: 11px; font-weight: 500;
+  letter-spacing: 3px; text-transform: uppercase; color: var(--text3);
+  margin-bottom: 14px;
+}
+header h1 {
+  font-family: var(--mono); font-size: 32px; font-weight: 700;
+  color: var(--text); letter-spacing: -1px; margin-bottom: 12px;
+}
+header h1 span { color: var(--teal); }
+header p {
+  font-family: var(--mono); font-size: 12px; color: var(--text3);
+  line-height: 1.9; max-width: 520px; margin: 0 auto;
+}
+
+/* ── PROGRESS BAR ── */
+.progress-bar {
+  max-width: 720px; margin: 0 auto 64px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 20px 28px;
+  display: flex; align-items: center; gap: 24px;
+}
+.pb-label { font-family: var(--mono); font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text3); flex-shrink: 0; }
+.pb-track { flex: 1; height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+.pb-fill  { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--teal), var(--green)); width: 0%; transition: width 0.6s ease; }
+.pb-count { font-family: var(--mono); font-size: 11px; color: var(--text2); flex-shrink: 0; }
+
+/* ── READING ORDER HINT ── */
+.order-hint {
+  max-width: 900px; margin: 0 auto 36px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-left: 3px solid var(--teal); border-radius: 0 8px 8px 0;
+  padding: 14px 20px;
+  font-family: var(--mono); font-size: 11px; color: var(--text2); line-height: 1.8;
+}
+.order-hint strong { color: var(--teal); }
+
+/* ── SECTION ── */
+.section { max-width: 900px; margin: 0 auto 52px; }
+.section-header { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+.section-num {
+  font-family: var(--mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 2px; background: var(--bg3); border: 1px solid var(--border2);
+  color: var(--text3); padding: 4px 9px; border-radius: 5px;
+}
+.section-title { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--text); }
+.section-line  { flex: 1; height: 1px; background: var(--border); }
+.section-desc  { font-family: var(--mono); font-size: 11px; color: var(--text3); margin-bottom: 18px; line-height: 1.7; }
+
+/* ── CARD GRID ── */
+.card-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+
+.card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 20px 22px;
+  cursor: pointer; text-decoration: none; color: inherit;
+  display: block; position: relative; overflow: hidden;
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+.card::before { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity 0.15s; }
+.card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+.card:hover::before { opacity: 1; }
+
+.card.teal   { border-color: var(--border); }
+.card.teal:hover   { border-color: var(--teal-border); }
+.card.teal::before { background: radial-gradient(ellipse at top left, rgba(13,158,117,0.07), transparent 60%); }
+
+.card.blue   { border-color: var(--border); }
+.card.blue:hover   { border-color: var(--blue-border); }
+.card.blue::before { background: radial-gradient(ellipse at top left, rgba(74,158,237,0.07), transparent 60%); }
+
+.card.coral  { border-color: var(--border); }
+.card.coral:hover  { border-color: var(--coral-border); }
+.card.coral::before { background: radial-gradient(ellipse at top left, rgba(224,92,58,0.07), transparent 60%); }
+
+.card-icon   { font-size: 20px; margin-bottom: 12px; display: block; }
+.card-title  { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; line-height: 1.4; }
+.card-sub    { font-family: var(--mono); font-size: 10px; color: var(--text3); margin-bottom: 10px; letter-spacing: 0.3px; }
+.card-desc   { font-family: var(--mono); font-size: 11px; color: var(--text2); line-height: 1.7; }
+
+.card-badge {
+  display: inline-block; margin-top: 12px; padding: 3px 8px;
+  border-radius: 4px; font-family: var(--mono); font-size: 9px;
+  font-weight: 600; letter-spacing: 0.5px; border: 1px solid;
+}
+.card.teal  .card-badge { background: var(--teal-bg);  border-color: var(--teal-border);  color: var(--teal); }
+.card.blue  .card-badge { background: var(--blue-bg);  border-color: var(--blue-border);  color: var(--blue); }
+.card.coral .card-badge { background: var(--coral-bg); border-color: var(--coral-border); color: var(--coral); }
+
+.card-arrow {
+  position: absolute; top: 20px; right: 20px;
+  font-size: 14px; color: var(--text3);
+  transition: transform 0.15s, color 0.15s;
+}
+.card:hover .card-arrow { transform: translate(2px, -2px); }
+.card.teal:hover  .card-arrow { color: var(--teal); }
+.card.blue:hover  .card-arrow { color: var(--blue); }
+.card.coral:hover .card-arrow { color: var(--coral); }
+
+.card.visited { border-color: var(--border2) !important; }
+.card.visited .card-title { color: var(--text2); }
+.card.visited .card-badge::before { content: '✓ '; }
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+.section { animation: fadeUp 0.4s ease both; }
+.section:nth-child(1){animation-delay:.05s}
+.section:nth-child(2){animation-delay:.10s}
+.section:nth-child(3){animation-delay:.15s}
+.section:nth-child(4){animation-delay:.20s}
+</style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<nav class="topnav">
+  <a class="topnav-home" href="index.html">⌂ Hub</a>
+  <span class="topnav-title">Concepts &amp; Protocols</span>
+  <div class="topnav-progress">
+    <div class="topnav-track"><div class="topnav-fill" id="nav-fill" style="width:0%"></div></div>
+    <span class="topnav-txt" id="nav-txt">0/12</span>
+  </div>
+  <span class="topnav-badge">Part 1</span>
+</nav>
+
+<header>
+  <div class="eyebrow">Webserv · 42 School · Part 1 of 2</div>
+  <h1>Concepts &amp; <span>Protocols</span></h1>
+  <p>Understand the theory before writing a single line of C++.<br>
+  Start with Foundation, then Architecture, then Config.</p>
+</header>
+
+<div class="progress-bar">
+  <span class="pb-label">Progress</span>
+  <div class="pb-track"><div class="pb-fill" id="pb-fill"></div></div>
+  <span class="pb-count" id="pb-count">0 / 12 read</span>
+</div>
+
+<div class="order-hint">
+  <strong>Suggested reading order:</strong>
+  TCP → HTTP → HTTPS → Filesystem → HTTP Anatomy → Cookies → Overview → Lifecycle → Nginx Process → Nginx Config → Config Explorer → Simulator.
+</div>
+
+<!-- ── SECTION 1: FOUNDATION ── -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">01</span>
+    <span class="section-title">Foundation — Protocols &amp; OS</span>
+    <div class="section-line"></div>
+  </div>
+  <div class="section-desc">Before touching any C++: understand the layers your server sits on. TCP delivers bytes. HTTP defines what those bytes mean. HTTPS adds encryption on top. Linux makes sockets "just files".</div>
+  <div class="card-grid">
+
+    <a class="card teal" href="tcp.html" data-key="tcp.html">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">🔌</span>
+      <div class="card-title">TCP Connection</div>
+      <div class="card-sub">tcp.html</div>
+      <div class="card-desc">The 3-way handshake. How a socket is born. What SYN, SYN-ACK, ACK mean. Why accept() never writes a packet — the kernel already did it.</div>
+      <span class="card-badge">Start here</span>
+    </a>
+
+    <a class="card teal" href="http.html" data-key="http.html">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">📨</span>
+      <div class="card-title">HTTP/1.1 Protocol</div>
+      <div class="card-sub">http.html</div>
+      <div class="card-desc">The exact byte format of a request and response. Methods, status codes, headers, the \r\n\r\n boundary, chunked encoding, keep-alive.</div>
+      <span class="card-badge">Mehdi's bible</span>
+    </a>
+
+    <a class="card teal" href="https.html" data-key="https.html">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">🔒</span>
+      <div class="card-title">HTTPS &amp; TLS</div>
+      <div class="card-sub">https.html</div>
+      <div class="card-desc">Full TLS handshake flow. Where encryption starts and ends. Why your webserv sits behind TLS termination. Asymmetric vs symmetric crypto.</div>
+      <span class="card-badge">Conceptual</span>
+    </a>
+
+    <a class="card teal" href="filesystem.html" data-key="filesystem.html">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">🗂️</span>
+      <div class="card-title">Linux File System</div>
+      <div class="card-sub">filesystem.html</div>
+      <div class="card-desc">"Everything is a file." Sockets, pipes, and disk files are all integers (FDs). Why one read() syscall works on all of them.</div>
+      <span class="card-badge">OS foundation</span>
+    </a>
+
+    <a class="card teal" href="http_request_anatomy.html" data-key="http_request_anatomy.html">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">🔬</span>
+      <div class="card-title">HTTP Request Anatomy</div>
+      <div class="card-sub">http_request_anatomy.html</div>
+      <div class="card-desc">Byte-by-byte breakdown of an HTTP/1.1 request. Header parsing, body boundaries, and what your parser must handle exactly.</div>
+      <span class="card-badge">Parser guide</span>
+    </a>
+
+    <a class="card teal" href="cookies.html" data-key="cookies.html">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">🎫</span>
+      <div class="card-title">HTTP Cookies</div>
+      <div class="card-sub">cookies.html</div>
+      <div class="card-desc">How servers remember stateless clients. Set-Cookie → browser stores → Cookie header echoed back. Wire format, attributes, and the CGI forwarding angle.</div>
+      <span class="card-badge">HTTP state</span>
+    </a>
+
+  </div>
+</div>
+
+<!-- ── SECTION 2: ARCHITECTURE ── -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">02</span>
+    <span class="section-title">Architecture — How the Server is Built</span>
+    <div class="section-line"></div>
+  </div>
+  <div class="section-desc">The big picture. How a non-blocking server handles 100 clients in one thread. The lifecycle from startup to shutdown. How Nginx does it — because you are building a mini-Nginx.</div>
+  <div class="card-grid">
+
+    <a class="card blue" href="overview.html" data-key="overview.html">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">🗺️</span>
+      <div class="card-title">Server Overview</div>
+      <div class="card-sub">overview.html</div>
+      <div class="card-desc">How a non-blocking HTTP server works — plain English. Click any node for a deep explanation. From startup to infinite event loop.</div>
+      <span class="card-badge">Everyone</span>
+    </a>
+
+    <a class="card blue" href="lifecycle.html" data-key="lifecycle.html">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">♻️</span>
+      <div class="card-title">Server Lifecycle</div>
+      <div class="card-sub">lifecycle.html</div>
+      <div class="card-desc">Full A-to-Z lifecycle: parse config → bind sockets → poll loop → accept → recv → parse → route → execute → send → keep-alive or close.</div>
+      <span class="card-badge">Everyone</span>
+    </a>
+
+    <a class="card blue" href="nginx-process.html" data-key="nginx-process.html">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">⚙️</span>
+      <div class="card-title">Nginx Request Flow</div>
+      <div class="card-sub">nginx-process.html</div>
+      <div class="card-desc">How Nginx processes a request internally. The behavior you're emulating — location matching, upstream proxy, response assembly.</div>
+      <span class="card-badge">Youssef's ref</span>
+    </a>
+
+    <a class="card blue" href="nginx-structs.html" data-key="nginx-structs.html">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">🏛️</span>
+      <div class="card-title">Nginx Config Hierarchy</div>
+      <div class="card-sub">nginx-structs.html</div>
+      <div class="card-desc">The context hierarchy: main → events → http → server → location. How directives inherit from parent blocks. Ground truth for config parser.</div>
+      <span class="card-badge">Mehdi + Youssef</span>
+    </a>
+
+  </div>
+</div>
+
+<!-- ── SECTION 3: CONFIG & TOOLS ── -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">03</span>
+    <span class="section-title">Config &amp; Tools</span>
+    <div class="section-line"></div>
+  </div>
+  <div class="section-desc">The nginx-style config format you're parsing, and an interactive simulator to build and visualize HTTP requests before writing a single line of C++.</div>
+  <div class="card-grid">
+
+    <a class="card coral" href="config.html" data-key="config.html">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">📄</span>
+      <div class="card-title">Config File Explorer</div>
+      <div class="card-sub">config.html</div>
+      <div class="card-desc">Interactive breakdown of webserv.conf. Every directive explained: listen, server_name, error_page, client_max_body_size, location blocks, cgi_ext, upload_store.</div>
+      <span class="card-badge">Mehdi — Config</span>
+    </a>
+
+    <a class="card coral" href="simulator.html" data-key="simulator.html">
+      <span class="card-arrow">↗</span>
+      <span class="card-icon">🧪</span>
+      <div class="card-title">HTTP Request Simulator</div>
+      <div class="card-sub">simulator.html</div>
+      <div class="card-desc">Build an HTTP/1.1 request step by step and see the exact raw bytes — including headers, body, and chunked encoding — before implementing the parser.</div>
+      <span class="card-badge">Test tool</span>
+    </a>
+
+  </div>
+</div>
+
+<script>
+const KEY = 'webserv_visited';
+const PAGES = [
+  'tcp.html','http.html','https.html','filesystem.html','http_request_anatomy.html',
+  'overview.html','lifecycle.html','nginx-process.html','nginx-structs.html',
+  'config.html','simulator.html'
+];
+const TOTAL = PAGES.length;
+
+function getV() { try { return JSON.parse(localStorage.getItem(KEY)||'{}'); } catch(e) { return {}; } }
+
+function applyVisited() {
+  const v = getV();
+  document.querySelectorAll('.card[data-key]').forEach(c => {
+    if (v[c.dataset.key]) c.classList.add('visited');
+  });
+}
+
+function updateProgress() {
+  const v = getV();
+  const count = PAGES.filter(k => v[k]).length;
+  const pct   = Math.min(100, Math.round(count / TOTAL * 100));
+  document.getElementById('pb-fill').style.width  = pct + '%';
+  document.getElementById('pb-count').textContent = count + ' / ' + TOTAL + ' read';
+  document.getElementById('nav-fill').style.width = pct + '%';
+  document.getElementById('nav-txt').textContent  = count + '/' + TOTAL;
+}
+
+document.querySelectorAll('.card[data-key]').forEach(c => {
+  c.addEventListener('click', function() {
+    const v = getV(); v[this.dataset.key] = true;
+    localStorage.setItem(KEY, JSON.stringify(v));
+  });
+});
+
+applyVisited();
+updateProgress();
+</script>
+</body>
+</html>
