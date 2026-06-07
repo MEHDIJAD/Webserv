@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>webserv — epoll Flow</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0d1117;
+    color: #e6edf3;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 13px;
+    padding: 40px 20px;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 18px;
+    color: #79c0ff;
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+  }
+
+  .subtitle {
+    text-align: center;
+    color: #8b949e;
+    font-size: 12px;
+    margin-bottom: 40px;
+  }
+
+  /* ── Legend ───────────────────────────────────────────── */
+  .legend {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    margin-bottom: 40px;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #8b949e;
+  }
+  .legend-dot {
+    width: 12px; height: 12px;
+    border-radius: 3px;
+  }
+
+  /* ── Grid ─────────────────────────────────────────────── */
+  .grid {
+    display: grid;
+    grid-template-columns: 200px 1fr 1fr 1fr 1fr;
+    gap: 0;
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+
+  /* Column headers */
+  .col-header {
+    text-align: center;
+    padding: 10px 6px;
+    font-size: 12px;
+    font-weight: bold;
+    border-bottom: 1px solid #30363d;
+    border-right: 1px solid #21262d;
+    background: #161b22;
+  }
+  .col-header.server  { color: #79c0ff; }
+  .col-header.c1      { color: #56d364; }
+  .col-header.c2      { color: #f78166; }
+  .col-header.c3      { color: #d2a8ff; }
+  .col-header.epoll   { color: #e3b341; }
+
+  /* Rows */
+  .row {
+    display: contents;
+  }
+
+  .cell {
+    padding: 6px 8px;
+    border-bottom: 1px solid #21262d;
+    border-right: 1px solid #21262d;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  /* Label column */
+  .cell.label {
+    justify-content: flex-start;
+    color: #8b949e;
+    font-size: 10px;
+    font-style: italic;
+    background: #0d1117;
+    border-right: 2px solid #30363d;
+  }
+
+  /* ── Cell types ───────────────────────────────────────── */
+  .fn {
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-weight: bold;
+    width: 100%;
+    text-align: center;
+  }
+
+  .fn-setup    { background: #1f2d4a; color: #79c0ff; border: 1px solid #2d4a7a; }
+  .fn-epoll    { background: #2d2208; color: #e3b341; border: 1px solid #5a4010; }
+  .fn-accept   { background: #0f2a1a; color: #56d364; border: 1px solid #1a5c30; }
+  .fn-recv     { background: #2a1a0f; color: #f0883e; border: 1px solid #5c3010; }
+  .fn-send     { background: #1a0f2a; color: #d2a8ff; border: 1px solid #4a2a7a; }
+  .fn-close    { background: #2a0f0f; color: #f78166; border: 1px solid #7a2020; }
+  .fn-parse    { background: #0f1f2a; color: #58a6ff; border: 1px solid #1a4a7a; }
+
+  /* Wait / dots */
+  .wait {
+    color: #e3b341;
+    font-size: 18px;
+    letter-spacing: 4px;
+    animation: blink 1.5s infinite;
+  }
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.3; }
+  }
+
+  /* Empty cell */
+  .empty { background: #0d1117; }
+
+  /* Client connected indicator */
+  .connected {
+    color: #56d364;
+    font-size: 10px;
+  }
+  .disconnected {
+    color: #f78166;
+    font-size: 10px;
+  }
+
+  /* Arrow */
+  .arrow {
+    font-size: 16px;
+    color: #30363d;
+  }
+
+  /* Section divider */
+  .section-row > .cell {
+    background: #161b22;
+    color: #8b949e;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border-bottom: 2px solid #30363d;
+    justify-content: center;
+  }
+  .section-row > .cell.label {
+    background: #161b22;
+    font-style: normal;
+    font-weight: bold;
+  }
+
+  /* Partial recv highlight */
+  .partial {
+    background: #2a1f0a;
+    color: #e3b341;
+    border: 1px solid #5a4010;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 10px;
+    width: 100%;
+    text-align: center;
+  }
+
+  .note {
+    font-size: 10px;
+    color: #8b949e;
+    text-align: center;
+  }
+
+  .fd {
+    font-size: 10px;
+    color: #8b949e;
+    margin-top: 2px;
+  }
+
+  /* Footer */
+  .footer {
+    max-width: 1000px;
+    margin: 40px auto 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  .footer-box {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .footer-box h3 {
+    font-size: 11px;
+    color: #79c0ff;
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+  }
+  .footer-box p {
+    font-size: 10px;
+    color: #8b949e;
+    line-height: 1.6;
+  }
+  .footer-box code {
+    color: #e3b341;
+    font-size: 10px;
+  }
+</style>
+</head>
+<body>
+
+<h1>webserv — epoll Event Loop</h1>
+<p class="subtitle">3 clients · function call flow · <span style="color:#e3b341">•••</span> = epoll_wait() blocking</p>
+
+<!-- Legend -->
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#1f2d4a;border:1px solid #2d4a7a"></div>setup</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#2d2208;border:1px solid #5a4010"></div>epoll</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#0f2a1a;border:1px solid #1a5c30"></div>accept</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#2a1a0f;border:1px solid #5c3010"></div>recv</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#1a0f2a;border:1px solid #4a2a7a"></div>send</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#2a0f0f;border:1px solid #7a2020"></div>close</div>
+</div>
+
+<div class="grid">
+
+  <!-- ── Column Headers ── -->
+  <div class="col-header server">LABEL</div>
+  <div class="col-header epoll">SERVER / epoll</div>
+  <div class="col-header c1">CLIENT 1</div>
+  <div class="col-header c2">CLIENT 2</div>
+  <div class="col-header c3">CLIENT 3</div>
+
+  <!-- ══════════════════════════════════════════════════════ STARTUP -->
+  <div class="row section-row">
+    <div class="cell label">STARTUP</div>
+    <div class="cell" colspan="4" style="grid-column: span 4; background:#161b22; color:#8b949e; font-size:10px; letter-spacing:2px;">— server init —</div>
+  </div>
+
+  <div class="row">
+    <div class="cell label">socket · bind · listen</div>
+    <div class="cell">
+      <div style="display:flex;flex-direction:column;gap:4px;width:100%">
+        <div class="fn fn-setup">socket(AF_INET, SOCK_STREAM)</div>
+        <div class="fn fn-setup">bind(fd, *:9090)</div>
+        <div class="fn fn-setup">listen(fd, SOMAXCONN)</div>
+      </div>
+    </div>
+    <div class="cell empty"></div>
+    <div class="cell empty"></div>
+    <div class="cell empty"></div>
+  </div>
+
+  <div class="row">
+    <div class="cell label">epoll setup</div>
+    <div class="cell">
+      <div style="display:flex;flex-direction:column;gap:4px;width:100%">
+        <div class="fn fn-setup">epoll_create(1024) → epfd</div>
+        <div class="fn fn-epoll">epoll_ctl(ADD server_fd, EPOLLIN)</div>
+      </div>
+    </div>
+    <div class="cell empty"></div>
+    <div class="cell empty"></div>
+    <div class="cell empty"></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════ WAIT 1 -->
+  <div class="row">
+    <div class="cell label" style="color:#e3b341">waiting...</div>
+    <div class="cell">
+      <div class="fn fn-epoll">
+        epoll_wait()<br>
+        <span class="wait">• • •</span>
+      </div>
+    </div>
+    <div class="cell empty"><span class="note">— not connected —</span></div>
+    <div class="cell empty"><span class="note">— not connected —</span></div>
+    <div class="cell empty"><span class="note">— not connected —</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════ CLIENT 1 CONNECTS -->
+  <div class="row section-row">
+    <div class="cell label">CLIENT 1 connects</div>
+    <div class="cell" style="grid-column: span 4; background:#0f1a0f; color:#56d364; font-size:10px; letter-spacing:2px;">— TCP SYN → SYN-ACK → ACK (kernel handles) → epoll fires server_fd —</div>
+  </div>
+
+  <div class="row">
+    <div class="cell label">accept client 1</div>
+    <div class="cell">
+      <div style="display:flex;flex-direction:column;gap:4px;width:100%">
+        <div class="fn fn-accept">accept(server_fd) → fd=4</div>
+        <div class="fn fn-setup">fcntl(fd=4, O_NONBLOCK)</div>
+        <div class="fn fn-epoll">epoll_ctl(ADD fd=4, EPOLLIN)</div>
+      </div>
+    </div>
+    <div class="cell"><div class="connected">✓ connected<div class="fd">fd = 4</div></div></div>
+    <div class="cell empty"></div>
+    <div class="cell empty"></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════ WAIT 2 -->
+  <div class="row">
+    <div class="cell label" style="color:#e3b341">waiting...</div>
+    <div class="cell">
+      <div class="fn fn-epoll">
+        epoll_wait()<br>
+        <span class="wait">• • •</span>
+      </div>
+    </div>
+    <div class="cell empty"><span class="note">— no data yet —</span></div>
+    <div class="cell empty"><span class="note">— not connected —</span></div>
+    <div class="cell empty"><span class="note">— not connected —</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════ CLIENT 2 CONNECTS -->
+  <div class="row section-row">
+    <div class="cell label">CLIENT 2 connects</div>
+    <div class="cell" style="grid-column: span 4; background:#0f1a0f; color:#56d364; font-size:10px; letter-spacing:2px;">— TCP handshake → epoll fires server_fd —</div>
+  </div>
+
+  <div class="row">
+    <div class="cell label">accept client 2</div>
+    <div class="cell">
+      <div style="display:flex;flex-direction:column;gap:4px;width:100%">
+        <div class="fn fn-accept">accept(server_fd) → fd=5</div>
+        <div class="fn fn-setup">fcntl(fd=5, O_NONBLOCK)</div>
+        <div class="fn fn-epoll">epoll_ctl(ADD fd=5, EPOLLIN)</div>
+      </div>
+    </div>
+    <div class="cell"><div class="connected">✓ connected<div class="fd">fd = 4</div></div></div>
+    <div class="cell"><div class="connected">✓ connected<div class="fd">fd = 5</div></div></div>
+    <div class="cell empty"></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════ WAIT 3 -->
+  <div class="row">
+    <div class="cell label" style="color:#e3b341">waiting...</div>
+    <div class="cell">
+      <div class="fn fn-epoll">
+        epoll_wait()<br>
+        <span class="wait">• • •</span>
+      </div>
+    </div>
+    <div class="cell empty"><span class="note">— no data yet —</span></div>
+    <div class="cell empty"><span class="note">— no data yet —</span></div>
+    <div class="cell empty"><span class="note">— not connected —</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════ CLIENT 1 PARTIAL -->
+  <div class="row section-row">
+    <div class="cell label">C1 sends partial data</div>
+    <div class="cell" style="grid-column: span 4; background:#2d2208; color:#e3b341; font-size:10px; letter-spacing:2px;">— epoll fires fd=4 (EPOLLIN) — only 200 of 500 bytes arrived —</div>
+  </div>
+
+  <div class="row">
+    <div class="cell label">partial recv C1</div>
+    <div class="cell">
+      <div style="display:flex;flex-direction:column;gap:4px;width:100%">
+        <div class="fn fn-recv">recv(fd=4) → 200 bytes</div>
+        <div class="fn fn-parse">HttpParser: no \r\n\r\n yet</div>
+        <div class="partial">is_complete = false → wait for more</div>
+      </div>
+    </div>
+    <div class="cell"><div class="partial">sent 200/500 bytes<br>waiting to send more...</div></div>
+    <div class="cell empty"><span class="note">— no data yet —</span></div>
+    <div class="cell empty"></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════ WAIT 4 -->
+  <div class="row">
+    <div class="cell label" style="color:#e3b341">waiting...</div>
+    <div class="cell">
+      <div class="fn fn-epoll">
+        epoll_wait()<br>
+        <span class="wait">• • •</span>
+      </div>
+    </div>
+    <div class="cell empty"><span class="note">— still sending —</span></div>
+    <div class="cell empty"><span class="note">— no data yet —</span></div>
+    <div class="cell empty"></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════ CLIENT 3 + CLIENT 1 COMPLETE -->
+  <div class="row section-row">
+    <div class="cell label">C3 connects + C1 sends rest</div>
+    <div class="cell" style="grid-column: span 4; background:#161b22; color:#8b949e; font-size:10px; letter-spacing:2px;">— epoll returns n=2 events: server_fd + fd=4 —</div>
+  </div>
+
+  <div class="row">
+    <div class="cell label">accept C3 + recv C1</div>
+    <div class="cell">
+      <div style="display:flex;flex-direction:column;gap:4px;width:100%">
+        <div class="fn fn-accept">accept(server_fd) → fd=6</div>
+        <div class="fn fn-setup">fcntl(fd=6, O_NONBLOCK)</div>
+        <div class="fn fn-epoll">epoll_ctl(ADD fd=6, EPOLLIN)</div>
+        <div style="height:6px"></div>
+        <div class="fn fn-recv">recv(fd=4) → 300 bytes</div>
+        <div class="fn fn-parse">HttpParser: \r\n\r\n found ✓</div>
+        <div class="fn fn-parse">Router::route() → GET /index.html</div>
+        <div class="fn fn-parse">Executor → read file</div>
+        <div class="fn fn-send">ResponseBuilder → 200 OK</div>
+        <div class="fn fn-send">send(fd=4) → response</div>
+        <div class="fn fn-epoll">reset state → READING_HEADERS</div>
+      </div>
+    </div>
+    <div class="cell">
+      <div style="display:flex;flex-direction:column;gap:4px;width:100%">
+        <div class="partial">sent 300 more bytes<br>(total 500 — complete)</div>
+        <div style="height:6px"></div>
+        <div class="fn fn-send" style="font-size:10px">← 200 OK received ✓</div>
+      </div>
+    </div>
+    <div class="cell empty"><span class="note">— no data yet —</span></div>
+    <div class="cell"><div class="connected">✓ connected<div class="fd">fd = 6</div></div></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════ WAIT 5 -->
+  <div class="row">
+    <div class="cell label" style="color:#e3b341">waiting...</div>
+    <div class="cell">
+      <div class="fn fn-epoll">
+        epoll_wait()<br>
+        <span class="wait">• • •</span>
+      </div>
+    </div>
+    <div class="cell empty"><span class="note">— keep-alive, watching —</span></div>
+    <div class="cell empty"><span class="note">— no data yet —</span></div>
+    <div class="cell empty"><span class="note">— no data yet —</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════ CLIENT 2 + CLIENT 3 SEND -->
+  <div class="row section-row">
+    <div class="cell label">C2 + C3 send at same time</div>
+    <div class="cell" style="grid-column: span 4; background:#161b22; color:#8b949e; font-size:10px; letter-spacing:2px;">— epoll returns n=2 events: fd=5 + fd=6 — handled in for loop —</div>
+  </div>
+
+  <div class="row">
+    <div class="cell label">handle C2 then C3</div>
+    <div class="cell">
+      <div style="display:flex;flex-direction:column;gap:4px;width:100%">
+        <div class="note" style="color:#e3b341">for (i=0; i &lt; n=2; i++)</div>
+        <div style="height:4px"></div>
+        <div class="fn fn-recv">recv(fd=5) → complete req</div>
+        <div class="fn fn-parse">Router → POST /upload</div>
+        <div class="fn fn-send">send(fd=5) → 201 Created</div>
+        <div style="height:6px"></div>
+        <div class="fn fn-recv">recv(fd=6) → complete req</div>
+        <div class="fn fn-parse">Router → GET /style.css</div>
+        <div class="fn fn-send">send(fd=6) → 200 OK</div>
+      </div>
+    </div>
+    <div class="cell empty"><span class="note">— keep-alive —</span></div>
+    <div class="cell">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <div class="fn fn-send" style="font-size:10px">← 201 Created ✓</div>
+      </div>
+    </div>
+    <div class="cell">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <div class="fn fn-send" style="font-size:10px">← 200 OK ✓</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════ WAIT 6 -->
+  <div class="row">
+    <div class="cell label" style="color:#e3b341">waiting...</div>
+    <div class="cell">
+      <div class="fn fn-epoll">
+        epoll_wait()<br>
+        <span class="wait">• • •</span>
+      </div>
+    </div>
+    <div class="cell empty"><span class="note">— keep-alive —</span></div>
+    <div class="cell empty"><span class="note">— keep-alive —</span></div>
+    <div class="cell empty"><span class="note">— keep-alive —</span></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════ DISCONNECT ALL -->
+  <div class="row section-row">
+    <div class="cell label">all clients disconnect</div>
+    <div class="cell" style="grid-column: span 4; background:#2a0f0f; color:#f78166; font-size:10px; letter-spacing:2px;">— recv() returns 0 for each fd — TCP FIN received —</div>
+  </div>
+
+  <div class="row">
+    <div class="cell label">closeClient × 3</div>
+    <div class="cell">
+      <div style="display:flex;flex-direction:column;gap:4px;width:100%">
+        <div class="fn fn-close">recv(fd=4) = 0 → closeClient(4)</div>
+        <div class="fn fn-epoll">epoll_ctl(DEL fd=4)</div>
+        <div class="fn fn-close">close(fd=4) · erase from map</div>
+        <div style="height:4px"></div>
+        <div class="fn fn-close">recv(fd=5) = 0 → closeClient(5)</div>
+        <div class="fn fn-epoll">epoll_ctl(DEL fd=5)</div>
+        <div class="fn fn-close">close(fd=5) · erase from map</div>
+        <div style="height:4px"></div>
+        <div class="fn fn-close">recv(fd=6) = 0 → closeClient(6)</div>
+        <div class="fn fn-epoll">epoll_ctl(DEL fd=6)</div>
+        <div class="fn fn-close">close(fd=6) · erase from map</div>
+      </div>
+    </div>
+    <div class="cell"><div class="disconnected">✗ disconnected<br>fd=4 released</div></div>
+    <div class="cell"><div class="disconnected">✗ disconnected<br>fd=5 released</div></div>
+    <div class="cell"><div class="disconnected">✗ disconnected<br>fd=6 released</div></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════ BACK TO WAIT -->
+  <div class="row">
+    <div class="cell label" style="color:#e3b341">waiting forever</div>
+    <div class="cell">
+      <div class="fn fn-epoll">
+        epoll_wait() — watching server_fd only<br>
+        <span class="wait">• • •</span>
+      </div>
+    </div>
+    <div class="cell empty"><span class="note">— gone —</span></div>
+    <div class="cell empty"><span class="note">— gone —</span></div>
+    <div class="cell empty"><span class="note">— gone —</span></div>
+  </div>
+
+</div>
+
+<!-- Footer boxes -->
+<div class="footer">
+  <div class="footer-box">
+    <h3>epoll watch list over time</h3>
+    <p>
+      Start: <code>[server_fd=3]</code><br>
+      After C1: <code>[3, 4]</code><br>
+      After C2: <code>[3, 4, 5]</code><br>
+      After C3: <code>[3, 4, 5, 6]</code><br>
+      After all close: <code>[3]</code>
+    </p>
+  </div>
+  <div class="footer-box">
+    <h3>key rules</h3>
+    <p>
+      · <code>fcntl(O_NONBLOCK)</code> after every accept()<br>
+      · exactly ONE <code>epoll_wait()</code> in codebase<br>
+      · <code>epoll_ctl(DEL)</code> before <code>close()</code><br>
+      · never loop inside recv handler<br>
+      · never check errno after recv/send
+    </p>
+  </div>
+  <div class="footer-box">
+    <h3>n=2 means</h3>
+    <p>
+      When <code>epoll_wait()</code> returns <code>n=2</code>, two fds are ready at the same time. The <code>for (i=0; i&lt;n; i++)</code> loop handles them both before sleeping again. One thread, no blocking, all clients served.
+    </p>
+  </div>
+</div>
+
+</body>
+</html>

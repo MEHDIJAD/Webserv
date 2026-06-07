@@ -25,7 +25,7 @@ int main(int argc, char **argv)
     signal(SIGPIPE, SIG_IGN);
 
     cout << BOLD_GREEN << "[WEBSERV] " << SERVER_BANNER << " — "
-         << config_path << RESET_COLOR << endl;
+        << config_path << RESET_COLOR << endl;
 
     ConfigParser          parser;
     vector<ServerConfig>  configs = parser.parse(config_path);
