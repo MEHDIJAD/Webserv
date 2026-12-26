@@ -1,6 +1,5 @@
 *.o
 webserv
-# www/upload/*
 !www/upload/.gitkeep
 docs/generated-docs/
 .DS_Store
@@ -8,4 +7,7 @@ docs/generated-docs/
 *.swp
 CLAUDE.md
 .github/
-
+tests/tester
+tests/cgi_tester
+tests/*.log
+docs/learning/router/router-sandbox/router
